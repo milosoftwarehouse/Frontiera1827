@@ -1,0 +1,158 @@
+import Foundation
+
+struct InventoryStorageSlot: Identifiable, Hashable {
+    let id: String
+    let title: String
+}
+
+enum InventoryStorageSlots {
+    static func bodySlot(for object: WorldObject) -> String? {
+        switch object.customProperties["campObjectKey"] {
+        case "starter_backpack", "starter_satchel": return "torso"
+        default: break
+        }
+        switch WorldObjectCatalog.entry(for: object)?.id {
+        case .scarf: return "neck"
+        case .shirt, .coat, .rainCape, .underwear: return "torso"
+        case .belt, .jeans: return "waist"
+        case .boots: return "leftFoot"
+        case .hat: return "head"
+        case .gloves: return "leftHand"
+        default: return nil
+        }
+    }
+
+    static func compartment(of item: WorldObject, in container: WorldObject) -> String? {
+        let slots = slots(for: container)
+        if let saved = item.customProperties["storageCompartment"],
+           slots.contains(where: { $0.id == saved }) {
+            return saved
+        }
+        return slots.first { canStore(item, in: container, compartment: $0.id) }?.id ?? slots.first?.id
+    }
+
+        private static let pocketSizedCatalogIDs: Set<WorldObjectCatalogID> = [
+        .pistolCartridge, .revolverCartridge, .shotgunShell,
+        .leadBall, .leadShot, .percussionCaps,
+        .coin, .key, .bandage, .medicine, .tobacco,
+        .medicinalHerbs, .matches, .compass, .driedFruit, .salt, .sugar
+    ]
+
+    static func canStore(_ item: WorldObject, in container: WorldObject) -> Bool {
+        let storageClass = container.customProperties["storageClass"] ??
+            container.customProperties["containerType"] ?? ""
+        let volume = item.physicalProperties.volumeInMilliliters ?? 0
+        let mass = item.physicalProperties.massInGrams ?? 0
+        let catalogID = WorldObjectCatalog.entry(for: item)?.id
+
+        switch storageClass {
+        case "horseSaddle":
+            return catalogID == .tent
+        case "ammunitionBox", "ammunitionPouch":
+            return item.category == .ammunition
+        case "waterskin":
+            return item.category == .drink && volume <= 1_200
+        case "tentChest":
+            return item.category != .furniture
+        case "backpack", "saddlebag", "satchel":
+            return item.category != .furniture
+        case "holster":
+            return (catalogID == .pistol || catalogID == .revolver) && volume <= 1_500 && mass <= 2_000
+        case "belt":
+            return (catalogID == .holster ||
+                    catalogID == .knife || catalogID == .huntingKnife ||
+                    catalogID == .waterskin || catalogID == .canteen ||
+                    catalogID == .lantern) && volume <= 1_500 && mass <= 2_000
+        case "shirtPocket", "coatPocket", "jeansPocket":
+            let pocketVolumeLimit = storageClass == "jeansPocket" ? 500.0 : 600.0
+            return catalogID.map(pocketSizedCatalogIDs.contains) == true &&
+                volume <= pocketVolumeLimit && mass <= 1_000
+        case "bootStorage":
+            if catalogID == .knife || catalogID == .huntingKnife {
+                return volume <= 1_000 && mass <= 1_500
+            }
+            return catalogID.map(pocketSizedCatalogIDs.contains) == true &&
+                volume <= 350 && mass <= 500
+        default:
+            guard container.category == .container,
+                  item.category != .container,
+                  item.category != .furniture else {
+                return false
+            }
+            return true
+        }
+    }
+
+    static func canStore(
+        _ item: WorldObject,
+        in container: WorldObject,
+        compartment: String
+    ) -> Bool {
+        guard canStore(item, in: container) else { return false }
+        guard (container.customProperties["storageClass"] ?? container.customProperties["containerType"]) == "belt" else {
+            return true
+        }
+
+        let catalogID = WorldObjectCatalog.entry(for: item)?.id
+        switch compartment {
+        case "fondina_sx", "fondina_dx":
+            return catalogID == .holster
+        case "fodero_coltello":
+            return catalogID == .knife || catalogID == .huntingKnife
+        case "gancio":
+            return catalogID == .waterskin || catalogID == .canteen || catalogID == .lantern
+        default:
+            return false
+        }
+    }
+
+    static func slots(for object: WorldObject) -> [InventoryStorageSlot] {
+        switch object.customProperties["storageClass"] ?? object.customProperties["containerType"] {
+        case "tentChest":
+            return [InventoryStorageSlot(id: "unico", title: "Baule della tenda")]
+        case "backpack":
+            return [InventoryStorageSlot(id: "unico", title: "Zaino")]
+        case "saddlebag", "satchel":
+            return [InventoryStorageSlot(id: "unico", title: "Bisaccia personale")]
+        case "horseSaddle":
+            return [InventoryStorageSlot(id: "tenda", title: "Tenda")]
+        case "ammunitionBox":
+            return [InventoryStorageSlot(id: "munizioni", title: "Munizioni")]
+        case "shirtPocket":
+            return [InventoryStorageSlot(id: "taschino", title: "Taschino frontale")]
+        case "coatPocket":
+            return [
+                InventoryStorageSlot(id: "tasca_laterale_sinistra", title: "Tasca laterale sinistra"),
+                InventoryStorageSlot(id: "tasca_laterale_destra", title: "Tasca laterale destra"),
+                InventoryStorageSlot(id: "tasca_interna", title: "Tasca interna")
+            ]
+        case "jeansPocket":
+            return [
+                InventoryStorageSlot(id: "tasca_laterale_sinistra", title: "Tasca laterale sinistra"),
+                InventoryStorageSlot(id: "tasca_laterale_destra", title: "Tasca laterale destra"),
+                InventoryStorageSlot(id: "tasca_posteriore_sinistra", title: "Tasca posteriore sinistra"),
+                InventoryStorageSlot(id: "tasca_posteriore_destra", title: "Tasca posteriore destra")
+            ]
+        case "holster":
+            return [InventoryStorageSlot(id: "pistola", title: "Alloggiamento pistola")]
+        case "belt":
+            return [
+                InventoryStorageSlot(id: "fondina_sx", title: "Fondina SX"),
+                InventoryStorageSlot(id: "fondina_dx", title: "Fondina DX"),
+                InventoryStorageSlot(id: "fodero_coltello", title: "Fodero Coltello"),
+                InventoryStorageSlot(id: "gancio", title: "Gancio")
+            ]
+        case "bootStorage":
+            return [InventoryStorageSlot(id: "stivale", title: "Alloggiamento nello stivale")]
+        default:
+            if object.category == .container {
+                return [InventoryStorageSlot(id: "unico", title: "Spazio unico")]
+            }
+            return []
+        }
+    }
+
+    static func title(for id: String, in object: WorldObject) -> String {
+        slots(for: object).first { $0.id == id }?.title ?? id.capitalized
+    }
+}
