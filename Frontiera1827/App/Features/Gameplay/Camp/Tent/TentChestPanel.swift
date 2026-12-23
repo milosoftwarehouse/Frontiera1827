@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Presenta il contenuto della cassa e le operazioni disponibili nella tenda.
 struct TentChestPanel: View {
     let chest: WorldObject
     let storedObjects: [WorldObject]
@@ -17,94 +18,96 @@ struct TentChestPanel: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-            Color.black.opacity(0.72)
-                .ignoresSafeArea()
-                .onTapGesture(perform: onClose)
+                Color.black.opacity(0.72)
+                    .ignoresSafeArea()
+                    .onTapGesture(perform: onClose)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 13) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("BAULE DELLA TENDA")
-                                .font(.system(size: 17, weight: .black, design: .serif))
-                                .tracking(0.8)
-                            Text("Abiti, armi, munizioni e attrezzatura")
-                                .font(.system(size: 11, design: .serif))
-                                .foregroundStyle(ink.opacity(0.72))
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 13) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("BAULE DELLA TENDA")
+                                    .font(.system(size: 17, weight: .black, design: .serif))
+                                    .tracking(0.8)
+                                Text("Abiti, armi, munizioni e attrezzatura")
+                                    .font(.system(size: 11, design: .serif))
+                                    .foregroundStyle(ink.opacity(0.72))
+                            }
+
+                            Spacer(minLength: 8)
+
+                            Button(action: onClose) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 23))
+                                    .foregroundStyle(ink.opacity(0.75))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Chiudi il baule")
+                        }
+                        .foregroundStyle(ink)
+
+                        Rectangle().fill(gold).frame(height: 1)
+
+                        sectionHeader("NEL BAULE · \(storedObjects.count)", isExpanded: isStoredObjectsExpanded) {
+                            isStoredObjectsExpanded.toggle()
                         }
 
-                        Spacer(minLength: 8)
-
-                        Button(action: onClose) {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 23))
-                                .foregroundStyle(ink.opacity(0.75))
+                        if isStoredObjectsExpanded {
+                            if storedObjects.isEmpty {
+                                Text("Il baule è vuoto.")
+                                    .font(.system(size: 12, design: .serif))
+                                    .foregroundStyle(ink)
+                            } else {
+                                ForEach(storedObjects) { item in
+                                    objectRow(item, buttonTitle: "PRENDI") {
+                                        onRetrieve(item)
+                                    }
+                                }
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Chiudi il baule")
-                    }
-                    .foregroundStyle(ink)
 
-                    Rectangle().fill(gold).frame(height: 1)
+                        sectionHeader(
+                            "OGGETTI TRASPORTATI · \(carriedObjects.count)", isExpanded: isCarriedObjectsExpanded
+                        ) {
+                            isCarriedObjectsExpanded.toggle()
+                        }
+                        .padding(.top, 3)
 
-                    sectionHeader("NEL BAULE · \(storedObjects.count)", isExpanded: isStoredObjectsExpanded) {
-                        isStoredObjectsExpanded.toggle()
-                    }
-
-                    if isStoredObjectsExpanded {
-                        if storedObjects.isEmpty {
-                            Text("Il baule è vuoto.")
-                                .font(.system(size: 12, design: .serif))
-                                .foregroundStyle(ink)
-                        } else {
-                            ForEach(storedObjects) { item in
-                                objectRow(item, buttonTitle: "PRENDI") {
-                                    onRetrieve(item)
+                        if isCarriedObjectsExpanded {
+                            if carriedObjects.isEmpty {
+                                Text("Non hai abiti, armi o attrezzatura da riporre.")
+                                    .font(.system(size: 12, design: .serif))
+                                    .foregroundStyle(ink)
+                            } else {
+                                ForEach(carriedObjects) { item in
+                                    objectRow(item, buttonTitle: "RIPONI") {
+                                        onStore(item)
+                                    }
                                 }
                             }
                         }
                     }
-
-                    sectionHeader("OGGETTI TRASPORTATI · \(carriedObjects.count)", isExpanded: isCarriedObjectsExpanded) {
-                        isCarriedObjectsExpanded.toggle()
+                    .padding(18)
+                    .frame(maxWidth: 520, alignment: .leading)
+                    .background(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.94, green: 0.86, blue: 0.70),
+                                Color(red: 0.83, green: 0.70, blue: 0.49)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 7)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 7)
+                            .stroke(gold, lineWidth: 1.5)
                     }
-                    .padding(.top, 3)
-
-                    if isCarriedObjectsExpanded {
-                        if carriedObjects.isEmpty {
-                            Text("Non hai abiti, armi o attrezzatura da riporre.")
-                                .font(.system(size: 12, design: .serif))
-                                .foregroundStyle(ink)
-                        } else {
-                            ForEach(carriedObjects) { item in
-                                objectRow(item, buttonTitle: "RIPONI") {
-                                    onStore(item)
-                                }
-                            }
-                        }
-                    }
+                    .padding(18)
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .center)
                 }
-                .padding(18)
-                .frame(maxWidth: 520, alignment: .leading)
-                .background(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.94, green: 0.86, blue: 0.70),
-                            Color(red: 0.83, green: 0.70, blue: 0.49)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    in: RoundedRectangle(cornerRadius: 7)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: 7)
-                        .stroke(gold, lineWidth: 1.5)
-                }
-                .padding(18)
-                .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .center)
-            }
-            .scrollIndicators(.hidden)
+                .scrollIndicators(.hidden)
             }
         }
         .onAppear {

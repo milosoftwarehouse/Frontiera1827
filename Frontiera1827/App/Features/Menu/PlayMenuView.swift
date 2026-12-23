@@ -1,7 +1,6 @@
-
-
 import SwiftUI
 
+/// Presenta le opzioni per iniziare o riprendere una partita.
 struct PlayMenuView: View {
     let onNewGame: () -> Void
     let onLoadGame: () -> Void
@@ -91,7 +90,9 @@ struct PlayMenuView: View {
                 onNewGame()
             }
         } message: {
-            Text("Iniziando una nuova partita verranno eliminati il personaggio salvato e tutti i dati della partita attuale. Vuoi continuare?")
+            Text(
+                "Iniziando una nuova partita verranno eliminati il personaggio salvato e tutti i dati della partita attuale. Vuoi continuare?"
+            )
         }
     }
 }

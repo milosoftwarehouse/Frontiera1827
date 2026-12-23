@@ -1,5 +1,3 @@
-
-
 import Foundation
 
 enum WorldInspectionPointServiceError: LocalizedError {
@@ -22,6 +20,7 @@ enum WorldInspectionPointServiceError: LocalizedError {
     }
 }
 
+/// Gestisce i punti della scena, compresi i depositi creati dal giocatore.
 final class WorldInspectionPointService {
 
     private let registry: WorldInspectionPointRegistry
@@ -30,7 +29,7 @@ final class WorldInspectionPointService {
         self.registry = registry
     }
 
-    // MARK: - Player Deposit
+    // MARK: - Deposito del giocatore
 
     @discardableResult
     func createPlayerDeposit(
@@ -38,9 +37,11 @@ final class WorldInspectionPointService {
         at position: WorldScenePosition
     ) throws -> WorldInspectionPoint {
 
-        guard !sceneID.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        ).isEmpty else {
+        guard
+            !sceneID.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ).isEmpty
+        else {
             throw WorldInspectionPointServiceError.invalidSceneID
         }
 
@@ -52,7 +53,8 @@ final class WorldInspectionPointService {
             .first(where: { point in
 
                 guard point.isPlayerCreated,
-                      point.category == .deposit else {
+                    point.category == .deposit
+                else {
                     return false
                 }
 
@@ -96,7 +98,7 @@ final class WorldInspectionPointService {
         return point
     }
 
-    // MARK: - Custom Points
+    // MARK: - Punti personalizzati
 
     @discardableResult
     func createPoint(
@@ -110,22 +112,27 @@ final class WorldInspectionPointService {
         containerID: UUID? = nil
     ) throws -> WorldInspectionPoint {
 
-        guard !sceneID.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        ).isEmpty else {
+        guard
+            !sceneID.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ).isEmpty
+        else {
             throw WorldInspectionPointServiceError.invalidSceneID
         }
 
-        guard !name.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        ).isEmpty else {
+        guard
+            !name.trimmingCharacters(
+                in: .whitespacesAndNewlines
+            ).isEmpty
+        else {
             throw WorldInspectionPointServiceError.invalidName
         }
 
         guard position.isValid,
-              hitRadius.isFinite,
-              hitRadius > 0,
-              hitRadius <= 1 else {
+            hitRadius.isFinite,
+            hitRadius > 0,
+            hitRadius <= 1
+        else {
             throw WorldInspectionPointServiceError.invalidPosition
         }
 
@@ -145,7 +152,7 @@ final class WorldInspectionPointService {
         return point
     }
 
-    // MARK: - Retrieval
+    // MARK: - Recupero
 
     func points(in sceneID: String) -> [WorldInspectionPoint] {
         registry.points(in: sceneID)
@@ -155,7 +162,7 @@ final class WorldInspectionPointService {
         registry.point(withID: id)
     }
 
-    // MARK: - Position
+    // MARK: - Posizione
 
     func movePoint(
         pointID: UUID,
@@ -175,7 +182,7 @@ final class WorldInspectionPointService {
         try registry.update(point)
     }
 
-    // MARK: - Enable / Disable
+    // MARK: - Attivazione e disattivazione
 
     func setEnabled(
         pointID: UUID,
@@ -191,7 +198,7 @@ final class WorldInspectionPointService {
         try registry.update(point)
     }
 
-    // MARK: - Removal
+    // MARK: - Rimozione
 
     func removePoint(pointID: UUID) throws {
         try registry.remove(pointID: pointID)

@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+/// Mantiene le preferenze di gioco tra un avvio e il successivo.
 @Observable
 final class GameSettings {
     private let defaults = UserDefaults.standard
@@ -45,4 +46,3 @@ final class GameSettings {
         self.vibrationEnabled = defaults.object(forKey: "vibrationEnabled") as? Bool ?? true
     }
 }
-

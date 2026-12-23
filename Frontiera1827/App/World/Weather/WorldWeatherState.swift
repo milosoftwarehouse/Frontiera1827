@@ -1,7 +1,6 @@
-
 import Foundation
 
-// MARK: - Weather Conditions
+// MARK: - Condizioni meteorologiche
 
 enum WorldWeatherCondition: String, Codable, CaseIterable, Identifiable {
     case clear
@@ -49,8 +48,8 @@ enum WorldWeatherCondition: String, Codable, CaseIterable, Identifiable {
     var producesPrecipitation: Bool {
         switch self {
         case .drizzle, .rain, .heavyRain,
-             .thunderstorm, .hail, .snow,
-             .heavySnow, .sleet:
+            .thunderstorm, .hail, .snow,
+            .heavySnow, .sleet:
             return true
         default:
             return false
@@ -58,7 +57,7 @@ enum WorldWeatherCondition: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Wind Direction
+// MARK: - Direzione del vento
 
 enum WorldWindDirection: String, Codable, CaseIterable, Identifiable {
     case north
@@ -90,36 +89,37 @@ enum WorldWindDirection: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-// MARK: - Atmospheric State
+// MARK: - Stato atmosferico
 
+/// Rappresenta le misure atmosferiche e i valori derivati usati dalla simulazione.
 struct WorldWeatherState: Codable, Equatable {
 
     var condition: WorldWeatherCondition
 
-    // Temperature in Celsius.
+    // Temperatura in gradi Celsius.
     var temperatureCelsius: Double
 
-    // Relative humidity: 0...100%.
+    // Umidità relativa da 0 a 100%.
     var humidityPercentage: Double
 
-    // Wind speed in meters per second.
+    // Velocità del vento in metri al secondo.
     var windSpeedMetersPerSecond: Double
 
     var windDirection: WorldWindDirection
 
-    // Precipitation in millimeters per hour.
+    // Precipitazioni in millimetri all’ora.
     var precipitationMillimetersPerHour: Double
 
-    // Cloud coverage: 0...100%.
+    // Copertura nuvolosa da 0 a 100%.
     var cloudCoveragePercentage: Double
 
-    // Visibility in kilometers.
+    // Visibilità in chilometri.
     var visibilityKilometers: Double
 
-    // Atmospheric pressure in hectopascals.
+    // Pressione atmosferica in ettopascal.
     var pressureHectopascals: Double
 
-    // Optional atmospheric measurements.
+    // Misure atmosferiche facoltative.
     var dewPointCelsius: Double?
     var snowfallMillimetersPerHour: Double?
 
@@ -201,11 +201,10 @@ struct WorldWeatherState: Codable, Equatable {
         self.updatedAt = updatedAt
     }
 
-    // MARK: - Derived Information
+    // MARK: - Informazioni derivate
 
     var isPrecipitating: Bool {
-        precipitationMillimetersPerHour > 0 ||
-        (snowfallMillimetersPerHour ?? 0) > 0
+        precipitationMillimetersPerHour > 0 || (snowfallMillimetersPerHour ?? 0) > 0
     }
 
     var isWindy: Bool {
@@ -240,7 +239,7 @@ struct WorldWeatherState: Codable, Equatable {
             + 0.3965 * temperature * windPower
     }
 
-    // MARK: - Updates
+    // MARK: - Aggiornamenti
 
     mutating func updateTimestamp(to date: Date) {
         updatedAt = date
@@ -260,7 +259,7 @@ struct WorldWeatherState: Codable, Equatable {
         temperatureCelsius = temperature
     }
 
-    // MARK: - Validation Helpers
+    // MARK: - Funzioni di verifica
 
     private static func validValue(
         _ value: Double,
@@ -282,4 +281,3 @@ struct WorldWeatherState: Codable, Equatable {
         return min(max(value, minimum), maximum)
     }
 }
-

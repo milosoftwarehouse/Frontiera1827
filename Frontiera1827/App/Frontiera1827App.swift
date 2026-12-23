@@ -1,6 +1,6 @@
-
 import SwiftUI
 
+/// Crea lo stato condiviso e rende le impostazioni accessibili alla gerarchia di viste.
 @main
 struct Frontiera1827App: App {
     @State private var game = GameState()
@@ -29,4 +29,3 @@ struct Frontiera1827App: App {
         }
     }
 }
-

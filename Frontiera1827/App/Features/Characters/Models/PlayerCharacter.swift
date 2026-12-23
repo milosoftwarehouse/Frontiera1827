@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum CharacterAttribute: String, CaseIterable, Codable, Identifiable {
@@ -62,6 +61,7 @@ struct CharacterJournalEntry: Identifiable, Codable, Equatable {
     }
 }
 
+/// Riunisce identità, attributi, abilità, diario e condizioni del protagonista.
 struct PlayerCharacter: Identifiable, Codable {
 
     let id: UUID
@@ -92,7 +92,7 @@ struct PlayerCharacter: Identifiable, Codable {
     var physiologyProfile: CharacterPhysiologyProfile
     var physiologyState: CharacterPhysiologyState
 
-    // MARK: - Initialization
+    // MARK: - Inizializzazione
 
     init(
         firstName: String,
@@ -139,8 +139,9 @@ struct PlayerCharacter: Identifiable, Codable {
         self.physiologyState = physiologyState
     }
 
-    // MARK: - Attribute Completion
+    // MARK: - Completamento degli attributi
 
+    // Completa gli attributi mancanti senza sovrascrivere i valori già assegnati.
     private static func completeAttributes(
         _ values: [String: Int]
     ) -> [String: Int] {
@@ -153,8 +154,9 @@ struct PlayerCharacter: Identifiable, Codable {
         return result
     }
 
-    // MARK: - Ability Completion
+    // MARK: - Completamento delle abilità
 
+    // I salvataggi precedenti possono omettere le abilità introdotte in seguito.
     private static func completeAbilities(
         _ values: [String: Int]
     ) -> [String: Int] {
@@ -206,9 +208,10 @@ struct PlayerCharacter: Identifiable, Codable {
         let cleanedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !cleanedValue.isEmpty,
-              !collection.contains(where: {
-                  $0.caseInsensitiveCompare(cleanedValue) == .orderedSame
-              }) else {
+            !collection.contains(where: {
+                $0.caseInsensitiveCompare(cleanedValue) == .orderedSame
+            })
+        else {
             return
         }
 
@@ -243,10 +246,11 @@ struct PlayerCharacter: Identifiable, Codable {
             keyedBy: CodingKeys.self
         )
 
-        id = try container.decodeIfPresent(
-            UUID.self,
-            forKey: .id
-        ) ?? UUID()
+        id =
+            try container.decodeIfPresent(
+                UUID.self,
+                forKey: .id
+            ) ?? UUID()
 
         firstName = try container.decode(
             String.self,
@@ -288,49 +292,57 @@ struct PlayerCharacter: Identifiable, Codable {
             forKey: .hairColor
         )
 
-        let decodedAttributes = try container.decodeIfPresent(
-            [String: Int].self,
-            forKey: .attributes
-        ) ?? [:]
+        let decodedAttributes =
+            try container.decodeIfPresent(
+                [String: Int].self,
+                forKey: .attributes
+            ) ?? [:]
 
-        let decodedAbilities = try container.decodeIfPresent(
-            [String: Int].self,
-            forKey: .abilities
-        ) ?? [:]
+        let decodedAbilities =
+            try container.decodeIfPresent(
+                [String: Int].self,
+                forKey: .abilities
+            ) ?? [:]
 
         attributes = Self.completeAttributes(decodedAttributes)
         abilities = Self.completeAbilities(decodedAbilities)
 
-        experiencePoints = try container.decodeIfPresent(
-            Int.self,
-            forKey: .experiencePoints
-        ) ?? 0
+        experiencePoints =
+            try container.decodeIfPresent(
+                Int.self,
+                forKey: .experiencePoints
+            ) ?? 0
 
         dollars = max(0, try container.decodeIfPresent(Int.self, forKey: .dollars) ?? 0)
 
-        journalEntries = try container.decodeIfPresent(
-            [CharacterJournalEntry].self,
-            forKey: .journalEntries
-        ) ?? []
+        journalEntries =
+            try container.decodeIfPresent(
+                [CharacterJournalEntry].self,
+                forKey: .journalEntries
+            ) ?? []
 
-        encounteredCharacters = try container.decodeIfPresent(
-            [String].self,
-            forKey: .encounteredCharacters
-        ) ?? []
+        encounteredCharacters =
+            try container.decodeIfPresent(
+                [String].self,
+                forKey: .encounteredCharacters
+            ) ?? []
 
-        visitedLocations = try container.decodeIfPresent(
-            [String].self,
-            forKey: .visitedLocations
-        ) ?? []
+        visitedLocations =
+            try container.decodeIfPresent(
+                [String].self,
+                forKey: .visitedLocations
+            ) ?? []
 
-        physiologyProfile = try container.decodeIfPresent(
-            CharacterPhysiologyProfile.self,
-            forKey: .physiologyProfile
-        ) ?? CharacterPhysiologyProfile()
+        physiologyProfile =
+            try container.decodeIfPresent(
+                CharacterPhysiologyProfile.self,
+                forKey: .physiologyProfile
+            ) ?? CharacterPhysiologyProfile()
 
-        physiologyState = try container.decodeIfPresent(
-            CharacterPhysiologyState.self,
-            forKey: .physiologyState
-        ) ?? CharacterPhysiologyState()
+        physiologyState =
+            try container.decodeIfPresent(
+                CharacterPhysiologyState.self,
+                forKey: .physiologyState
+            ) ?? CharacterPhysiologyState()
     }
 }

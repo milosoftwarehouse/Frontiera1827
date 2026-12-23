@@ -1,6 +1,6 @@
-
 import Foundation
 
+/// Sincronizza la fisiologia del protagonista con l’orologio del mondo.
 final class PlayerCharacterPhysiologyController {
 
     private(set) var character: PlayerCharacter
@@ -9,7 +9,7 @@ final class PlayerCharacterPhysiologyController {
         self.character = character
     }
 
-    // MARK: - Clock Synchronization
+    // MARK: - Sincronizzazione dell’orologio
 
     func synchronizeClock(to date: Date) {
         var state = character.physiologyState
@@ -17,7 +17,7 @@ final class PlayerCharacterPhysiologyController {
         character.physiologyState = state
     }
 
-    // MARK: - Environmental Simulation
+    // MARK: - Simulazione ambientale
 
     func update(
         to date: Date,
@@ -45,7 +45,7 @@ final class PlayerCharacterPhysiologyController {
         character.physiologyState = state
     }
 
-    // MARK: - Food and Water
+    // MARK: - Cibo e acqua
 
     func eat(calories: Double) {
         var state = character.physiologyState
@@ -59,7 +59,7 @@ final class PlayerCharacterPhysiologyController {
         character.physiologyState = state
     }
 
-    // MARK: - Rest and Sleep
+    // MARK: - Riposo e sonno
 
     func rest(for seconds: Double) {
         var state = character.physiologyState
@@ -73,13 +73,13 @@ final class PlayerCharacterPhysiologyController {
         character.physiologyState = state
     }
 
-    // MARK: - Biological Profile
+    // MARK: - Profilo biologico
 
     func updateProfile(_ profile: CharacterPhysiologyProfile) {
         character.physiologyProfile = profile
     }
 
-    // MARK: - Character Data
+    // MARK: - Dati del personaggio
 
     func currentCharacter() -> PlayerCharacter {
         character
@@ -126,4 +126,3 @@ final class PlayerCharacterPhysiologyController {
         character.physiologyState.fatigue >= 70
     }
 }
-

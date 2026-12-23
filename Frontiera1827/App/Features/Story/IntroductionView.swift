@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Presenta la sequenza introduttiva prima di proseguire nel gioco.
 struct IntroductionView: View {
     @Environment(GameSettings.self) private var settings
 
@@ -15,22 +16,22 @@ struct IntroductionView: View {
     )
 
     private let introductionText = """
-    Anno del Signore 1827.
+        Anno del Signore 1827.
 
-    Oltre le terre conosciute, dove le strade si perdono tra montagne, pianure e territori selvaggi, si estende una terra difficile da conquistare.
+        Oltre le terre conosciute, dove le strade si perdono tra montagne, pianure e territori selvaggi, si estende una terra difficile da conquistare.
 
-    È la Frontiera.
+        È la Frontiera.
 
-    Una terra di promesse e pericoli, dove la legge non sempre riesce ad arrivare e dove la sopravvivenza dipende spesso dalla forza, dal coraggio e dalla capacità di distinguere un amico da un nemico.
+        Una terra di promesse e pericoli, dove la legge non sempre riesce ad arrivare e dove la sopravvivenza dipende spesso dalla forza, dal coraggio e dalla capacità di distinguere un amico da un nemico.
 
-    In queste terre, piccoli insediamenti cercano di prosperare, commercianti attraversano territori ostili, uomini e donne inseguono fortuna, libertà o una seconda possibilità.
+        In queste terre, piccoli insediamenti cercano di prosperare, commercianti attraversano territori ostili, uomini e donne inseguono fortuna, libertà o una seconda possibilità.
 
-    Ma la Frontiera non fa sconti a nessuno.
+        Ma la Frontiera non fa sconti a nessuno.
 
-    Qui ogni scelta ha un prezzo. Ogni incontro può cambiare il destino. E ogni vita ha una storia da raccontare.
+        Qui ogni scelta ha un prezzo. Ogni incontro può cambiare il destino. E ogni vita ha una storia da raccontare.
 
-    Benvenuto a Redstone County.
-    """
+        Benvenuto a Redstone County.
+        """
 
     var body: some View {
         GeometryReader { geometry in
@@ -147,7 +148,8 @@ struct IntroductionView: View {
 
             visibleText.append(character)
 
-            let delay: UInt64 = character == "\n"
+            let delay: UInt64 =
+                character == "\n"
                 ? 350_000_000
                 : 32_000_000
 

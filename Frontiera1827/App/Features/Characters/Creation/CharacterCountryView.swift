@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Presenta le origini storiche disponibili per il territorio scelto.
 struct CharacterCountryView: View {
     let region: HistoricalRegion?
     let onBack: () -> Void
@@ -327,16 +328,20 @@ private struct HistoricalOriginContinueBar: View {
                     .frame(height: 48)
                     .background(
                         isEnabled
-                        ? LinearGradient(
-                            colors: [Color(red: 0.96, green: 0.82, blue: 0.57), Color(red: 0.82, green: 0.62, blue: 0.34)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        : LinearGradient(
-                            colors: [Color(red: 0.40, green: 0.31, blue: 0.22), Color(red: 0.31, green: 0.24, blue: 0.17)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
+                            ? LinearGradient(
+                                colors: [
+                                    Color(red: 0.96, green: 0.82, blue: 0.57), Color(red: 0.82, green: 0.62, blue: 0.34)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                            : LinearGradient(
+                                colors: [
+                                    Color(red: 0.40, green: 0.31, blue: 0.22), Color(red: 0.31, green: 0.24, blue: 0.17)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
                         in: RoundedRectangle(cornerRadius: 11)
                     )
                     .overlay {

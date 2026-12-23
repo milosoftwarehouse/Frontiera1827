@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum WorldInspectionInteractionServiceError: LocalizedError {
@@ -15,6 +14,7 @@ enum WorldInspectionInteractionServiceError: LocalizedError {
     }
 }
 
+/// Verifica quali azioni sono consentite nel punto della scena selezionato.
 final class WorldInspectionInteractionService {
 
     private let registry: WorldInspectionPointRegistry
@@ -23,7 +23,7 @@ final class WorldInspectionInteractionService {
         self.registry = registry
     }
 
-    // MARK: - Hit Testing
+    // MARK: - Individuazione del punto toccato
 
     func point(
         at position: WorldScenePosition,
@@ -55,21 +55,22 @@ final class WorldInspectionInteractionService {
         return candidates.first?.0
     }
 
-    // MARK: - Interaction Options
+    // MARK: - Opzioni di interazione
 
     func availableInteractions(
         for pointID: UUID
     ) -> Set<WorldInspectionInteraction> {
 
         guard let point = registry.point(withID: pointID),
-              point.isEnabled else {
+            point.isEnabled
+        else {
             return []
         }
 
         return point.allowedInteractions
     }
 
-    // MARK: - Validation
+    // MARK: - Verifica dei dati
 
     func canInteract(
         with pointID: UUID,
@@ -89,7 +90,8 @@ final class WorldInspectionInteractionService {
     ) throws {
 
         guard let point = registry.point(withID: pointID),
-              point.isEnabled else {
+            point.isEnabled
+        else {
             throw WorldInspectionInteractionServiceError.pointNotFound
         }
 
@@ -98,7 +100,7 @@ final class WorldInspectionInteractionService {
         }
     }
 
-    // MARK: - Point Retrieval
+    // MARK: - Ricerca dei punti
 
     func point(withID id: UUID) -> WorldInspectionPoint? {
         registry.point(withID: id)
@@ -108,4 +110,3 @@ final class WorldInspectionInteractionService {
         registry.points(in: sceneID)
     }
 }
-

@@ -5,6 +5,7 @@ struct InventoryStorageSlot: Identifiable, Hashable {
     let title: String
 }
 
+/// Definisce gli alloggiamenti e le regole di compatibilità per ciascun contenitore.
 enum InventoryStorageSlots {
     static func bodySlot(for object: WorldObject) -> String? {
         switch object.customProperties["campObjectKey"] {
@@ -25,13 +26,14 @@ enum InventoryStorageSlots {
     static func compartment(of item: WorldObject, in container: WorldObject) -> String? {
         let slots = slots(for: container)
         if let saved = item.customProperties["storageCompartment"],
-           slots.contains(where: { $0.id == saved }) {
+            slots.contains(where: { $0.id == saved })
+        {
             return saved
         }
         return slots.first { canStore(item, in: container, compartment: $0.id) }?.id ?? slots.first?.id
     }
 
-        private static let pocketSizedCatalogIDs: Set<WorldObjectCatalogID> = [
+    private static let pocketSizedCatalogIDs: Set<WorldObjectCatalogID> = [
         .pistolCartridge, .revolverCartridge, .shotgunShell,
         .leadBall, .leadShot, .percussionCaps,
         .coin, .key, .bandage, .medicine, .tobacco,
@@ -39,8 +41,8 @@ enum InventoryStorageSlots {
     ]
 
     static func canStore(_ item: WorldObject, in container: WorldObject) -> Bool {
-        let storageClass = container.customProperties["storageClass"] ??
-            container.customProperties["containerType"] ?? ""
+        let storageClass =
+            container.customProperties["storageClass"] ?? container.customProperties["containerType"] ?? ""
         let volume = item.physicalProperties.volumeInMilliliters ?? 0
         let mass = item.physicalProperties.massInGrams ?? 0
         let catalogID = WorldObjectCatalog.entry(for: item)?.id
@@ -53,30 +55,29 @@ enum InventoryStorageSlots {
         case "waterskin":
             return item.category == .drink && volume <= 1_200
         case "tentChest":
-            return item.category != .furniture
+            return item.category != .furniture && item.category != .food
+                && WorldObjectCatalog.entry(for: item)?.category != .food
         case "backpack", "saddlebag", "satchel":
             return item.category != .furniture
         case "holster":
             return (catalogID == .pistol || catalogID == .revolver) && volume <= 1_500 && mass <= 2_000
         case "belt":
-            return (catalogID == .holster ||
-                    catalogID == .knife || catalogID == .huntingKnife ||
-                    catalogID == .waterskin || catalogID == .canteen ||
-                    catalogID == .lantern) && volume <= 1_500 && mass <= 2_000
+            return
+                (catalogID == .holster || catalogID == .knife || catalogID == .huntingKnife || catalogID == .waterskin
+                || catalogID == .canteen || catalogID == .lantern) && volume <= 1_500 && mass <= 2_000
         case "shirtPocket", "coatPocket", "jeansPocket":
             let pocketVolumeLimit = storageClass == "jeansPocket" ? 500.0 : 600.0
-            return catalogID.map(pocketSizedCatalogIDs.contains) == true &&
-                volume <= pocketVolumeLimit && mass <= 1_000
+            return catalogID.map(pocketSizedCatalogIDs.contains) == true && volume <= pocketVolumeLimit && mass <= 1_000
         case "bootStorage":
             if catalogID == .knife || catalogID == .huntingKnife {
                 return volume <= 1_000 && mass <= 1_500
             }
-            return catalogID.map(pocketSizedCatalogIDs.contains) == true &&
-                volume <= 350 && mass <= 500
+            return catalogID.map(pocketSizedCatalogIDs.contains) == true && volume <= 350 && mass <= 500
         default:
             guard container.category == .container,
-                  item.category != .container,
-                  item.category != .furniture else {
+                item.category != .container,
+                item.category != .furniture
+            else {
                 return false
             }
             return true
@@ -89,7 +90,8 @@ enum InventoryStorageSlots {
         compartment: String
     ) -> Bool {
         guard canStore(item, in: container) else { return false }
-        guard (container.customProperties["storageClass"] ?? container.customProperties["containerType"]) == "belt" else {
+        guard (container.customProperties["storageClass"] ?? container.customProperties["containerType"]) == "belt"
+        else {
             return true
         }
 

@@ -1,7 +1,6 @@
-
 import Foundation
 
-// MARK: - Regional Climate
+// MARK: - Clima regionale
 
 struct WorldClimateProfile: Codable, Equatable {
 
@@ -46,8 +45,9 @@ struct WorldClimateProfile: Codable, Equatable {
     }
 }
 
-// MARK: - Weather Simulation
+// MARK: - Simulazione meteorologica
 
+/// Deriva le condizioni atmosferiche dal clima regionale e dal tempo simulato.
 struct WorldWeatherSimulation: Codable {
 
     private(set) var state: WorldWeatherState
@@ -65,7 +65,7 @@ struct WorldWeatherSimulation: Codable {
         self.regionSeed = regionSeed
     }
 
-    // MARK: - Main Update
+    // MARK: - Aggiornamento principale
 
     mutating func update(
         to date: Date,
@@ -109,8 +109,7 @@ struct WorldWeatherSimulation: Codable {
             (target.visibility - state.visibilityKilometers) * smoothing
 
         state.snowfallMillimetersPerHour =
-            target.snowfall * smoothing +
-            (state.snowfallMillimetersPerHour ?? 0) * (1 - smoothing)
+            target.snowfall * smoothing + (state.snowfallMillimetersPerHour ?? 0) * (1 - smoothing)
 
         state.windDirection = target.windDirection
 
@@ -134,7 +133,7 @@ struct WorldWeatherSimulation: Codable {
         state.updateTimestamp(to: date)
     }
 
-    // MARK: - Atmospheric Conditions
+    // MARK: - Condizioni atmosferiche
 
     private func calculateAtmosphericConditions(
         at date: Date,
@@ -148,13 +147,11 @@ struct WorldWeatherSimulation: Codable {
         )
 
         let slowCycle = sin(
-            2 * Double.pi * timestamp / 168 +
-            phase(offset: 1)
+            2 * Double.pi * timestamp / 168 + phase(offset: 1)
         )
 
         let weatherCycle = sin(
-            2 * Double.pi * timestamp / 72 +
-            phase(offset: 2)
+            2 * Double.pi * timestamp / 72 + phase(offset: 2)
         )
 
         let seasonalTemperature = climate.averageTemperature(
@@ -162,17 +159,13 @@ struct WorldWeatherSimulation: Codable {
         )
 
         let temperature =
-            seasonalTemperature +
-            dailyCycle * 5 +
-            slowCycle * 2
+            seasonalTemperature + dailyCycle * 5 + slowCycle * 2
 
         let humidity = min(
             100,
             max(
                 0,
-                climate.averageHumidity +
-                weatherCycle * 15 +
-                slowCycle * 8
+                climate.averageHumidity + weatherCycle * 15 + slowCycle * 8
             )
         )
 
@@ -180,23 +173,17 @@ struct WorldWeatherSimulation: Codable {
             1100,
             max(
                 800,
-                climate.averagePressure +
-                weatherCycle * 9 +
-                slowCycle * 5
+                climate.averagePressure + weatherCycle * 9 + slowCycle * 5
             )
         )
 
         let windSpeed = max(
             0,
-            climate.averageWindSpeed +
-            abs(weatherCycle) * 4 +
-            abs(slowCycle) * 2
+            climate.averageWindSpeed + abs(weatherCycle) * 4 + abs(slowCycle) * 2
         )
 
         let precipitationProbability =
-            climate.precipitationFrequency *
-            humidity / 100 *
-            (1 + max(0, 1013 - pressure) / 30)
+            climate.precipitationFrequency * humidity / 100 * (1 + max(0, 1013 - pressure) / 30)
 
         let precipitation: Double
 
@@ -209,7 +196,8 @@ struct WorldWeatherSimulation: Codable {
             precipitation = 0
         }
 
-        let snowfall = temperature <= 0
+        let snowfall =
+            temperature <= 0
             ? precipitation * 0.8
             : 0
 
@@ -217,8 +205,7 @@ struct WorldWeatherSimulation: Codable {
             100,
             max(
                 0,
-                humidity * 0.65 +
-                max(0, 1013 - pressure) * 2
+                humidity * 0.65 + max(0, 1013 - pressure) * 2
             )
         )
 
@@ -249,7 +236,7 @@ struct WorldWeatherSimulation: Codable {
         )
     }
 
-    // MARK: - Condition Classification
+    // MARK: - Classificazione delle condizioni
 
     private func determineCondition(
         temperature: Double,
@@ -308,7 +295,7 @@ struct WorldWeatherSimulation: Codable {
         return .clear
     }
 
-    // MARK: - Wind
+    // MARK: - Vento
 
     private func determineWindDirection(
         at timestamp: Double
@@ -331,7 +318,7 @@ struct WorldWeatherSimulation: Codable {
         return directions[index]
     }
 
-    // MARK: - Dew Point
+    // MARK: - Punto di rugiada
 
     private func calculateDewPoint(
         temperature: Double,
@@ -345,13 +332,12 @@ struct WorldWeatherSimulation: Codable {
         let a = 17.27
         let b = 237.7
 
-        let gamma = log(humidity / 100) +
-            (a * temperature) / (b + temperature)
+        let gamma = log(humidity / 100) + (a * temperature) / (b + temperature)
 
         return (b * gamma) / (a - gamma)
     }
 
-    // MARK: - Deterministic Variation
+    // MARK: - Variazioni deterministiche
 
     private func phase(offset: Double) -> Double {
         let value = Double(regionSeed % 10000) / 10000
@@ -359,7 +345,7 @@ struct WorldWeatherSimulation: Codable {
     }
 }
 
-// MARK: - Internal Targets
+// MARK: - Valori di riferimento
 
 private struct AtmosphericTargets {
     let temperature: Double
@@ -372,4 +358,3 @@ private struct AtmosphericTargets {
     let visibility: Double
     let windDirection: WorldWindDirection
 }
-

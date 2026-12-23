@@ -1,6 +1,6 @@
-
 import SwiftUI
 
+/// Traduce i tocchi sulla scena in posizioni di deposito o selezioni di punti esistenti.
 struct GroundDepositSceneOverlay: View {
 
     let inspectionPoints: [WorldInspectionPoint]
@@ -15,7 +15,7 @@ struct GroundDepositSceneOverlay: View {
 
             ZStack(alignment: .topLeading) {
 
-                // MARK: - Placement Interaction
+                // MARK: - Scelta del punto di deposito
 
                 if isPlacementMode {
 
@@ -53,13 +53,11 @@ struct GroundDepositSceneOverlay: View {
                         .zIndex(10)
                 }
 
-                // MARK: - Existing Deposit Markers
+                // MARK: - Indicatori dei depositi esistenti
 
                 ForEach(
                     inspectionPoints.filter {
-                        $0.isPlayerCreated &&
-                        $0.category == .deposit &&
-                        $0.isEnabled
+                        $0.isPlayerCreated && $0.category == .deposit && $0.isEnabled
                     }
                 ) { point in
 
@@ -144,7 +142,7 @@ struct GroundDepositSceneOverlay: View {
                     )
                 }
 
-                // MARK: - Placement Instructions
+                // MARK: - Istruzioni per il posizionamento
 
                 if isPlacementMode {
 
@@ -184,4 +182,3 @@ struct GroundDepositSceneOverlay: View {
         }
     }
 }
-

@@ -14,6 +14,7 @@ struct GameSessionCheckpoint: Codable {
     var bodyCleanliness: Double
     var selectedActivity: CharacterActivityLevel
     var tutorialStep: Int?
+    var travel: TravelState? = nil
 
     static let initial = GameSessionCheckpoint(
         location: .camp,
@@ -25,6 +26,7 @@ struct GameSessionCheckpoint: Codable {
     )
 }
 
+/// Conserva la fase della sessione e i progressi necessari per riprenderla.
 enum GameSaveManager {
     private static let checkpointFileName = "GameSessionCheckpoint.json"
 

@@ -1,4 +1,3 @@
-
 import UIKit
 
 enum CampActionHaptic {
@@ -10,6 +9,7 @@ enum CampActionHaptic {
     case unloadSupplies
 }
 
+/// Associa le azioni dell’accampamento alle risposte tattili del dispositivo.
 @MainActor
 final class HapticManager {
     static let shared = HapticManager()
@@ -80,4 +80,3 @@ final class HapticManager {
         generator.impactOccurred(intensity: intensity)
     }
 }
-

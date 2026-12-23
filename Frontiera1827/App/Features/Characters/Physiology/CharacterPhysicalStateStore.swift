@@ -1,4 +1,3 @@
-
 import Foundation
 
 struct CharacterPhysicalStateSaveData: Codable {
@@ -28,6 +27,7 @@ enum CharacterPhysicalStateStoreError: LocalizedError {
     }
 }
 
+/// Salva la posizione e lo stato delle mani associati a ciascun personaggio.
 final class CharacterPhysicalStateStore {
     private let fileURL: URL
 
@@ -42,7 +42,8 @@ final class CharacterPhysicalStateStore {
                 create: true
             )
 
-            let worldDirectory = directory
+            let worldDirectory =
+                directory
                 .appendingPathComponent("FRONTIERA1827", isDirectory: true)
                 .appendingPathComponent("World", isDirectory: true)
 
@@ -51,12 +52,13 @@ final class CharacterPhysicalStateStore {
                 withIntermediateDirectories: true
             )
 
-            self.fileURL = worldDirectory
+            self.fileURL =
+                worldDirectory
                 .appendingPathComponent("CharacterPhysicalState.json")
         }
     }
 
-    // MARK: - Save
+    // MARK: - Salvataggio
 
     func save(_ physicalState: CharacterPhysicalState) throws {
         let saveData = CharacterPhysicalStateSaveData(
@@ -78,7 +80,7 @@ final class CharacterPhysicalStateStore {
         try data.write(to: fileURL, options: .atomic)
     }
 
-    // MARK: - Load
+    // MARK: - Caricamento
 
     func load() throws -> CharacterPhysicalState {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
@@ -98,25 +100,26 @@ final class CharacterPhysicalStateStore {
         let state = saveData.physicalState
 
         guard state.heightInMeters.isFinite,
-              state.heightInMeters > 0,
-              state.armReachInMeters.isFinite,
-              state.armReachInMeters > 0,
-              state.position.x.isFinite,
-              state.position.y.isFinite,
-              state.position.z.isFinite else {
+            state.heightInMeters > 0,
+            state.armReachInMeters.isFinite,
+            state.armReachInMeters > 0,
+            state.position.x.isFinite,
+            state.position.y.isFinite,
+            state.position.z.isFinite
+        else {
             throw CharacterPhysicalStateStoreError.invalidSaveData
         }
 
         return state
     }
 
-    // MARK: - Availability
+    // MARK: - Disponibilità
 
     var hasSave: Bool {
         FileManager.default.fileExists(atPath: fileURL.path)
     }
 
-    // MARK: - Delete
+    // MARK: - Eliminazione
 
     func deleteSave() throws {
         guard hasSave else {
@@ -126,4 +129,3 @@ final class CharacterPhysicalStateStore {
         try FileManager.default.removeItem(at: fileURL)
     }
 }
-

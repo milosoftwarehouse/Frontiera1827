@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum WorldObjectRegistryError: LocalizedError {
@@ -21,6 +20,7 @@ enum WorldObjectRegistryError: LocalizedError {
     }
 }
 
+/// Mantiene la posizione e lo stato di ciascun oggetto individuato dal suo identificativo.
 final class WorldObjectRegistry {
     private(set) var objects: [UUID: WorldObject] = [:]
     private let fileURL: URL
@@ -35,7 +35,8 @@ final class WorldObjectRegistry {
                 appropriateFor: nil,
                 create: true
             )
-            let worldDirectory = directory
+            let worldDirectory =
+                directory
                 .appendingPathComponent("FRONTIERA1827", isDirectory: true)
                 .appendingPathComponent("World", isDirectory: true)
 
@@ -50,7 +51,7 @@ final class WorldObjectRegistry {
         try load()
     }
 
-    // MARK: - Registration
+    // MARK: - Registrazione
 
     func register(_ object: WorldObject) throws {
         guard objects[object.id] == nil else {
@@ -69,7 +70,7 @@ final class WorldObjectRegistry {
         objects = updatedObjects
     }
 
-    // MARK: - Update
+    // MARK: - Aggiornamento
 
     func update(_ object: WorldObject) throws {
         guard objects[object.id] != nil else {
@@ -88,7 +89,7 @@ final class WorldObjectRegistry {
         objects = updatedObjects
     }
 
-    // MARK: - Retrieval
+    // MARK: - Recupero
 
     func object(withID id: UUID) -> WorldObject? {
         objects[id]
@@ -112,12 +113,11 @@ final class WorldObjectRegistry {
 
     func objects(onGroundIn regionID: String) -> [WorldObject] {
         allObjects().filter {
-            $0.location.kind == .onGround &&
-            $0.location.worldPosition?.regionID == regionID
+            $0.location.kind == .onGround && $0.location.worldPosition?.regionID == regionID
         }
     }
 
-    // MARK: - Location
+    // MARK: - Posizione
 
     func updateLocation(
         of objectID: UUID,
@@ -139,8 +139,9 @@ final class WorldObjectRegistry {
         toContainer containerID: UUID
     ) throws {
         guard let container = objects[containerID],
-              container.category == .container,
-              !container.isDestroyed else {
+            container.category == .container,
+            !container.isDestroyed
+        else {
             throw WorldObjectRegistryError.invalidContainer
         }
 
@@ -150,7 +151,7 @@ final class WorldObjectRegistry {
         )
     }
 
-    // MARK: - Destruction
+    // MARK: - Distruzione
 
     func markAsDestroyed(_ objectID: UUID) throws {
         guard var object = objects[objectID] else {
@@ -177,7 +178,7 @@ final class WorldObjectRegistry {
         objects = updatedObjects
     }
 
-    // MARK: - Persistence
+    // MARK: - Persistenza
 
     func save() throws {
         try persist(objects)
@@ -250,4 +251,3 @@ final class WorldObjectRegistry {
         try data.write(to: fileURL, options: .atomic)
     }
 }
-

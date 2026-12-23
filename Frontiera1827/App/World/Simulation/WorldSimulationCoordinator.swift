@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum WorldSimulationCoordinatorError: LocalizedError {
@@ -12,22 +11,23 @@ enum WorldSimulationCoordinatorError: LocalizedError {
     }
 }
 
+/// Sincronizza i sistemi del mondo quando avanza l’orologio di gioco.
 final class WorldSimulationCoordinator {
 
-    // MARK: - Objects and Containers
+    // MARK: - Oggetti e contenitori
 
     let objectRegistry: WorldObjectRegistry
     let containerRegistry: WorldContainerRegistry
     let containerService: WorldContainerService
 
-    // MARK: - Inspection Points
+    // MARK: - Punti di ispezione
 
     let inspectionPointStore: WorldInspectionPointStore
     let inspectionPointRegistry: WorldInspectionPointRegistry
     let inspectionPointService: WorldInspectionPointService
     let inspectionInteractionService: WorldInspectionInteractionService
 
-    // MARK: - Time and Weather
+    // MARK: - Tempo e meteo
 
     private(set) var timeSimulation: WorldTimeSimulation
     private(set) var weatherSimulation: WorldWeatherSimulation
@@ -35,7 +35,7 @@ final class WorldSimulationCoordinator {
     private let timeStore: WorldTimeStore
     private let weatherStore: WorldWeatherStore
 
-    // MARK: - Initialization
+    // MARK: - Inizializzazione
 
     init(startingDate: Date) throws {
 
@@ -58,10 +58,11 @@ final class WorldSimulationCoordinator {
 
         if timeStorage.hasSave {
             time = try timeStorage.load()
+            time.setTimeScale(WorldClock.standardRate)
         } else {
             let clock = WorldClock(
                 startingDate: startingDate,
-                gameSecondsPerRealSecond: 60
+                gameSecondsPerRealSecond: WorldClock.standardRate
             )
 
             time = WorldTimeSimulation(clock: clock)
@@ -109,7 +110,7 @@ final class WorldSimulationCoordinator {
         )
     }
 
-    // MARK: - Time Advancement
+    // MARK: - Avanzamento del tempo
 
     @discardableResult
     func advanceMinutes(_ minutes: Double) throws -> WorldTimeUpdate? {
@@ -153,7 +154,7 @@ final class WorldSimulationCoordinator {
         return update
     }
 
-    // MARK: - World Update
+    // MARK: - Aggiornamento del mondo
 
     private func updateWorldSystems() throws {
 
@@ -166,7 +167,7 @@ final class WorldSimulationCoordinator {
         try saveWeather()
     }
 
-    // MARK: - Time Controls
+    // MARK: - Controlli del tempo
 
     func pauseWorld() throws {
         timeSimulation.pause()
@@ -187,7 +188,7 @@ final class WorldSimulationCoordinator {
         try saveTime()
     }
 
-    // MARK: - Calendar
+    // MARK: - Calendario
 
     func registerEvent(_ event: WorldCalendarEvent) throws {
         timeSimulation.addEvent(event)
@@ -199,7 +200,7 @@ final class WorldSimulationCoordinator {
         try saveTime()
     }
 
-    // MARK: - Weather
+    // MARK: - Meteo
 
     var currentWeather: WorldWeatherState {
         weatherSimulation.state
@@ -217,7 +218,7 @@ final class WorldSimulationCoordinator {
         try weatherStore.save(weatherSimulation)
     }
 
-    // MARK: - World Information
+    // MARK: - Informazioni sul mondo
 
     var currentDate: Date {
         timeSimulation.clock.currentDate
@@ -239,7 +240,7 @@ final class WorldSimulationCoordinator {
         weatherSimulation.state.condition
     }
 
-    // MARK: - Persistence
+    // MARK: - Persistenza
 
     func saveTime() throws {
         try timeStore.save(timeSimulation)
@@ -250,4 +251,3 @@ final class WorldSimulationCoordinator {
         try saveWeather()
     }
 }
-

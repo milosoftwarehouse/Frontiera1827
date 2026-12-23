@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Disegna il paesaggio e gli animali della battuta di caccia.
 struct HuntingLandscape: View {
     let hunt: HuntingExpedition
 
@@ -27,10 +28,13 @@ struct HuntingLandscape: View {
                         drop.addLine(to: CGPoint(x: x + 2, y: y + 11))
                         context.stroke(drop, with: .color(.white.opacity(0.35)), lineWidth: 0.8)
                     } else {
-                        context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 2, height: 2)),
-                                     with: .color(.yellow.opacity(0.45 + 0.35 * sin(k + t))))
+                        context.fill(
+                            Path(ellipseIn: CGRect(x: x, y: y, width: 2, height: 2)),
+                            with: .color(.yellow.opacity(0.45 + 0.35 * sin(k + t))))
                     }
                 }
+                // Una ricerca fallita termina senza mostrare una preda mai avvistata.
+                guard !hunt.trail.complete || hunt.trailFound else { return }
                 let center = hunt.target(in: size)
                 let radius = hunt.radius(in: size)
                 context.translateBy(x: center.x, y: center.y)
@@ -54,7 +58,8 @@ struct HuntingLandscape: View {
         func limb(_ points: [CGPoint], _ width: Double, _ color: Color) {
             var path = Path()
             path.addLines(points)
-            context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            context.stroke(
+                path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         }
         let stride = sin(hunt.motion * (rabbit ? 6 : 5))
         oval(-1.28, rabbit ? 0.75 : 1.65, 2.56, 0.24, .black.opacity(0.23))
@@ -63,8 +68,9 @@ struct HuntingLandscape: View {
             let x = back ? -0.65 : 0.63
             let step = stride * (index.isMultiple(of: 2) ? 1 : -1) * (back ? 1 : -1)
             let foot = CGPoint(x: x + step * 0.38, y: (rabbit ? 0.76 : 1.72) - max(0, step) * 0.23)
-            limb([CGPoint(x: x, y: 0.1), CGPoint(x: x + (back ? -0.16 : 0.08), y: rabbit ? 0.5 : 0.94), foot],
-                 rabbit ? 0.21 : 0.13, index.isMultiple(of: 2) ? brown : fur)
+            limb(
+                [CGPoint(x: x, y: 0.1), CGPoint(x: x + (back ? -0.16 : 0.08), y: rabbit ? 0.5 : 0.94), foot],
+                rabbit ? 0.21 : 0.13, index.isMultiple(of: 2) ? brown : fur)
             oval(foot.x - 0.06, foot.y - 0.04, 0.23, 0.12, brown)
         }
         oval(-1.23, -0.48, 0.43, 0.42, cream)
@@ -80,8 +86,11 @@ struct HuntingLandscape: View {
         if !rabbit {
             for sign in [-1.0, 1.0] {
                 let x = sign * 0.32
-                limb([.zero, CGPoint(x: x, y: -0.65), CGPoint(x: x * 1.7, y: -0.95),
-                      CGPoint(x: x * 1.85, y: -1.28)], 0.075, brown)
+                limb(
+                    [
+                        .zero, CGPoint(x: x, y: -0.65), CGPoint(x: x * 1.7, y: -0.95),
+                        CGPoint(x: x * 1.85, y: -1.28)
+                    ], 0.075, brown)
                 limb([CGPoint(x: x, y: -0.65), CGPoint(x: x * 0.7, y: -1.05)], 0.065, brown)
             }
         }
@@ -104,3 +113,4 @@ extension HuntingExpedition.Habitat {
         }
     }
 }
+

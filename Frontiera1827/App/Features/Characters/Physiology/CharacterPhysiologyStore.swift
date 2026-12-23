@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum CharacterPhysiologyStoreError: LocalizedError {
@@ -15,6 +14,7 @@ enum CharacterPhysiologyStoreError: LocalizedError {
     }
 }
 
+/// Conserva le condizioni fisiologiche da ripristinare alla ripresa della partita.
 final class CharacterPhysiologyStore {
 
     private let directoryURL: URL
@@ -30,7 +30,8 @@ final class CharacterPhysiologyStore {
                 create: true
             )
 
-            self.directoryURL = applicationSupport
+            self.directoryURL =
+                applicationSupport
                 .appendingPathComponent("FRONTIERA1827", isDirectory: true)
                 .appendingPathComponent("Characters", isDirectory: true)
                 .appendingPathComponent("Physiology", isDirectory: true)
@@ -42,7 +43,7 @@ final class CharacterPhysiologyStore {
         )
     }
 
-    // MARK: - Save
+    // MARK: - Salvataggio
 
     func save(
         _ state: CharacterPhysiologyState,
@@ -60,7 +61,7 @@ final class CharacterPhysiologyStore {
         )
     }
 
-    // MARK: - Load
+    // MARK: - Caricamento
 
     func load(
         characterID: UUID
@@ -83,10 +84,11 @@ final class CharacterPhysiologyStore {
             )
 
             guard state.hydration.isFinite,
-                  state.energy.isFinite,
-                  state.fatigue.isFinite,
-                  state.bodyTemperatureCelsius.isFinite,
-                  state.lastUpdate.timeIntervalSince1970.isFinite else {
+                state.energy.isFinite,
+                state.fatigue.isFinite,
+                state.bodyTemperatureCelsius.isFinite,
+                state.lastUpdate.timeIntervalSince1970.isFinite
+            else {
                 throw CharacterPhysiologyStoreError.invalidSaveData
             }
 
@@ -98,7 +100,7 @@ final class CharacterPhysiologyStore {
         }
     }
 
-    // MARK: - Delete
+    // MARK: - Eliminazione
 
     func delete(characterID: UUID) throws {
         let url = fileURL(for: characterID)
@@ -110,7 +112,7 @@ final class CharacterPhysiologyStore {
         try FileManager.default.removeItem(at: url)
     }
 
-    // MARK: - Information
+    // MARK: - Informazioni
 
     func hasSave(characterID: UUID) -> Bool {
         FileManager.default.fileExists(
@@ -118,7 +120,7 @@ final class CharacterPhysiologyStore {
         )
     }
 
-    // MARK: - Private
+    // MARK: - Funzioni interne
 
     private func fileURL(for characterID: UUID) -> URL {
         directoryURL
@@ -126,4 +128,3 @@ final class CharacterPhysiologyStore {
             .appendingPathExtension("json")
     }
 }
-

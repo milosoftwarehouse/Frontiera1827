@@ -1,7 +1,6 @@
-
 import Foundation
 
-// MARK: - Scene Position
+// MARK: - Posizione nella scena
 
 struct WorldScenePosition: Codable, Equatable {
     var x: Double
@@ -13,14 +12,11 @@ struct WorldScenePosition: Codable, Equatable {
     }
 
     var isValid: Bool {
-        x.isFinite &&
-        y.isFinite &&
-        (0.0...1.0).contains(x) &&
-        (0.0...1.0).contains(y)
+        x.isFinite && y.isFinite && (0.0...1.0).contains(x) && (0.0...1.0).contains(y)
     }
 }
 
-// MARK: - Inspection Point Category
+// MARK: - Categoria del punto di ispezione
 
 enum WorldInspectionPointCategory: String, Codable, CaseIterable {
     case deposit
@@ -34,7 +30,7 @@ enum WorldInspectionPointCategory: String, Codable, CaseIterable {
     case custom
 }
 
-// MARK: - Available Interactions
+// MARK: - Interazioni disponibili
 
 enum WorldInspectionInteraction: String, Codable, CaseIterable {
     case inspect
@@ -63,41 +59,42 @@ enum WorldInspectionInteraction: String, Codable, CaseIterable {
     case use
 }
 
-// MARK: - Inspection Point
+// MARK: - Punto di ispezione
 
+/// Descrive posizione, categoria e interazioni di un punto ispezionabile.
 struct WorldInspectionPoint: Codable, Identifiable, Equatable {
 
-    // MARK: Identity
+    // MARK: - Identità
 
     let id: UUID
     let sceneID: String
 
-    // MARK: Description
+    // MARK: - Descrizione
 
     var name: String
     var category: WorldInspectionPointCategory
     var description: String
 
-    // MARK: Scene Position
+    // MARK: - Posizione nella scena
 
     var position: WorldScenePosition
     var hitRadius: Double
 
-    // MARK: Interactions
+    // MARK: - Interazioni
 
     var allowedInteractions: Set<WorldInspectionInteraction>
 
-    // MARK: Container Connection
+    // MARK: - Collegamento al contenitore
 
     var containerID: UUID?
 
-    // MARK: Persistence
+    // MARK: - Persistenza
 
     var isPlayerCreated: Bool
     var createdAt: Date
     var isEnabled: Bool
 
-    // MARK: Custom Data
+    // MARK: - Dati personalizzati
 
     var customProperties: [String: String]
 
@@ -131,18 +128,14 @@ struct WorldInspectionPoint: Codable, Identifiable, Equatable {
         self.customProperties = customProperties
     }
 
-    // MARK: Validation
+    // MARK: - Verifica dei dati
 
     var isValid: Bool {
-        !sceneID.isEmpty &&
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        position.isValid &&
-        hitRadius.isFinite &&
-        hitRadius > 0 &&
-        hitRadius <= 1
+        !sceneID.isEmpty && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && position.isValid
+            && hitRadius.isFinite && hitRadius > 0 && hitRadius <= 1
     }
 
-    // MARK: Interaction Helpers
+    // MARK: - Funzioni di interazione
 
     func allows(_ interaction: WorldInspectionInteraction) -> Bool {
         isEnabled && allowedInteractions.contains(interaction)
@@ -156,4 +149,3 @@ struct WorldInspectionPoint: Codable, Identifiable, Equatable {
         containerID != nil
     }
 }
-

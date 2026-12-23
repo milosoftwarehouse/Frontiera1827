@@ -1,4 +1,3 @@
-
 import SwiftUI
 
 private enum CharacterSheetTab: String, CaseIterable, Hashable {
@@ -17,6 +16,7 @@ private enum CharacterSheetTab: String, CaseIterable, Hashable {
     }
 }
 
+/// Presenta identità, statistiche, condizioni fisiche, inventario e diario.
 struct CharacterSheetView: View {
 
     let character: PlayerCharacter
@@ -272,7 +272,7 @@ struct CharacterSheetView: View {
         }
     }
 
-    // MARK: - IDENTITÀ
+    // MARK: - Identità
 
     private var identityContent: some View {
         VStack(spacing: 18) {
@@ -393,7 +393,7 @@ struct CharacterSheetView: View {
             .blendMode(.color)
     }
 
-    // MARK: - STATISTICHE
+    // MARK: - Statistiche
 
     private var statisticsContent: some View {
         VStack(spacing: 18) {
@@ -466,7 +466,7 @@ struct CharacterSheetView: View {
         }
     }
 
-    // MARK: - STATO FISICO
+    // MARK: - Stato fisico
 
     private var physiologyContent: some View {
         VStack(spacing: 16) {
@@ -586,7 +586,7 @@ struct CharacterSheetView: View {
         .clipShape(RoundedRectangle(cornerRadius: 5))
     }
 
-    // MARK: - INVENTARIO
+    // MARK: - Inventario
 
     private var inventoryContent: some View {
         CharacterInventoryView(
@@ -606,7 +606,7 @@ struct CharacterSheetView: View {
         )
     }
 
-    // MARK: - DIARIO
+    // MARK: - Diario
 
     private var diaryContent: some View {
         VStack(spacing: 18) {
@@ -753,8 +753,9 @@ struct CharacterSheetView: View {
                     Button("Salva") {
                         saveJournalEntry()
                     }
-                    .disabled(journalTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                              journalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(
+                        journalTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            || journalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
@@ -792,7 +793,7 @@ struct CharacterSheetView: View {
         showingNewJournalEntry = false
     }
 
-    // MARK: - COMPONENTI GRAFICI
+    // MARK: - Componenti grafici
 
     private func appearanceDetail(
         icon: String,

@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum CharacterPhysiologyProfileServiceError: LocalizedError {
@@ -15,6 +14,7 @@ enum CharacterPhysiologyProfileServiceError: LocalizedError {
     }
 }
 
+/// Associa i profili fisiologici ai personaggi registrati e ne coordina il salvataggio.
 final class CharacterPhysiologyProfileService {
 
     private var profiles: [UUID: CharacterPhysiologyProfile]
@@ -25,7 +25,7 @@ final class CharacterPhysiologyProfileService {
         self.profiles = [:]
     }
 
-    // MARK: - Registration
+    // MARK: - Registrazione
 
     @discardableResult
     func register(
@@ -50,7 +50,7 @@ final class CharacterPhysiologyProfileService {
         return profile
     }
 
-    // MARK: - Access
+    // MARK: - Accesso
 
     func profile(
         for characterID: UUID
@@ -71,7 +71,7 @@ final class CharacterPhysiologyProfileService {
         profiles.count
     }
 
-    // MARK: - Update
+    // MARK: - Aggiornamento
 
     func update(
         _ profile: CharacterPhysiologyProfile,
@@ -86,7 +86,7 @@ final class CharacterPhysiologyProfileService {
         profiles[characterID] = profile
     }
 
-    // MARK: - Persistence
+    // MARK: - Persistenza
 
     func saveAll() throws {
         for (characterID, profile) in profiles {
@@ -94,7 +94,7 @@ final class CharacterPhysiologyProfileService {
         }
     }
 
-    // MARK: - Removal
+    // MARK: - Rimozione
 
     func unregister(
         characterID: UUID,
@@ -112,4 +112,3 @@ final class CharacterPhysiologyProfileService {
         profiles.removeValue(forKey: characterID)
     }
 }
-

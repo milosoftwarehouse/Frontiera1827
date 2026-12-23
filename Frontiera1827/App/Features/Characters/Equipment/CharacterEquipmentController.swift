@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum CharacterEquipmentControllerError: LocalizedError {
@@ -30,6 +29,7 @@ enum CharacterEquipmentControllerError: LocalizedError {
     }
 }
 
+/// Verifica la collocazione degli oggetti quando il personaggio li indossa o li rimuove.
 final class CharacterEquipmentController {
 
     private(set) var equipmentState: CharacterEquipmentState
@@ -46,7 +46,7 @@ final class CharacterEquipmentController {
         )
     }
 
-    // MARK: - Wear
+    // MARK: - Indossare un oggetto
 
     func wear(
         objectID: UUID,
@@ -63,9 +63,7 @@ final class CharacterEquipmentController {
             throw CharacterEquipmentControllerError.objectDestroyed
         }
 
-        guard object.category == .clothing ||
-              object.category == .accessory ||
-              object.category == .container else {
+        guard object.category == .clothing || object.category == .accessory || object.category == .container else {
             throw CharacterEquipmentControllerError.incompatibleObject
         }
 
@@ -73,19 +71,20 @@ final class CharacterEquipmentController {
             throw CharacterEquipmentControllerError.objectAlreadyWorn
         }
 
-        guard object.location.kind == .onGround ||
-              object.location.kind == .insideContainer else {
+        guard object.location.kind == .onGround || object.location.kind == .insideContainer else {
             throw CharacterEquipmentControllerError.invalidObjectLocation
         }
 
         var updatedState = equipmentState
 
-        guard updatedState.wear(
-            objectID: objectID,
-            at: position,
-            covering: positions,
-            layer: layer
-        ) else {
+        guard
+            updatedState.wear(
+                objectID: objectID,
+                at: position,
+                covering: positions,
+                layer: layer
+            )
+        else {
             throw CharacterEquipmentControllerError.equipmentStateRejected
         }
 
@@ -97,7 +96,7 @@ final class CharacterEquipmentController {
         equipmentState = updatedState
     }
 
-    // MARK: - Remove
+    // MARK: - Rimozione
 
     func remove(
         objectID: UUID,
@@ -138,7 +137,7 @@ final class CharacterEquipmentController {
         equipmentState = updatedState
     }
 
-    // MARK: - Queries
+    // MARK: - Consultazione
 
     func isWearing(objectID: UUID) -> Bool {
         equipmentState.isWearing(objectID: objectID)
@@ -160,5 +159,3 @@ final class CharacterEquipmentController {
         equipmentState.wornObjectIDs
     }
 }
-
-

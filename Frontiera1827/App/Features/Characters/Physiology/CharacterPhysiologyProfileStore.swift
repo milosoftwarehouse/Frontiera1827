@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum CharacterPhysiologyProfileStoreError: LocalizedError {
@@ -15,6 +14,7 @@ enum CharacterPhysiologyProfileStoreError: LocalizedError {
     }
 }
 
+/// Conserva i profili biologici separatamente dalle condizioni fisiologiche correnti.
 final class CharacterPhysiologyProfileStore {
 
     private let directoryURL: URL
@@ -30,7 +30,8 @@ final class CharacterPhysiologyProfileStore {
                 create: true
             )
 
-            self.directoryURL = applicationSupport
+            self.directoryURL =
+                applicationSupport
                 .appendingPathComponent("FRONTIERA1827", isDirectory: true)
                 .appendingPathComponent("Characters", isDirectory: true)
                 .appendingPathComponent("Profiles", isDirectory: true)
@@ -42,7 +43,7 @@ final class CharacterPhysiologyProfileStore {
         )
     }
 
-    // MARK: - Save
+    // MARK: - Salvataggio
 
     func save(
         _ profile: CharacterPhysiologyProfile,
@@ -59,7 +60,7 @@ final class CharacterPhysiologyProfileStore {
         )
     }
 
-    // MARK: - Load
+    // MARK: - Caricamento
 
     func load(
         characterID: UUID
@@ -79,12 +80,13 @@ final class CharacterPhysiologyProfileStore {
             )
 
             guard profile.bodyMassKilograms.isFinite,
-                  profile.heightCentimeters.isFinite,
-                  profile.basalCaloriesPerDay.isFinite,
-                  profile.waterRequirementMillilitersPerDay.isFinite,
-                  profile.thermalResistance.isFinite,
-                  profile.heatTolerance.isFinite,
-                  profile.coldTolerance.isFinite else {
+                profile.heightCentimeters.isFinite,
+                profile.basalCaloriesPerDay.isFinite,
+                profile.waterRequirementMillilitersPerDay.isFinite,
+                profile.thermalResistance.isFinite,
+                profile.heatTolerance.isFinite,
+                profile.coldTolerance.isFinite
+            else {
                 throw CharacterPhysiologyProfileStoreError.invalidProfileData
             }
 
@@ -96,7 +98,7 @@ final class CharacterPhysiologyProfileStore {
         }
     }
 
-    // MARK: - Delete
+    // MARK: - Eliminazione
 
     func delete(characterID: UUID) throws {
         let url = fileURL(for: characterID)
@@ -108,7 +110,7 @@ final class CharacterPhysiologyProfileStore {
         try FileManager.default.removeItem(at: url)
     }
 
-    // MARK: - Information
+    // MARK: - Informazioni
 
     func hasProfile(characterID: UUID) -> Bool {
         FileManager.default.fileExists(
@@ -116,7 +118,7 @@ final class CharacterPhysiologyProfileStore {
         )
     }
 
-    // MARK: - Private
+    // MARK: - Funzioni interne
 
     private func fileURL(for characterID: UUID) -> URL {
         directoryURL
@@ -124,4 +126,3 @@ final class CharacterPhysiologyProfileStore {
             .appendingPathExtension("json")
     }
 }
-

@@ -1,4 +1,3 @@
-
 import Foundation
 
 struct WorldWeatherSaveData: Codable {
@@ -28,6 +27,7 @@ enum WorldWeatherStoreError: LocalizedError {
     }
 }
 
+/// Conserva le condizioni meteorologiche tra due sessioni di gioco.
 final class WorldWeatherStore {
 
     private let fileURL: URL
@@ -43,7 +43,8 @@ final class WorldWeatherStore {
                 create: true
             )
 
-            let worldDirectory = directory
+            let worldDirectory =
+                directory
                 .appendingPathComponent("FRONTIERA1827", isDirectory: true)
                 .appendingPathComponent("World", isDirectory: true)
 
@@ -52,12 +53,13 @@ final class WorldWeatherStore {
                 withIntermediateDirectories: true
             )
 
-            self.fileURL = worldDirectory
+            self.fileURL =
+                worldDirectory
                 .appendingPathComponent("WorldWeather.json")
         }
     }
 
-    // MARK: - Save
+    // MARK: - Salvataggio
 
     func save(_ simulation: WorldWeatherSimulation) throws {
         let saveData = WorldWeatherSaveData(
@@ -80,7 +82,7 @@ final class WorldWeatherStore {
         try data.write(to: fileURL, options: .atomic)
     }
 
-    // MARK: - Load
+    // MARK: - Caricamento
 
     func load() throws -> WorldWeatherSimulation {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
@@ -98,22 +100,23 @@ final class WorldWeatherStore {
         )
 
         guard saveData.simulation.state.temperatureCelsius.isFinite,
-              saveData.simulation.state.humidityPercentage.isFinite,
-              saveData.simulation.state.windSpeedMetersPerSecond.isFinite,
-              saveData.simulation.state.updatedAt.timeIntervalSince1970.isFinite else {
+            saveData.simulation.state.humidityPercentage.isFinite,
+            saveData.simulation.state.windSpeedMetersPerSecond.isFinite,
+            saveData.simulation.state.updatedAt.timeIntervalSince1970.isFinite
+        else {
             throw WorldWeatherStoreError.invalidSaveData
         }
 
         return saveData.simulation
     }
 
-    // MARK: - Availability
+    // MARK: - Disponibilità
 
     var hasSave: Bool {
         FileManager.default.fileExists(atPath: fileURL.path)
     }
 
-    // MARK: - Delete
+    // MARK: - Eliminazione
 
     func deleteSave() throws {
         guard hasSave else {
@@ -123,4 +126,3 @@ final class WorldWeatherStore {
         try FileManager.default.removeItem(at: fileURL)
     }
 }
-

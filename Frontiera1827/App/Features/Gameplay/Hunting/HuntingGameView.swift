@@ -1,6 +1,8 @@
 import SwiftUI
 
+/// Raccoglie i comandi del giocatore e presenta l’esito della battuta di caccia.
 struct HuntingGameView: View {
+    var portrait = "MaleCharacterSkin1"
     let onReturn: (Int) throws -> Void
     @Environment(GameSettings.self) private var settings
     @Environment(\.scenePhase) private var scenePhase
@@ -13,29 +15,23 @@ struct HuntingGameView: View {
     @State private var returned = false
     @AppStorage("huntingPersonalBest") private var record = 0
 
-    private let ink = Color(red: 0.045, green: 0.105, blue: 0.10)
+    private let ink = Color(red: 0.15, green: 0.085, blue: 0.045)
     private let gold = Color(red: 0.98, green: 0.78, blue: 0.43)
     private let ivory = Color(red: 1, green: 0.94, blue: 0.81)
 
     var body: some View {
-        GeometryReader { proxy in
-            let wide = proxy.size.width > proxy.size.height
-            let size = CGSize(width: wide ? proxy.size.width * 0.62 : proxy.size.width,
-                              height: wide ? proxy.size.height : proxy.size.height * 0.54)
-            let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
-            layout {
-                field(size)
-                    .frame(width: size.width, height: size.height)
-                ScrollView {
-                    VStack(spacing: 13) {
-                        controls(size)
-                    }
-                    .padding(18)
-                    .frame(maxWidth: 560)
-                    .frame(maxWidth: .infinity)
-                }
-                .scrollBounceBehavior(.basedOnSize)
+        Group {
+            if hunt.active || hunt.phase == .result {
+                huntContent
+            } else {
+                HuntingLodgeView(hunt: $hunt, portrait: portrait) { leave(quantity: 0) }
             }
+        }
+        .task(id: hunt.finished) {
+            guard hunt.finished else { return }
+            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+            guard !returned, message == nil else { return }
+            leave(quantity: hunt.meat)
         }
         .background(ink.ignoresSafeArea())
         .foregroundStyle(ivory)
@@ -69,21 +65,50 @@ struct HuntingGameView: View {
         .onChange(of: hunt.phase) { _, phase in
             walking = false
             dragStart = nil
-            if phase == .result && !hunt.training { record = max(record, hunt.points) }
+            if phase == .result { record = max(record, hunt.points) }
         }
-        .alert("Bisaccia non disponibile", isPresented: Binding(
-            get: { message != nil }, set: { if !$0 { message = nil } }
-        )) {
+        .alert(
+            "Bisaccia non disponibile",
+            isPresented: Binding(
+                get: { message != nil }, set: { if !$0 { message = nil } }
+            )
+        ) {
             Button("Resta qui", role: .cancel) {}
             Button("Rientra senza carne", role: .destructive) { leave(quantity: 0) }
-        } message: { Text(message ?? "") }
+        } message: {
+            Text(message ?? "")
+        }
+    }
+
+    private var huntContent: some View {
+        GeometryReader { proxy in
+            let wide = proxy.size.width > proxy.size.height
+            let size = CGSize(
+                width: wide ? proxy.size.width * 0.62 : proxy.size.width,
+                height: wide ? proxy.size.height : proxy.size.height * 0.54)
+            let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+            layout {
+                field(size)
+                    .frame(width: size.width, height: size.height)
+                ScrollView {
+                    VStack(spacing: 13) {
+                        controls(size)
+                    }
+                    .padding(18)
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
     }
 
     private func field(_ size: CGSize) -> some View {
         ZStack {
             HuntingLandscape(hunt: hunt)
-            LinearGradient(colors: [.black.opacity(0.66), .clear, .clear, .black.opacity(0.48)],
-                           startPoint: .top, endPoint: .bottom)
+            LinearGradient(
+                colors: [.black.opacity(0.66), .clear, .clear, .black.opacity(0.48)],
+                startPoint: .top, endPoint: .bottom)
             if hunt.phase == .aim && !paused {
                 let aim = hunt.sight(in: size)
                 ZStack {
@@ -107,12 +132,13 @@ struct HuntingGameView: View {
             }
             VStack(spacing: 8) {
                 HStack {
-                    Label(hunt.training ? "LIBERA" : "PISTA \(min(6, hunt.completed + (hunt.active || hunt.phase == .trail ? 1 : 0)))/6",
-                          systemImage: "map")
+                    Label("\(hunt.animal) · \(min(hunt.attempts, hunt.completed + (hunt.active ? 1 : 0)))/\(hunt.attempts)", systemImage: "map")
                     Spacer()
                     Text("\(hunt.points) PT").foregroundStyle(gold)
                     Spacer()
-                    Button { hunt.active ? pause() : leave(quantity: hunt.meat) } label: {
+                    Button {
+                        hunt.active ? pause() : leave(quantity: hunt.meat)
+                    } label: {
                         Image(systemName: hunt.active ? "pause.fill" : "xmark")
                             .frame(width: 44, height: 44).background(.black.opacity(0.34), in: Circle())
                     }
@@ -129,17 +155,22 @@ struct HuntingGameView: View {
                 }
                 Spacer()
                 if hunt.active {
-                    Text(hunt.phase == .aim ? (hunt.breath > 0 ? "RESPIRO SOSPESO" : "MIRA") :
-                         hunt.wary ? "FERMO · TI OSSERVA" : hunt.warning ? "STA PER VOLTARSI" : "AVANZA")
-                        .font(.system(.caption, design: .rounded, weight: .heavy))
-                        .tracking(1.6)
-                        .padding(.horizontal, 16).padding(.vertical, 9)
-                        .background(hunt.phase == .approach && (hunt.wary || hunt.warning) ? Color(red: 0.6, green: 0.19, blue: 0.1) : ink.opacity(0.87), in: Capsule())
+                    Text(
+                        hunt.phase == .aim
+                            ? (hunt.breath > 0 ? "RESPIRO SOSPESO" : "MIRA")
+                            : hunt.wary ? "FERMO · TI OSSERVA" : hunt.warning ? "STA PER VOLTARSI" : "AVANZA"
+                    )
+                    .font(.system(.caption, design: .rounded, weight: .heavy))
+                    .tracking(1.6)
+                    .padding(.horizontal, 16).padding(.vertical, 9)
+                    .background(
+                        hunt.phase == .approach && (hunt.wary || hunt.warning)
+                            ? Color(red: 0.6, green: 0.19, blue: 0.1) : ink.opacity(0.87), in: Capsule())
                 } else {
-                    Text(hunt.phase == .trail ? "Sulle tracce" : hunt.phase == .summary ? "Diario di caccia" : hunt.outcome)
-                        .font(.system(size: 34, weight: .bold, design: .serif))
-                        .shadow(radius: 4)
-                        .minimumScaleFactor(0.7).lineLimit(1)
+                    Text(hunt.outcome)
+                    .font(.system(size: 34, weight: .bold, design: .serif))
+                    .shadow(radius: 4)
+                    .minimumScaleFactor(0.7).lineLimit(1)
                 }
             }
             .padding(16)
@@ -149,15 +180,17 @@ struct HuntingGameView: View {
             }
         }
         .contentShape(Rectangle())
-        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { value in
-            guard hunt.phase == .aim, !paused else { return }
-            let origin = dragStart ?? hunt.cursor
-            dragStart = origin
-            hunt.cursor = CGPoint(
-                x: min(0.96, max(0.04, origin.x + value.translation.width / size.width)),
-                y: min(0.92, max(0.08, origin.y + value.translation.height / size.height))
-            )
-        }.onEnded { _ in dragStart = nil })
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0).onChanged { value in
+                guard hunt.phase == .aim, !paused else { return }
+                let origin = dragStart ?? hunt.cursor
+                dragStart = origin
+                hunt.cursor = CGPoint(
+                    x: min(0.96, max(0.04, origin.x + value.translation.width / size.width)),
+                    y: min(0.92, max(0.08, origin.y + value.translation.height / size.height))
+                )
+            }.onEnded { _ in dragStart = nil }
+        )
         .clipped()
     }
 
@@ -168,43 +201,8 @@ struct HuntingGameView: View {
             action("Rientra · \(hunt.meat) carne", "tent", primary: false) { leave(quantity: hunt.meat) }
         } else {
             switch hunt.phase {
-            case .trail:
-                if hunt.completed == 0 {
-                    Picker("Battuta", selection: $hunt.training) {
-                        Text("Battuta · 6 piste").tag(false)
-                        Text("Caccia libera").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .preferredColorScheme(.dark)
-                }
-                Text(hunt.training ? "Allenamento senza limiti, senza ricompense." : "Scegli una pista · Cervo 3 carne, coniglio 1")
-                    .font(.footnote).foregroundStyle(gold)
-                ForEach(HuntingExpedition.Habitat.allCases) { choice in
-                    Button {
-                        hunt.begin(choice)
-                        HapticManager.shared.buttonTap(settings: settings)
-                    } label: {
-                        HStack(spacing: 14) {
-                            Image(choice.artwork)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 54, height: 40)
-                                .clipShape(RoundedRectangle(cornerRadius: 7))
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(choice.rawValue).font(.headline)
-                                Text(choice.detail).font(.caption).opacity(0.84)
-                            }
-                            Spacer()
-                            Text("\(choice.bonus) pt").foregroundStyle(gold)
-                            Image(systemName: "chevron.right").font(.caption)
-                        }
-                        .padding(12)
-                        .background(ivory.opacity(0.08), in: RoundedRectangle(cornerRadius: 13))
-                    }
-                    .buttonStyle(.plain)
-                }
-                Text("Record battuta · \(record) pt").font(.footnote).foregroundStyle(gold)
+            case .loading, .lodge, .preparation, .tracking:
+                EmptyView()
             case .approach:
                 Text("\(hunt.animal) · \(hunt.distance) m").font(.title2.bold())
                 challenge
@@ -217,17 +215,21 @@ struct HuntingGameView: View {
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(walking ? ivory : gold, in: RoundedRectangle(cornerRadius: 14))
                     .contentShape(Rectangle())
-                    .gesture(DragGesture(minimumDistance: 0)
-                        .onChanged { _ in walking = true }
-                        .onEnded { _ in walking = false })
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { _ in walking = true }
+                            .onEnded { _ in walking = false }
+                    )
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { walking.toggle() }
                 action("Mira da qui · bonus distanza", "scope", primary: false) { hunt.takeAim() }
             case .aim:
-                Text("Segui il \(hunt.animal.lowercased())").font(.title2.bold())
+                Text(hunt.rabbit ? "Segui la lepre" : "Segui il cervo").font(.title2.bold())
                 challenge
-                Text("Trascina sul paesaggio per spostare il mirino. Mira al centro del corpo e scegli il momento del tiro.")
-                    .multilineTextAlignment(.center)
+                Text(
+                    "Trascina sul paesaggio per spostare il mirino. Mira al centro del corpo e scegli il momento del tiro."
+                )
+                .multilineTextAlignment(.center)
                 meter("Fiato", hunt.usedBreath ? hunt.breath / 3 : 1, gold)
                 HStack {
                     action("Trattieni", "lungs.fill", primary: false) { hunt.steady() }
@@ -244,19 +246,15 @@ struct HuntingGameView: View {
                 Text("+\(hunt.gained) punti").font(.title.bold()).foregroundStyle(gold)
                 Text(hunt.explanation).multilineTextAlignment(.center)
                 statistics
-                if hunt.training || hunt.completed < 6 {
-                    action("Scegli la prossima pista", "map.fill") { hunt.phase = .trail }
-                }
-                action("Diario di caccia", "book.fill", primary: !hunt.training && hunt.completed == 6) { hunt.phase = .summary }
-            case .summary:
-                Text("\(hunt.points) punti").font(.title.bold()).foregroundStyle(gold)
-                statistics
-                Text("Serie migliore · \(hunt.bestStreak)   /   Precisione · \(100 * hunt.hits / max(1, hunt.completed))%")
-                Text("Sfide completate · \(hunt.challengesWon)")
-                if !hunt.training { Text("Record personale · \(record) pt").foregroundStyle(gold) }
-                action("Rientra al campo", "tent.fill") { leave(quantity: hunt.meat) }
-                if hunt.training || hunt.completed < 6 {
-                    action("Continua la caccia", "arrow.right", primary: false) { hunt.phase = .trail }
+                if hunt.finished {
+                    Text("Record personale · \(record) pt   •   Sfide vinte · \(hunt.challengesWon)")
+                        .font(.footnote).foregroundStyle(gold)
+                    Text("Rientro al campo tra pochi istanti…")
+                    action("Rientra subito", "tent.fill") { leave(quantity: hunt.meat) }
+                } else {
+                    action("Prossima lepre · \(hunt.completed + 1)/3", "hare.fill") {
+                        hunt.nextHare()
+                    }
                 }
             }
         }
@@ -283,7 +281,9 @@ struct HuntingGameView: View {
         }
     }
 
-    private func action(_ title: String, _ icon: String, primary: Bool = true, perform: @escaping () -> Void) -> some View {
+    private func action(_ title: String, _ icon: String, primary: Bool = true, perform: @escaping () -> Void)
+        -> some View
+    {
         Button(action: perform) {
             Label(title, systemImage: icon)
                 .font(.headline)
@@ -314,3 +314,4 @@ struct HuntingGameView: View {
 #Preview("Caccia") {
     HuntingGameView { _ in }.environment(GameSettings())
 }
+

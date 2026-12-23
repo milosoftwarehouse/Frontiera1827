@@ -1,67 +1,6 @@
 import SwiftUI
 import UIKit
 
-private struct TravelMapMarker: Identifiable {
-    let id: String
-    let coordinate: CGPoint
-    let isExpansionLocked: Bool
-
-    init(id: String, coordinate: CGPoint, isExpansionLocked: Bool = false) {
-        self.id = id
-        self.coordinate = coordinate
-        self.isExpansionLocked = isExpansionLocked
-    }
-
-    static let all: [TravelMapMarker] = [
-        .init(id: "Mount Mercy", coordinate: CGPoint(x: 0.53, y: 0.07)),
-        .init(id: "Silver Falls", coordinate: CGPoint(x: 0.70, y: 0.09)),
-        .init(id: "Mirror Lake", coordinate: CGPoint(x: 0.80, y: 0.11)),
-        .init(id: "White Scar", coordinate: CGPoint(x: 0.42, y: 0.12)),
-        .init(id: "Fort Mercy", coordinate: CGPoint(x: 0.58, y: 0.12)),
-        .init(id: "Iron Gate Pass", coordinate: CGPoint(x: 0.22, y: 0.15)),
-        .init(id: "Longhorn Ranch", coordinate: CGPoint(x: 0.34, y: 0.18)),
-        .init(id: "Black Pine Forest", coordinate: CGPoint(x: 0.52, y: 0.20)),
-        .init(id: "Whispering Pines", coordinate: CGPoint(x: 0.64, y: 0.20)),
-        .init(id: "Silver Creek Mill", coordinate: CGPoint(x: 0.72, y: 0.22)),
-        .init(id: "Eagle's Table", coordinate: CGPoint(x: 0.15, y: 0.29)),
-        .init(id: "Ironwood Bridge", coordinate: CGPoint(x: 0.29, y: 0.26)),
-        .init(id: "Dead Man's Pass", coordinate: CGPoint(x: 0.61, y: 0.27)),
-        .init(id: "Pine Ridge", coordinate: CGPoint(x: 0.38, y: 0.30)),
-        .init(id: "Skywatch Peak", coordinate: CGPoint(x: 0.43, y: 0.32)),
-        .init(id: "Coyote Springs", coordinate: CGPoint(x: 0.51, y: 0.34)),
-        .init(id: "Thunderfalls", coordinate: CGPoint(x: 0.76, y: 0.30)),
-        .init(id: "Raven Bluff", coordinate: CGPoint(x: 0.87, y: 0.37)),
-        .init(id: "Northpass", coordinate: CGPoint(x: 0.13, y: 0.41)),
-        .init(id: "Dry Crossing", coordinate: CGPoint(x: 0.25, y: 0.42)),
-        .init(id: "Grandview Falls", coordinate: CGPoint(x: 0.31, y: 0.44)),
-        .init(id: "Red Creek", coordinate: CGPoint(x: 0.43, y: 0.42)),
-        .init(id: "Stoneford", coordinate: CGPoint(x: 0.60, y: 0.43)),
-        .init(id: "Pine Creek Sawmill", coordinate: CGPoint(x: 0.68, y: 0.44)),
-        .init(id: "Ash Creek", coordinate: CGPoint(x: 0.15, y: 0.49)),
-        .init(id: "Crossroads Station", coordinate: CGPoint(x: 0.16, y: 0.56)),
-        .init(id: "Buffalo Hollow", coordinate: CGPoint(x: 0.28, y: 0.56)),
-        .init(id: "Lone Oak", coordinate: CGPoint(x: 0.35, y: 0.58)),
-        .init(id: "Harvest Hill Farm", coordinate: CGPoint(x: 0.42, y: 0.57)),
-        .init(id: "Widow's Lake", coordinate: CGPoint(x: 0.51, y: 0.56)),
-        .init(id: "Saint Matthew Church", coordinate: CGPoint(x: 0.64, y: 0.52)),
-        .init(id: "Broken Wheel Station", coordinate: CGPoint(x: 0.79, y: 0.56)),
-        .init(id: "Devil's Cut", coordinate: CGPoint(x: 0.86, y: 0.59)),
-        .init(id: "Blackwater Marsh", coordinate: CGPoint(x: 0.13, y: 0.72)),
-        .init(id: "Buffalo Plains", coordinate: CGPoint(x: 0.30, y: 0.66)),
-        .init(id: "Old Copper Mine", coordinate: CGPoint(x: 0.70, y: 0.62)),
-        .init(id: "Dunston", coordinate: CGPoint(x: 0.44, y: 0.68)),
-        .init(id: "Heron Marsh", coordinate: CGPoint(x: 0.61, y: 0.72)),
-        .init(id: "Whisper Canyon", coordinate: CGPoint(x: 0.73, y: 0.72)),
-        .init(id: "Camp Liberty", coordinate: CGPoint(x: 0.57, y: 0.77)),
-        .init(id: "The Red Stones", coordinate: CGPoint(x: 0.37, y: 0.80)),
-        .init(id: "Mustang Range", coordinate: CGPoint(x: 0.72, y: 0.82)),
-        .init(id: "Terre Occidentali", coordinate: CGPoint(x: 0.075, y: 0.53), isExpansionLocked: true),
-        .init(id: "Riverport Landing", coordinate: CGPoint(x: 0.25, y: 0.85)),
-        .init(id: "The Last Mile", coordinate: CGPoint(x: 0.44, y: 0.90)),
-        .init(id: "High Prairie Reserve", coordinate: CGPoint(x: 0.62, y: 0.88))
-    ]
-}
-
 private struct TravelMapMarkerButton: View {
     let marker: TravelMapMarker
     let isSelected: Bool
@@ -71,8 +10,14 @@ private struct TravelMapMarkerButton: View {
         Button(action: action) {
             ZStack {
                 Circle()
-                    .fill(isSelected ? Color(red: 0.72, green: 0.24, blue: 0.12) : Color(red: 0.95, green: 0.84, blue: 0.61))
-                    .frame(width: isSelected ? 19 : (marker.isExpansionLocked ? 18 : 13), height: isSelected ? 19 : (marker.isExpansionLocked ? 18 : 13))
+                    .fill(
+                        isSelected
+                            ? Color(red: 0.72, green: 0.24, blue: 0.12) : Color(red: 0.95, green: 0.84, blue: 0.61)
+                    )
+                    .frame(
+                        width: isSelected ? 19 : (marker.isExpansionLocked ? 18 : 13),
+                        height: isSelected ? 19 : (marker.isExpansionLocked ? 18 : 13)
+                    )
                     .overlay(Circle().stroke(Color(red: 0.19, green: 0.12, blue: 0.07), lineWidth: 2))
                     .shadow(color: .black.opacity(0.75), radius: 3, y: 1)
 
@@ -86,11 +31,15 @@ private struct TravelMapMarkerButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(marker.isExpansionLocked ? "\(marker.id), area bloccata per espansione" : "Vai a \(marker.id)")
+        .accessibilityLabel(
+            marker.isExpansionLocked ? "\(marker.id), area bloccata per espansione" : "Vai a \(marker.id)")
     }
 }
 
 private struct TravelMapView: View {
+    let travel: TravelState
+    let previewOnly: Bool
+    let onPlan: (String) -> Void
     let onClose: () -> Void
     let onMarkerSelected: () -> Void
     let onMapDragged: () -> Void
@@ -103,8 +52,9 @@ private struct TravelMapView: View {
     @State private var dragStartOffset: CGSize = .zero
     @State private var zoomScale: CGFloat = 3.2
     @State private var selectedMarkerID: String?
+    @State private var routes: [String: [CGPoint]] = [:]
 
-    private let currentPosition = CGPoint(x: 0.50, y: 0.52)
+    private var currentPosition: CGPoint { travel.position }
     private let markerZoom: CGFloat = 3.8
     private let parchment = Color(red: 0.91, green: 0.82, blue: 0.64)
     private let ink = Color(red: 0.16, green: 0.11, blue: 0.07)
@@ -131,7 +81,8 @@ private struct TravelMapView: View {
                                     width: dragStartOffset.width + value.translation.width,
                                     height: dragStartOffset.height + value.translation.height
                                 )
-                                mapOffset = clampedOffset(proposed, viewport: geometry.size, mapSize: fittedMapSize, zoom: zoomScale)
+                                mapOffset = clampedOffset(
+                                    proposed, viewport: geometry.size, mapSize: fittedMapSize, zoom: zoomScale)
                             }
                             .onEnded { value in
                                 dragStartOffset = mapOffset
@@ -141,19 +92,25 @@ private struct TravelMapView: View {
                             }
                     )
 
+                if let target = TravelMapMarker.all.first(where: { $0.id == selectedMarkerID }) ?? travel.destination,
+                    !target.isExpansionLocked {
+                    let route = routes[target.id] ?? []
+                    Path { path in
+                        path.addLines(route.map {
+                            screenPosition(for: $0, viewport: geometry.size, mapSize: fittedMapSize)
+                        })
+                    }
+                    .stroke(Color(red: 0.72, green: 0.07, blue: 0.03),
+                            style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                    .allowsHitTesting(false)
+                }
+
                 ForEach(TravelMapMarker.all) { marker in
                     TravelMapMarkerButton(
                         marker: marker,
                         isSelected: selectedMarkerID == marker.id
                     ) {
-                        selectedMarkerID = marker.id
-                        if !marker.isExpansionLocked { onMarkerSelected() }
-                        center(on: marker.coordinate, zoom: markerZoom, viewport: geometry.size, mapSize: fittedMapSize)
-                        if marker.isExpansionLocked {
-                            withAnimation(.easeInOut(duration: 0.25)) {
-                                showingNativeMessage = true
-                            }
-                        }
+                        select(marker, viewport: geometry.size, mapSize: fittedMapSize)
                     }
                     .position(screenPosition(for: marker.coordinate, viewport: geometry.size, mapSize: fittedMapSize))
                 }
@@ -176,6 +133,23 @@ private struct TravelMapView: View {
 
                 VStack {
                     HStack {
+                        Menu {
+                            ForEach(TravelMapMarker.all.sorted { $0.id < $1.id }) { marker in
+                                Button {
+                                    select(marker, viewport: geometry.size, mapSize: fittedMapSize)
+                                } label: {
+                                    if marker.isExpansionLocked {
+                                        Label(marker.id, systemImage: "lock.fill")
+                                    } else {
+                                        Text("\(marker.id) · \(CountyRoads.length(routes[marker.id] ?? []), specifier: "%.1f") km")
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label("Località", systemImage: "list.bullet")
+                                .font(.subheadline.bold()).padding(12)
+                                .foregroundStyle(parchment).background(ink.opacity(0.94), in: Capsule())
+                        }
                         Spacer()
                         Button(action: onClose) {
                             Image(systemName: "xmark")
@@ -202,8 +176,19 @@ private struct TravelMapView: View {
                                     Text("Area prevista con l'espansione dedicata ai Nativi")
                                         .font(.system(size: 11, weight: .semibold, design: .serif))
                                 } else {
-                                    Text("≈ \(estimatedDistanceInKilometers(to: selectedMarker.coordinate)) km dalla posizione attuale")
-                                        .font(.system(size: 11, weight: .semibold, design: .serif))
+                                    let minutes = travel.minutes(to: selectedMarker.coordinate)
+                                    if minutes == 0 {
+                                        Text("Sei qui")
+                                    } else {
+                                        Text("≈ \(travel.kilometers(to: selectedMarker.coordinate), specifier: "%.1f") km · \(TravelState.duration(minutes))")
+                                            .font(.caption.bold())
+                                        if !previewOnly {
+                                            Button("Imposta meta") { onPlan(selectedMarker.id) }
+                                                .font(.subheadline.bold()).foregroundStyle(ink)
+                                                .padding(.horizontal, 12).frame(minHeight: 44)
+                                                .background(parchment, in: Capsule())
+                                        }
+                                    }
                                 }
                             }
                             .foregroundStyle(parchment)
@@ -218,9 +203,10 @@ private struct TravelMapView: View {
 
                         Button {
                             selectedMarkerID = nil
-                            center(on: currentPosition, zoom: zoomScale, viewport: geometry.size, mapSize: fittedMapSize)
+                            center(
+                                on: currentPosition, zoom: zoomScale, viewport: geometry.size, mapSize: fittedMapSize)
                         } label: {
-                            Label("POSIZIONE ATTUALE", systemImage: "location.fill")
+                            Label("POSIZIONE ATTUALE", systemImage: "location.fill").labelStyle(.iconOnly)
                                 .font(.system(size: 10, weight: .black, design: .serif))
                                 .foregroundStyle(ink)
                                 .padding(.horizontal, 12)
@@ -267,8 +253,35 @@ private struct TravelMapView: View {
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .clipped()
+            .onAppear {
+                routes = Dictionary(uniqueKeysWithValues: TravelMapMarker.all.filter { !$0.isExpansionLocked }.map {
+                    ($0.id, CountyRoads.route(from: currentPosition, to: $0.coordinate))
+                })
+                selectedMarkerID = travel.destination?.id
+                center(on: currentPosition, zoom: zoomScale, viewport: geometry.size, mapSize: fittedMapSize)
+            }
         }
         .preferredColorScheme(.dark)
+    }
+
+    private func select(_ marker: TravelMapMarker, viewport: CGSize, mapSize: CGSize) {
+        selectedMarkerID = marker.id
+        if let route = routes[marker.id], route.count > 1 {
+            let bounds = route.reduce(CGRect(origin: currentPosition, size: .zero)) {
+                $0.union(CGRect(origin: $1, size: .zero))
+            }
+            let scaleX = viewport.width * 0.80 / max(1, bounds.width * mapSize.width)
+            let scaleY = viewport.height * 0.58 / max(1, bounds.height * mapSize.height)
+            center(on: CGPoint(x: bounds.midX, y: bounds.midY), zoom: min(markerZoom, scaleX, scaleY),
+                   viewport: viewport, mapSize: mapSize)
+        } else {
+            center(on: marker.coordinate, zoom: markerZoom, viewport: viewport, mapSize: mapSize)
+        }
+        if marker.isExpansionLocked {
+            withAnimation(.easeInOut(duration: 0.25)) { showingNativeMessage = true }
+        } else {
+            onMarkerSelected()
+        }
     }
 
     private func screenPosition(for point: CGPoint, viewport: CGSize, mapSize: CGSize) -> CGPoint {
@@ -291,13 +304,6 @@ private struct TravelMapView: View {
         }
     }
 
-    private func estimatedDistanceInKilometers(to point: CGPoint) -> Int {
-        let columnDelta = Double(point.x - currentPosition.x) * (15 / 0.935)
-        let rowDelta = Double(point.y - currentPosition.y) * (13 / 0.967)
-        let straightLineKilometers = sqrt(columnDelta * columnDelta + rowDelta * rowDelta) * 8
-        return Int((straightLineKilometers * 1.15).rounded())
-    }
-
     private func clampedOffset(_ offset: CGSize, viewport: CGSize, mapSize: CGSize, zoom: CGFloat) -> CGSize {
         let maxX = max(0, (mapSize.width * zoom - viewport.width) / 2)
         let maxY = max(0, (mapSize.height * zoom - viewport.height) / 2)
@@ -308,7 +314,65 @@ private struct TravelMapView: View {
     }
 }
 
-struct IdleSceneView: View {
+/// Gestisce la sosta tra due accampamenti e la scelta della destinazione sulla mappa.
+struct IdleSceneView<Portrait: View>: View {
+    let playerPortrait: Portrait
+    @State private var actionArt: TravelArtwork?
+
+    let travel: TravelState
+    let status: TrailStatus
+    let perform: (TravelAction) throws -> String
+    let advanceJourney: (Int, JourneyStep) throws -> (Journey, TrailStatus)
+    let enterLocation: ((String) -> Void)?
+    @State private var activeJournal: Journey?
+    private var resumePoint: JourneyResumePoint? { travel.journal?.resumePoint }
+
+    private var isOnBreak: Bool {
+        guard let resumePoint, let journal = travel.journal else { return false }
+        return resumePoint.journeyID == journal.id && !journal.finished
+    }
+
+    @State private var showingPlace = false
+    @State private var pendingEntry: String?
+    @State private var showingBooks = false
+
+    private func openPlace(_ name: String) {
+        guard name == travel.locationID else { return }
+        if let enterLocation { enterLocation(name) }
+        else { showingPlace = true }
+    }
+    @State private var message: String?
+    @State private var problem: String?
+    @State private var confirmingRest = false
+
+    private func act(_ action: TravelAction) {
+        do {
+            let result = try perform(action)
+            let detail: String
+            switch action {
+            case .drink:
+                actionArt = .moment(9)
+                detail = status.water <= 250
+                    ? "L’ultima goccia resta sul bordo. Scuoti l’otre una volta, per sicurezza."
+                    : "Richiudi l’otre. Nel silenzio della sosta senti l’acqua tornare sul fondo."
+            case .rest:
+                actionArt = .moment(10)
+                detail = status.night
+                    ? "Per un’ora conti i respiri del cavallo. Quando ti rialzi, le stelle hanno cambiato posto."
+                    : "Stendi la coperta e lasci pascolare il cavallo. Al risveglio, la sua ombra è arrivata fin sui tuoi stivali."
+            case .plan(let destination):
+                actionArt = .moment(destination == nil ? 14 : 11)
+                detail = destination.map { "Segui col dito la strada per \($0). Pieghi la carta lungo il primo tratto." }
+                    ?? "Riponi la carta nella bisaccia. Per ora resti qui."
+            case .ride, .pause:
+                actionArt = nil
+                detail = ""
+            }
+            message = detail.isEmpty ? result : result + "\n" + detail
+        } catch { problem = error.localizedDescription }
+    }
+
+    let portrait: String
     let characterName: String
     let showsTutorialIntro: Bool
     let onTutorialCompleted: () -> Void
@@ -330,6 +394,13 @@ struct IdleSceneView: View {
     private let initialSetupActionProgress: Int
 
     init(
+        playerPortrait: Portrait,
+        travel: TravelState,
+        status: TrailStatus,
+        perform: @escaping (TravelAction) throws -> String,
+        advanceJourney: @escaping (Int, JourneyStep) throws -> (Journey, TrailStatus),
+        enterLocation: ((String) -> Void)? = nil,
+        portrait: String,
         characterName: String,
         showsTutorialIntro: Bool = false,
         onTutorialCompleted: @escaping () -> Void = {},
@@ -343,6 +414,13 @@ struct IdleSceneView: View {
         onSetupCompleted: @escaping () -> Void = {},
         canStartSetup: @escaping () -> Bool = { true }
     ) {
+        self.playerPortrait = playerPortrait
+        self.travel = travel
+        self.status = status
+        self.perform = perform
+        self.advanceJourney = advanceJourney
+        self.enterLocation = enterLocation
+        self.portrait = portrait
         self.characterName = characterName
         self.showsTutorialIntro = showsTutorialIntro
         self.onTutorialCompleted = onTutorialCompleted
@@ -373,9 +451,21 @@ struct IdleSceneView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                Image("IdleSceneArtwork")
-                    .resizable()
-                    .scaledToFill()
+                Group {
+                    if isOnBreak {
+                        Image("IdleSceneArtwork")
+                            .resizable()
+                            .scaledToFill()
+                            .accessibilityHidden(true)
+                    } else {
+                        TravelPainting(
+                            art: travel.locationID.map { .place($0) } ?? .moment(14),
+                            ratio: geometry.size.width / max(1, geometry.size.height)
+                        )
+                    }
+                }
+                    .allowsHitTesting(false)
+                    .overlay(status.night ? Color.indigo.opacity(0.38) : .clear)
                     .frame(width: geometry.size.width, height: geometry.size.height)
                     .clipped()
                     .ignoresSafeArea()
@@ -393,7 +483,7 @@ struct IdleSceneView: View {
                             Text("FRONTIERA 1827")
                                 .font(.system(size: 12, weight: .black, design: .serif))
                                 .tracking(2)
-                            Text("IN VIAGGIO")
+                            Text(travel.destination == nil || isOnBreak ? "IN SOSTA" : "IN VIAGGIO")
                                 .font(.system(size: 9, weight: .bold, design: .serif))
                                 .tracking(1.5)
                                 .foregroundStyle(parchment)
@@ -409,7 +499,11 @@ struct IdleSceneView: View {
                             onSetupStarted()
                             isCampSetupPresented = true
                         } label: {
-                            Label("ACCAMPAMENTO", systemImage: "tent.fill")
+                            HStack(spacing: 6) {
+                                TravelPainting(art: .moment(12))
+                                    .frame(width: 38, height: 38).clipShape(Circle())
+                                Text("ACCAMPAMENTO")
+                            }
                                 .font(.system(size: 10, weight: .bold, design: .serif))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 9)
@@ -424,72 +518,63 @@ struct IdleSceneView: View {
 
                     Spacer()
 
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(characterName.uppercased())
-                            .font(.system(size: 11, weight: .bold, design: .serif))
-                            .tracking(1.5)
-                            .foregroundStyle(parchment.opacity(0.82))
-
-                        Text("La strada ti aspetta.")
-                            .font(.system(size: 24, weight: .bold, design: .serif))
-                            .foregroundStyle(parchment)
-
-                        Text("Sei fuori dall'accampamento. Preparati a scegliere la prossima tappa del viaggio.")
-                            .font(.system(size: 14, design: .serif))
-                            .foregroundStyle(parchment.opacity(0.9))
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        Button {
-                            showingTravelMap = true
-                        } label: {
-                            Label("CONSULTA LA MAPPA", systemImage: "map.fill")
-                                .font(.system(size: 11, weight: .black, design: .serif))
-                                .tracking(0.8)
-                                .foregroundStyle(ink)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(parchment)
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.top, 4)
+                    ScrollView {
+                        TrailPanel(
+                            travel: travel, isOnBreak: isOnBreak, status: status, name: characterName, playerPortrait: playerPortrait,
+                            actionArt: actionArt,
+                            message: message, perform: act, openMap: { showingTravelMap = true },
+                            rest: { confirmingRest = true },
+                            start: { activeJournal = travel.journal },
+                            enter: openPlace, shelf: { showingBooks = true }
+                        )
+                        .padding(16)
+                        .background(ink.opacity(0.9), in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(parchment.opacity(0.65)))
+                        .frame(maxWidth: 490)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
                     }
-                    .padding(18)
-                    .background(ink.opacity(0.82))
-                    .overlay(alignment: .top) {
-                        Rectangle().fill(parchment).frame(height: 1)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 22)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .defaultScrollAnchor(.bottom, for: .alignment)
+                    .frame(maxHeight: geometry.size.height * 0.72)
                 }
+                .disabled(isTutorialCardPresented)
+                .accessibilityHidden(isTutorialCardPresented)
 
                 if isTutorialCardPresented {
                     Color.black.opacity(0.58).ignoresSafeArea()
                     ScrollView(.vertical) {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("\(characterName.uppercased()) · TUTORIAL")
-                            .font(.system(size: 10, weight: .black, design: .serif)).tracking(1)
-                        Text(hasCompletedMapTutorial ? "Hai raggiunto la frontiera." : "Ora sei fuori dall'accampamento.")
+                                .font(.system(size: 10, weight: .black, design: .serif)).tracking(1)
+                            Text(
+                                hasCompletedMapTutorial
+                                    ? "Hai raggiunto la frontiera." : "Ora sei fuori dall'accampamento."
+                            )
                             .font(.system(size: 21, weight: .bold, design: .serif))
-                        Text(hasCompletedMapTutorial
-                             ? "La mappa mostra i luoghi da esplorare. Puoi trascinarla, ingrandirla e selezionare altre località. Il pulsante ACCAMPAMENTO avvia il montaggio se la tenda è nella sella. Hai imparato il ciclo: prepara il campo, gestisci le risorse, riposa e riparti."
-                             : hasOpenedTutorialMap
-                               ? "Sulla mappa trascina la carta per esplorare e tocca una località accessibile. I luoghi bloccati hanno il lucchetto. Poi torna qui."
-                               : "Apri la mappa, trascinala e seleziona una località accessibile. Poi torna qui per scoprire come rimontare l'accampamento durante il viaggio.")
+                            Text(
+                                hasCompletedMapTutorial
+                                    ? "La mappa mostra i luoghi da esplorare. Puoi trascinarla, ingrandirla e selezionare altre località. Il pulsante ACCAMPAMENTO avvia il montaggio se la tenda è nella sella. Hai imparato il ciclo: prepara il campo, gestisci le risorse, riposa e riparti."
+                                    : hasOpenedTutorialMap
+                                        ? "Sulla mappa trascina la carta per esplorare e tocca una località accessibile. I luoghi bloccati hanno il lucchetto. Poi torna qui."
+                                        : "Apri la mappa, trascinala e seleziona una località accessibile. Poi torna qui per scoprire come rimontare l'accampamento durante il viaggio."
+                            )
                             .font(.system(size: 14, design: .serif)).fixedSize(horizontal: false, vertical: true)
-                        Button {
-                            if hasCompletedMapTutorial {
-                                isTutorialCardPresented = false
-                                onTutorialCompleted()
-                            } else {
-                                hasOpenedTutorialMap = true
-                                showingTravelMap = true
+                            Button {
+                                if hasCompletedMapTutorial {
+                                    isTutorialCardPresented = false
+                                    onTutorialCompleted()
+                                } else {
+                                    hasOpenedTutorialMap = true
+                                    showingTravelMap = true
+                                }
+                            } label: {
+                                Text(hasCompletedMapTutorial ? "CONCLUDI IL TUTORIAL" : "CONSULTA LA MAPPA")
+                                    .font(.system(size: 11, weight: .black, design: .serif))
+                                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+                                    .background(ink).foregroundStyle(parchment)
                             }
-                        } label: {
-                            Text(hasCompletedMapTutorial ? "CONCLUDI IL TUTORIAL" : "CONSULTA LA MAPPA")
-                                .font(.system(size: 11, weight: .black, design: .serif))
-                                .frame(maxWidth: .infinity).padding(.vertical, 12)
-                                .background(ink).foregroundStyle(parchment)
-                        }
                             .buttonStyle(.plain)
                         }
                         .foregroundStyle(ink)
@@ -509,8 +594,38 @@ struct IdleSceneView: View {
         .onChange(of: showsTutorialIntro) { _, isShown in
             if isShown { isTutorialCardPresented = true }
         }
+        .sheet(isPresented: $showingBooks) {
+            JournalShelf(books: travel.books)
+        }
+        .fullScreenCover(isPresented: $showingPlace) {
+            if let name = travel.locationID {
+                PlaceView(name: name, position: travel.position, status: status) { showingPlace = false }
+            }
+        }
+        .fullScreenCover(item: $activeJournal, onDismiss: {
+            if let pendingEntry { openPlace(pendingEntry) }
+            pendingEntry = nil
+        }) { journal in
+            JourneyView(playerPortrait: playerPortrait, book: journal, status: status, advance: advanceJourney,
+                        portrait: portrait, pause: { point in
+                _ = try perform(.pause(point))
+            }, stop: {
+                activeJournal = nil
+                message = nil
+            }, enter: { location in
+                pendingEntry = location
+                activeJournal = nil
+                message = nil
+            })
+        }
         .fullScreenCover(isPresented: $showingTravelMap) {
             TravelMapView(
+                travel: travel,
+                previewOnly: isTutorialCardPresented,
+                onPlan: { id in
+                    showingTravelMap = false
+                    act(.plan(id))
+                },
                 onClose: { showingTravelMap = false },
                 onMarkerSelected: { hasSelectedTutorialMapMarker = true },
                 onMapDragged: { hasDraggedTutorialMap = true }
@@ -518,6 +633,7 @@ struct IdleSceneView: View {
         }
         .fullScreenCover(isPresented: $isCampSetupPresented) {
             CampSetupMinigameView(
+                portrait: portrait,
                 initialTaskIndex: initialSetupTaskIndex,
                 initialActionProgress: initialSetupActionProgress,
                 onCancel: {
@@ -535,6 +651,13 @@ struct IdleSceneView: View {
                 onProgress: onSetupProgress
             )
         }
+        .confirmationDialog("Fermarti per un’ora?", isPresented: $confirmingRest, titleVisibility: .visible) {
+            Button("Riposa per un’ora") { act(.rest) }
+            Button("Annulla", role: .cancel) {}
+        }
+        .alert("Viaggio", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(problem ?? "") }
         .alert("Tenda necessaria", isPresented: $isTentMissingAlertPresented) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -545,5 +668,123 @@ struct IdleSceneView: View {
             isCampSetupPresented = false
             isTentMissingAlertPresented = true
         }
+    }
+}
+
+struct TrailStatus {
+    let time: String
+    let weather: String
+    let sky: WorldWeatherCondition
+    let night: Bool
+    let hydration: Int
+    let energy: Int
+    let fatigue: Int
+    let water: Int
+    let horse: (feed: Double, water: Double, condition: Double)
+}
+
+private struct TrailPanel<Portrait: View>: View {
+    let travel: TravelState
+    let isOnBreak: Bool
+    let status: TrailStatus
+    let name: String
+    let playerPortrait: Portrait
+    let actionArt: TravelArtwork?
+    let message: String?
+    let perform: (TravelAction) -> Void
+    let openMap: () -> Void
+    let rest: () -> Void
+    let start: () -> Void
+    let enter: (String) -> Void
+    let shelf: () -> Void
+
+    private let paper = Color(red: 0.96, green: 0.87, blue: 0.69)
+    private let gold = Color(red: 0.94, green: 0.73, blue: 0.41)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                playerPortrait.accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(name).font(.caption.bold()).foregroundStyle(gold)
+                    Text(travel.locationID ?? "Lungo il sentiero").font(.title3.bold())
+                    Text("\(status.time) · \(status.weather)").monospacedDigit()
+                }
+            }
+            Text("Energia \(status.energy)% · Idratazione \(status.hydration)% · Fatica \(status.fatigue)%")
+            Text("Cavallo · Cura \(Int(status.horse.condition))% · Cibo \(Int(status.horse.feed))% · Acqua \(Int(status.horse.water))%")
+            Divider().overlay(gold.opacity(0.6))
+            if let target = travel.destination, let journal = travel.journal {
+                HStack {
+                    Text("Verso \(target.id)").font(.headline)
+                    Spacer()
+                    Button("Annulla itinerario", systemImage: "xmark.circle") { perform(.plan(nil)) }
+                        .labelStyle(.iconOnly).font(.title2).frame(width: 44, height: 44)
+                }
+                Text("Restano \(travel.kilometers(to: target.coordinate), specifier: "%.1f") km · \(TravelState.duration(travel.minutes(to: target.coordinate))) a cavallo")
+                Button(action: start) {
+                    HStack {
+                        TravelPainting(art: .moment(13)).frame(width: 56, height: 56)
+                        Text(journal.elapsed == 0 && !isOnBreak ? "Inizia il viaggio" : "Riprendi il viaggio · \(journal.chapter + 1)/\(journal.chapters)")
+                            .font(.headline).frame(maxWidth: .infinity)
+                    }
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .background(gold, in: RoundedRectangle(cornerRadius: 8)).foregroundStyle(.black)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(journal.elapsed == 0 && !isOnBreak ? "Inizia il viaggio" : "Riprendi il viaggio")
+                .accessibilityValue("Capitolo \(journal.chapter + 1) di \(journal.chapters)")
+            } else if let location = travel.arrival {
+                Button("Rileggi l’arrivo a \(location)", action: start).frame(minHeight: 44)
+            } else if message == nil {
+                Text("Scegli una meta sulla mappa. Durante il viaggio puoi fare una sosta in qualsiasi momento.")
+            }
+            if let message {
+                HStack(spacing: 12) {
+                    if let actionArt {
+                        TravelPainting(art: actionArt).frame(width: 100, height: 100)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .inspectPainting(actionArt, caption: message)
+                    }
+                    Text(message).foregroundStyle(gold).font(.callout.bold())
+                }
+            }
+            HStack {
+                Button(action: rest) {
+                    Label("Riposa · 1 h", systemImage: "moon.fill").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                Button { perform(.drink) } label: {
+                    Label(status.water > 0 ? "Bevi · \(status.water) ml rimasti" : "Otre vuoto o assente",
+                          systemImage: "drop.fill").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .disabled(status.water <= 0)
+                .opacity(status.water > 0 ? 1 : 0.65)
+            }
+            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+            if let location = travel.locationID {
+                Button { enter(location) } label: {
+                    Label("Entra · \(location)", systemImage: "door.left.hand.open")
+                        .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
+                        .background(gold, in: RoundedRectangle(cornerRadius: 8)).foregroundStyle(.black)
+                }
+            }
+            Button(action: openMap) {
+                Label(travel.destination == nil ? "Consulta la mappa" : "Mappa e cambio meta", systemImage: "map.fill")
+                    .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
+                    .foregroundStyle(.black).background(paper, in: RoundedRectangle(cornerRadius: 8))
+            }
+            if !travel.books.isEmpty {
+                Button(action: shelf) {
+                    HStack {
+                        TravelPainting(art: .moment(15)).frame(width: 46, height: 46)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                        Text("Diari di viaggio")
+                    }.frame(maxWidth: .infinity, minHeight: 48)
+                }
+            }
+        }
+        .font(.system(.footnote, design: .serif))
+        .buttonStyle(.plain)
+        .foregroundStyle(paper)
     }
 }

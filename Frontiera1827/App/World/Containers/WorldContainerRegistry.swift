@@ -20,6 +20,7 @@ enum WorldContainerRegistryError: LocalizedError {
     }
 }
 
+/// Indicizza i contenitori e conserva il loro stato tra le sessioni.
 final class WorldContainerRegistry {
 
     private(set) var containers: [UUID: WorldContainerState] = [:]
@@ -37,7 +38,8 @@ final class WorldContainerRegistry {
                 create: true
             )
 
-            let worldDirectory = directory
+            let worldDirectory =
+                directory
                 .appendingPathComponent("FRONTIERA1827", isDirectory: true)
                 .appendingPathComponent("World", isDirectory: true)
 
@@ -46,14 +48,15 @@ final class WorldContainerRegistry {
                 withIntermediateDirectories: true
             )
 
-            self.fileURL = worldDirectory
+            self.fileURL =
+                worldDirectory
                 .appendingPathComponent("WorldContainers.json")
         }
 
         try load()
     }
 
-    // MARK: - Registration
+    // MARK: - Registrazione
 
     func register(_ state: WorldContainerState) throws {
         guard containers[state.containerID] == nil else {
@@ -69,7 +72,7 @@ final class WorldContainerRegistry {
         containers = updated
     }
 
-    // MARK: - Update
+    // MARK: - Aggiornamento
 
     func update(_ state: WorldContainerState) throws {
         guard containers[state.containerID] != nil else {
@@ -85,7 +88,7 @@ final class WorldContainerRegistry {
         containers = updated
     }
 
-    // MARK: - Retrieval
+    // MARK: - Recupero
 
     func container(withID id: UUID) -> WorldContainerState? {
         containers[id]
@@ -101,7 +104,7 @@ final class WorldContainerRegistry {
         containers[id] != nil
     }
 
-    // MARK: - Removal
+    // MARK: - Rimozione
 
     func remove(_ id: UUID) throws {
         guard containers[id] != nil else {
@@ -115,7 +118,7 @@ final class WorldContainerRegistry {
         containers = updated
     }
 
-    // MARK: - Validation
+    // MARK: - Verifica dei dati
 
     private func validate(_ state: WorldContainerState) throws {
         let internalDimensions = state.internalDimensions
@@ -130,19 +133,22 @@ final class WorldContainerRegistry {
             openingDimensions.depth
         ]
 
-        guard dimensions.allSatisfy({
-            $0.isFinite && $0 > 0
-        }) else {
+        guard
+            dimensions.allSatisfy({
+                $0.isFinite && $0 > 0
+            })
+        else {
             throw WorldContainerRegistryError.invalidContainerDimensions
         }
 
         guard state.maximumWeightInGrams.isFinite,
-              state.maximumWeightInGrams > 0 else {
+            state.maximumWeightInGrams > 0
+        else {
             throw WorldContainerRegistryError.invalidWeightCapacity
         }
     }
 
-    // MARK: - Persistence
+    // MARK: - Persistenza
 
     func save() throws {
         try persist(containers)
@@ -199,4 +205,3 @@ final class WorldContainerRegistry {
         try data.write(to: fileURL, options: .atomic)
     }
 }
-

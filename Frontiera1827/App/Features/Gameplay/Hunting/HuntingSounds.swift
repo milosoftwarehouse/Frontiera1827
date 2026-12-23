@@ -1,9 +1,10 @@
 import AVFoundation
 import Foundation
 
+/// Genera i segnali sonori che accompagnano la battuta di caccia.
 @MainActor
 final class HuntingSounds {
-    enum Cue { case shot, rustle, step }
+    enum Cue { case shot, rustle, step, wood }
     private var players: [Cue: AVAudioPlayer] = [:]
 
     func play(_ cue: Cue, settings: GameSettings) {
@@ -54,6 +55,11 @@ final class HuntingSounds {
             case .rustle:
                 let flutter = 0.5 + 0.5 * sin(54 * t)
                 sample = (noise - low) * flutter * sin(t * 3 * .pi) * 0.12
+            case .wood:
+                // Attacco secco della lama e breve risonanza del legno.
+                let impact = noise * 0.64 * exp(-t * 95)
+                let ring = sin(1120 * t) + 0.45 * sin(2380 * t)
+                sample = impact + ring * 0.48 * exp(-t * 24) + low * exp(-t * 12)
             case .step:
                 sample = (low + 0.15 * sin(380 * t)) * exp(-t * 23) * 0.55
             }

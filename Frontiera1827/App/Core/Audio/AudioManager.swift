@@ -1,6 +1,7 @@
 import Foundation
 import AVFoundation
 
+/// Gestisce le tracce musicali e ne riduce il volume durante la narrazione.
 @MainActor
 final class AudioManager {
     static let shared = AudioManager()
@@ -25,7 +26,7 @@ final class AudioManager {
 
     private init() {}
 
-    // MARK: - Menu Music
+    // MARK: - Musica del menu
 
     func playMenuMusic(settings: GameSettings) {
         print("AUDIO: Avvio musica menu")
@@ -40,7 +41,7 @@ final class AudioManager {
         audioPlayer?.volume = Float(settings.musicVolume)
     }
 
-    // MARK: - Introduction
+    // MARK: - Introduzione
 
     func beginIntroduction(settings: GameSettings) {
         print("AUDIO: Avvio introduzione")
@@ -59,7 +60,7 @@ final class AudioManager {
         updateTypewriter(settings: settings)
     }
 
-    // MARK: - Native Story
+    // MARK: - Storia dei nativi
 
     func beginNativeStory(settings: GameSettings) {
         print("AUDIO: Avvio racconto dei popoli indigeni")
@@ -75,10 +76,12 @@ final class AudioManager {
             return
         }
 
-        guard let url = Bundle.main.url(
-            forResource: "NativeStory1Music",
-            withExtension: "mp3"
-        ) else {
+        guard
+            let url = Bundle.main.url(
+                forResource: "NativeStory1Music",
+                withExtension: "mp3"
+            )
+        else {
             print("AUDIO ERRORE: NativeStory1Music.mp3 non trovato")
             return
         }
@@ -129,7 +132,7 @@ final class AudioManager {
         }
     }
 
-    // MARK: - Narration Ducking
+    // MARK: - Attenuazione della musica durante la narrazione
 
     func setNarrationDucking(_ enabled: Bool) {
         guard currentMode == .nativeStory else { return }
@@ -145,15 +148,13 @@ final class AudioManager {
 
         print(
             enabled
-            ? "AUDIO: Musica abbassata per la narrazione"
-            : "AUDIO: Volume musica ripristinato"
+                ? "AUDIO: Musica abbassata per la narrazione"
+                : "AUDIO: Volume musica ripristinato"
         )
     }
 
     private var currentNativeStoryMusicVolume: Float {
-        nativeStoryBaseVolume * (
-            isNarrationDucking ? narrationDuckingMultiplier : 1.0
-        )
+        nativeStoryBaseVolume * (isNarrationDucking ? narrationDuckingMultiplier : 1.0)
     }
 
     func endNativeStory(settings: GameSettings) {
@@ -176,7 +177,7 @@ final class AudioManager {
         }
     }
 
-    // MARK: - Gameplay
+    // MARK: - Partita
 
     func beginGameplay(settings: GameSettings) {
         currentMode = .gameplay
@@ -217,7 +218,7 @@ final class AudioManager {
         }
     }
 
-    // MARK: - Settings
+    // MARK: - Impostazioni
 
     func updateMusic(settings: GameSettings) {
         guard currentMode != .silent else { return }
@@ -239,7 +240,8 @@ final class AudioManager {
 
         startMusicIfNeeded()
 
-        let multiplier: Float = currentMode == .introduction
+        let multiplier: Float =
+            currentMode == .introduction
             ? introductionMusicMultiplier
             : 1
 
@@ -256,7 +258,7 @@ final class AudioManager {
         updateTypewriter(settings: settings)
     }
 
-    // MARK: - Typewriter
+    // MARK: - Effetto macchina da scrivere
 
     func updateTypewriter(settings: GameSettings) {
         guard settings.soundEffectsEnabled else {
@@ -274,10 +276,12 @@ final class AudioManager {
             return
         }
 
-        guard let url = Bundle.main.url(
-            forResource: "TypeWriterBackgroundEffect",
-            withExtension: "mp3"
-        ) else {
+        guard
+            let url = Bundle.main.url(
+                forResource: "TypeWriterBackgroundEffect",
+                withExtension: "mp3"
+            )
+        else {
             print("AUDIO ERRORE: TypeWriterBackgroundEffect.mp3 non trovato")
             return
         }
@@ -305,7 +309,7 @@ final class AudioManager {
         print("AUDIO: Macchina da scrivere fermata")
     }
 
-    // MARK: - Music Player
+    // MARK: - Riproduzione musicale
 
     private func startMusicIfNeeded() {
         if let player = audioPlayer {
@@ -316,10 +320,12 @@ final class AudioManager {
             return
         }
 
-        guard let url = Bundle.main.url(
-            forResource: "MainMenuBackgroundMusic",
-            withExtension: "mp3"
-        ) else {
+        guard
+            let url = Bundle.main.url(
+                forResource: "MainMenuBackgroundMusic",
+                withExtension: "mp3"
+            )
+        else {
             print("AUDIO ERRORE: MainMenuBackgroundMusic.mp3 non trovato")
             return
         }
@@ -341,7 +347,7 @@ final class AudioManager {
         }
     }
 
-    // MARK: - Stop All
+    // MARK: - Arresto di tutti i suoni
 
     func stopAllAudio() {
         print("AUDIO: Arresto di tutti gli audio")
@@ -359,7 +365,7 @@ final class AudioManager {
         audioPlayer = nil
     }
 
-    // MARK: - Audio Session
+    // MARK: - Sessione audio
 
     private func configureAudioSession() {
         do {
@@ -376,4 +382,3 @@ final class AudioManager {
         }
     }
 }
-

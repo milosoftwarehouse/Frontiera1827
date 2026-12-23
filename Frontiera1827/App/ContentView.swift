@@ -1,6 +1,6 @@
-
 import SwiftUI
 
+/// Coordina il menu principale, la creazione del personaggio e la ripresa della partita.
 struct ContentView: View {
 
     @State private var showingSettings = false
@@ -239,7 +239,7 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Character Creation
+    // MARK: - Creazione del personaggio
 
     private func createPlayerCharacter(
         attributes: [String: Int],
@@ -279,13 +279,13 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Save Status
+    // MARK: - Stato del salvataggio
 
     private func refreshSavedCharacterStatus() {
         hasSavedGame = PlayerCharacterStore.hasSavedCharacter
     }
 
-    // MARK: - Load Character
+    // MARK: - Caricamento del personaggio
 
     private func loadPlayerCharacter() {
         do {
@@ -313,7 +313,7 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Exit Session
+    // MARK: - Uscita dalla partita
 
     private func exitGameSession() {
         do {
@@ -331,7 +331,7 @@ struct ContentView: View {
         showingPlayMenu = true
     }
 
-    // MARK: - Delete Save
+    // MARK: - Eliminazione del salvataggio
 
     private func deleteSavedCharacter() {
         do {
@@ -349,7 +349,7 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Main Menu Button
+// MARK: - Pulsante del menu principale
 
 struct MenuButton: View {
 
@@ -383,4 +383,3 @@ struct MenuButton: View {
         .buttonStyle(.plain)
     }
 }
-

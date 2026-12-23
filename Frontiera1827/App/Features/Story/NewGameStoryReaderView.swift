@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Accompagna l’avvio della partita con il racconto illustrato.
 struct NewGameStoryReaderView: View {
     let onClose: () -> Void
 
@@ -22,58 +23,78 @@ struct NewGameStoryReaderView: View {
     }
 
     private let chapters = [
-        StoryChapter(title: "UN PIANO DISPERATO", image: "NewGameStory1", text: """
-        La Frontiera non prometteva una vita facile. Per te, in quel momento, prometteva soltanto un'occasione: un colpo rapido alla bottega di un mercante, abbastanza denaro per lasciarti alle spalle i debiti e ricominciare.
+        StoryChapter(
+            title: "UN PIANO DISPERATO", image: "NewGameStory1",
+            text: """
+                La Frontiera non prometteva una vita facile. Per te, in quel momento, prometteva soltanto un'occasione: un colpo rapido alla bottega di un mercante, abbastanza denaro per lasciarti alle spalle i debiti e ricominciare.
 
-        Da giorni osservavi il piccolo avamposto. Conoscevi gli orari, gli ingressi e il momento in cui la strada restava deserta. Ti ripetevi che sarebbe stato semplice.
-        """),
-        StoryChapter(title: "UN COMPLICE NELL'OMBRA", image: "NewGameStory2", text: """
-        Non avresti agito da solo. Un conoscente incontrato dietro le stalle ti aveva passato una mappa disegnata in fretta e promesso di tenere d'occhio la strada.
+                Da giorni osservavi il piccolo avamposto. Conoscevi gli orari, gli ingressi e il momento in cui la strada restava deserta. Ti ripetevi che sarebbe stato semplice.
+                """),
+        StoryChapter(
+            title: "UN COMPLICE NELL'OMBRA", image: "NewGameStory2",
+            text: """
+                Non avresti agito da solo. Un conoscente incontrato dietro le stalle ti aveva passato una mappa disegnata in fretta e promesso di tenere d'occhio la strada.
 
-        Le sue mani tremavano mentre parlava. Disse che nessuno si sarebbe fatto male e che, prima dell'alba, sareste stati lontani. Volevi credergli: non avevi più molto da perdere.
-        """),
-        StoryChapter(title: "VERSO LA BOTTEGA", image: "NewGameStory3", text: """
-        Prima dell'alba ti avvicinasti all'avamposto attraversando l'erba alta. Le finestre erano ancora buie e il vento copriva i tuoi passi.
+                Le sue mani tremavano mentre parlava. Disse che nessuno si sarebbe fatto male e che, prima dell'alba, sareste stati lontani. Volevi credergli: non avevi più molto da perdere.
+                """),
+        StoryChapter(
+            title: "VERSO LA BOTTEGA", image: "NewGameStory3",
+            text: """
+                Prima dell'alba ti avvicinasti all'avamposto attraversando l'erba alta. Le finestre erano ancora buie e il vento copriva i tuoi passi.
 
-        Ti fermasti al margine della strada. Per un istante pensasti di tornare indietro. Poi ricordasti i debiti, le promesse non mantenute e la strada senza ritorno che avevi davanti.
-        """),
-        StoryChapter(title: "IL COLPO", image: "NewGameStory4", text: """
-        Entrasti nella bottega con il volto nascosto e la voce bassa. Chiedesti il denaro senza alzare l'arma. Il mercante rimase immobile, fissandoti come se cercasse ancora una via per calmare la situazione.
+                Ti fermasti al margine della strada. Per un istante pensasti di tornare indietro. Poi ricordasti i debiti, le promesse non mantenute e la strada senza ritorno che avevi davanti.
+                """),
+        StoryChapter(
+            title: "IL COLPO", image: "NewGameStory4",
+            text: """
+                Entrasti nella bottega con il volto nascosto e la voce bassa. Chiedesti il denaro senza alzare l'arma. Il mercante rimase immobile, fissandoti come se cercasse ancora una via per calmare la situazione.
 
-        Il cassetto era chiuso. Mentre cercavi di aprirlo, sentisti un passo dietro la porta sul retro. Il piano non era più sotto il tuo controllo.
-        """),
-        StoryChapter(title: "IL PIANO CROLLA", image: "NewGameStory5", text: """
-        Il mercante chiamò aiuto. Una sedia cadde, una pistola scivolò sul pavimento e fuori qualcuno gridò il tuo nome.
+                Il cassetto era chiuso. Mentre cercavi di aprirlo, sentisti un passo dietro la porta sul retro. Il piano non era più sotto il tuo controllo.
+                """),
+        StoryChapter(
+            title: "IL PIANO CROLLA", image: "NewGameStory5",
+            text: """
+                Il mercante chiamò aiuto. Una sedia cadde, una pistola scivolò sul pavimento e fuori qualcuno gridò il tuo nome.
 
-        Non prendesti il denaro. Lasciasti cadere la borsa e scattasti verso l'uscita, con le mani vuote e il cuore in gola. Il colpo era fallito; restava soltanto la fuga.
-        """),
-        StoryChapter(title: "LA CORSA", image: "NewGameStory6", text: """
-        Corresti oltre le ultime case, attraversando il sentiero fangoso che portava al bosco. Dietro di te, le voci si confusero con il rumore degli zoccoli.
+                Non prendesti il denaro. Lasciasti cadere la borsa e scattasti verso l'uscita, con le mani vuote e il cuore in gola. Il colpo era fallito; restava soltanto la fuga.
+                """),
+        StoryChapter(
+            title: "LA CORSA", image: "NewGameStory6",
+            text: """
+                Corresti oltre le ultime case, attraversando il sentiero fangoso che portava al bosco. Dietro di te, le voci si confusero con il rumore degli zoccoli.
 
-        Ogni ramo ti graffiava il viso, ogni respiro bruciava. Non sapevi se ti stessero ancora seguendo, ma continuasti a correre finché gli alberi non inghiottirono la strada.
-        """),
-        StoryChapter(title: "UOMINI SUL SENTIERO", image: "NewGameStory7", text: """
-        Le lanterne apparvero tra i tronchi. I tuoi inseguitori erano entrati nel bosco e chiamavano a gran voce, avanzando lungo il sentiero.
+                Ogni ramo ti graffiava il viso, ogni respiro bruciava. Non sapevi se ti stessero ancora seguendo, ma continuasti a correre finché gli alberi non inghiottirono la strada.
+                """),
+        StoryChapter(
+            title: "UOMINI SUL SENTIERO", image: "NewGameStory7",
+            text: """
+                Le lanterne apparvero tra i tronchi. I tuoi inseguitori erano entrati nel bosco e chiamavano a gran voce, avanzando lungo il sentiero.
 
-        Ti appiattisti dietro un tronco caduto, trattenendo il respiro mentre i cavalli passavano a pochi passi. Quando le luci si allontanarono, capisti che non potevi tornare indietro.
-        """),
-        StoryChapter(title: "SENZA UNA VIA", image: "NewGameStory8", text: """
-        Il silenzio tornò poco alla volta. Avevi perso la direzione e la notte diventava sempre più fredda. Un taglio al fianco rendeva ogni passo più difficile, ma non osavi fermarti.
+                Ti appiattisti dietro un tronco caduto, trattenendo il respiro mentre i cavalli passavano a pochi passi. Quando le luci si allontanarono, capisti che non potevi tornare indietro.
+                """),
+        StoryChapter(
+            title: "SENZA UNA VIA", image: "NewGameStory8",
+            text: """
+                Il silenzio tornò poco alla volta. Avevi perso la direzione e la notte diventava sempre più fredda. Un taglio al fianco rendeva ogni passo più difficile, ma non osavi fermarti.
 
-        Seguisti il suono dell'acqua tra le rocce. Il torrente ti guidò lontano dal sentiero, dove nessuno avrebbe potuto distinguere le tue tracce.
-        """),
-        StoryChapter(title: "LA LUCE DELL'ALBA", image: "NewGameStory9", text: """
-        Al primo chiarore raggiungesti una radura. Oltre i rami, una sottile colonna di fumo saliva verso il cielo. Non sapevi chi avesse acceso quel fuoco né se saresti stato accolto.
+                Seguisti il suono dell'acqua tra le rocce. Il torrente ti guidò lontano dal sentiero, dove nessuno avrebbe potuto distinguere le tue tracce.
+                """),
+        StoryChapter(
+            title: "LA LUCE DELL'ALBA", image: "NewGameStory9",
+            text: """
+                Al primo chiarore raggiungesti una radura. Oltre i rami, una sottile colonna di fumo saliva verso il cielo. Non sapevi chi avesse acceso quel fuoco né se saresti stato accolto.
 
-        Avevi freddo, fame e nessun posto dove andare. Ti avvicinasti comunque, seguendo il corso d'acqua e le impronte che conducevano al riparo.
-        """),
-        StoryChapter(title: "UN RIPARO PROVVISORIO", image: "NewGameStory10", text: """
-        Trovasti un piccolo accampamento nascosto presso il torrente: un fuoco basso, una tela tesa fra i rami e abbastanza distanza dagli uomini che ti cercavano.
+                Avevi freddo, fame e nessun posto dove andare. Ti avvicinasti comunque, seguendo il corso d'acqua e le impronte che conducevano al riparo.
+                """),
+        StoryChapter(
+            title: "UN RIPARO PROVVISORIO", image: "NewGameStory10",
+            text: """
+                Trovasti un piccolo accampamento nascosto presso il torrente: un fuoco basso, una tela tesa fra i rami e abbastanza distanza dagli uomini che ti cercavano.
 
-        Non era una casa e non era una promessa di salvezza. Era soltanto un luogo dove riprendere fiato. Ti lasciasti cadere vicino al fuoco, ferito, stanco e senza un piano.
+                Non era una casa e non era una promessa di salvezza. Era soltanto un luogo dove riprendere fiato. Ti lasciasti cadere vicino al fuoco, ferito, stanco e senza un piano.
 
-        È qui che comincia la tua storia.
-        """)
+                È qui che comincia la tua storia.
+                """)
     ]
 
     var body: some View {
@@ -115,7 +136,9 @@ struct NewGameStoryReaderView: View {
             Button("ASCOLTA COMUNQUE") { narration.speak(pendingNarrationText) }
             Button("HO CAPITO", role: .cancel) {}
         } message: {
-            Text("Per una narrazione più naturale, puoi installare una voce italiana di qualità superiore. Apri Impostazioni > Accessibilità > Contenuto letto ad alta voce > Voci > Italiano e verifica se è disponibile una voce Enhanced o Premium. Dopo averla scaricata, torna qui: FRONTIERA 1827 la selezionerà automaticamente. Puoi anche continuare subito con la voce attualmente disponibile.")
+            Text(
+                "Per una narrazione più naturale, puoi installare una voce italiana di qualità superiore. Apri Impostazioni > Accessibilità > Contenuto letto ad alta voce > Voci > Italiano e verifica se è disponibile una voce Enhanced o Premium. Dopo averla scaricata, torna qui: FRONTIERA 1827 la selezionerà automaticamente. Puoi anche continuare subito con la voce attualmente disponibile."
+            )
         }
         .onAppear {
             AudioManager.shared.beginGameplay(settings: settings)
@@ -233,7 +256,9 @@ struct NewGameStoryReaderView: View {
                 .buttonStyle(.plain)
 
                 if narration.isSpeaking || narration.isPaused {
-                    Button { narration.stop() } label: {
+                    Button {
+                        narration.stop()
+                    } label: {
                         Label("FERMA", systemImage: "stop.fill")
                             .font(.system(size: 11, weight: .bold, design: .serif))
                             .tracking(1)
@@ -255,8 +280,7 @@ struct NewGameStoryReaderView: View {
 
             HStack {
                 Button {
-                    if isTyping { showCompleteText() }
-                    else if currentChapter > 0 { currentChapter -= 1 }
+                    if isTyping { showCompleteText() } else if currentChapter > 0 { currentChapter -= 1 }
                 } label: {
                     Text(isTyping ? "MOSTRA TUTTO" : "INDIETRO")
                         .font(.system(size: 11, weight: .bold, design: .serif))
@@ -269,8 +293,13 @@ struct NewGameStoryReaderView: View {
 
                 Button(action: advanceStory) {
                     HStack(spacing: 8) {
-                        Text(isTyping ? "AVANTI" : currentChapter == chapters.count - 1 ? "INIZIA LA TUA AVVENTURA DI FRONTIERA 1827" : "PROSEGUI")
-                        Image(systemName: currentChapter == chapters.count - 1 && !isTyping ? "checkmark" : "arrow.right")
+                        Text(
+                            isTyping
+                                ? "AVANTI"
+                                : currentChapter == chapters.count - 1
+                                    ? "INIZIA LA TUA AVVENTURA DI FRONTIERA 1827" : "PROSEGUI")
+                        Image(
+                            systemName: currentChapter == chapters.count - 1 && !isTyping ? "checkmark" : "arrow.right")
                     }
                     .font(.system(size: 12, weight: .bold, design: .serif))
                     .tracking(1)

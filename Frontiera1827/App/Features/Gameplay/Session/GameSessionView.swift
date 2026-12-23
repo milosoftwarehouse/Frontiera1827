@@ -5,6 +5,7 @@ private enum CampMinigameRoute: Identifiable {
     case forestWoodcutting
     case hunting
     case fireIgnition(WorldObject)
+    case grooming
     case waterCollection
 
     var id: String {
@@ -13,6 +14,7 @@ private enum CampMinigameRoute: Identifiable {
         case .forestWoodcutting: "forest-woodcutting"
         case .hunting: "hunting"
         case .fireIgnition(let tinder): "fire-ignition-\(tinder.id.uuidString)"
+        case .grooming: "grooming"
         case .waterCollection: "water-collection"
         }
     }
@@ -23,16 +25,16 @@ private enum CampMinigameRoute: Identifiable {
         case .forestWoodcutting: "USCITA NEI BOSCHI"
         case .hunting: "BATTUTA DI CACCIA"
         case .fireIgnition: "ACCENDI IL FUOCO"
+        case .grooming: "STRIGLIA IL CAVALLO"
         case .waterCollection: "RACCOGLI L'ACQUA"
         }
     }
 
-    var artworkName: String {
+    var woodActivity: WoodcuttingGame.Mode? {
         switch self {
-        case .forestWoodcutting:
-            "ForestOutingScene"
-        default:
-            "WoodcuttingScene"
+        case .forestWoodcutting: .forest
+        case .campWoodcutting: .camp
+        default: nil
         }
     }
 }
@@ -103,7 +105,8 @@ private enum CampHotspot: String, CaseIterable, Identifiable {
     var description: String {
         switch self {
         case .tent:
-            return "Una tenda di tela montata nella radura. Al suo interno si trova un giaciglio e uno spazio riparato dalle intemperie."
+            return
+                "Una tenda di tela montata nella radura. Al suo interno si trova un giaciglio e uno spazio riparato dalle intemperie."
         case .fire:
             return "Un focolare per la legna tagliata. Le foglie secche servono da esca per accenderlo."
         case .pot:
@@ -119,7 +122,8 @@ private enum CampHotspot: String, CaseIterable, Identifiable {
         case .rifle:
             return "Il fucile è appoggiato nel suo punto originario dell'accampamento."
         case .axe:
-            return "L'accetta è appoggiata nel suo punto originario. Usala per raccogliere legna o tagliare un ciocco depositato nella catasta."
+            return
+                "L'accetta è appoggiata nel suo punto originario. Usala per raccogliere legna o tagliare un ciocco depositato nella catasta."
         }
     }
     var symbol: String {
@@ -204,7 +208,8 @@ private struct CampRecipeBook: View {
                 .accessibilityHint("Scegli una ricetta per livello")
                 Divider()
                 HStack {
-                    Label("Cucinare \(recipe.requiredLevel)", systemImage: locked ? "lock.fill" : "checkmark.circle.fill")
+                    Label(
+                        "Cucinare \(recipe.requiredLevel)", systemImage: locked ? "lock.fill" : "checkmark.circle.fill")
                     Spacer()
                     Text("\(Int(recipe.calories)) kcal")
                 }
@@ -238,6 +243,7 @@ private struct CampRecipeBook: View {
     }
 }
 
+/// Coordina scena, tutorial e interazioni con la simulazione durante la partita.
 struct GameSessionView: View {
     @Environment(GameSettings.self) private var settings
     @Environment(\.scenePhase) private var scenePhase
@@ -249,16 +255,16 @@ struct GameSessionView: View {
     @State private var simulation: PlayerCharacterSimulationController?
     @State private var campService: CampWorldInteractionService?
     @State private var campfire: CampfireSimulation?
+    @State private var cookingChallenge: CookingChallenge?
     @State private var activeMinigame: CampMinigameRoute?
-    @State private var woodcuttingHits = 0
     @State private var activeWoodLogID: UUID?
-    @State private var forestWoodcuttingRound = 0
     @State private var showingTentInterior = false
     @State private var pendingTentRestAction: TentRestAction?
     @State private var activeTentRestAction: TentRestAction?
     @State private var showingTentChest = false
     @State private var isIdleScenePresented = false
     @State private var isCampDismantlingPresented = false
+    @State private var travel = TravelState()
     @State private var savedLocation: GameSessionLocation = .camp
     @State private var savedPhaseIndex = 0
     @State private var savedActionProgress = 0
@@ -290,6 +296,14 @@ struct GameSessionView: View {
     @State private var objectBeingPlaced: WorldObject?
 
     @State private var currentDate = Date()
+    @State private var clockAnchor = ContinuousClock.now
+
+    private var clockRate: Double {
+        guard scenePhase == .active, !isWelcomeMessagePresented, !isIdleScenePresented,
+            !isCampDismantlingPresented, activeMinigame == nil, cookingChallenge == nil,
+            let clock = world?.timeSimulation.clock, !clock.isPaused else { return 0 }
+        return clock.gameSecondsPerRealSecond
+    }
     @State private var currentWeather: WorldWeatherState?
     @State private var currentCondition: CharacterPhysiologicalCondition = .normal
 
@@ -318,6 +332,9 @@ struct GameSessionView: View {
         _isWelcomeMessagePresented = State(initialValue: showsWelcomeMessage)
         _tutorialStep = State(initialValue: showsWelcomeMessage ? nil : checkpoint.tutorialStep)
         _character = State(initialValue: character)
+        var route = checkpoint.travel ?? TravelState()
+        route.restoreRoute()
+        _travel = State(initialValue: route)
         _savedLocation = State(initialValue: checkpoint.location)
         _savedPhaseIndex = State(initialValue: checkpoint.phaseIndex)
         _savedActionProgress = State(initialValue: checkpoint.actionProgress)
@@ -419,7 +436,11 @@ struct GameSessionView: View {
                 }
 
                 if let activeTentRestAction {
-                    tentRestOverlay(for: activeTentRestAction)
+                    SessionActivityOverlay(
+                        artworkName: activeTentRestAction.artworkName,
+                        activityTitle: activeTentRestAction.activityTitle,
+                        detail: "Il tempo passa nella quiete della tenda…"
+                    )
                         .zIndex(40)
                 }
 
@@ -429,16 +450,16 @@ struct GameSessionView: View {
                 }
 
                 if showingTentChest,
-                   let campService,
-                   let chest = campService.object(withCampObjectKey: "tent_chest") {
+                    let campService,
+                    let chest = campService.object(withCampObjectKey: "tent_chest")
+                {
                     TentChestPanel(
                         chest: chest,
                         storedObjects: campService.containerContents(of: chest.id),
                         carriedObjects: campService.inventoryObjects().filter {
-                            $0.id != chest.id &&
-                            $0.location.parentObjectID != chest.id &&
-                            $0.location.kind != .attachedToSupport &&
-                            InventoryStorageSlots.canStore($0, in: chest)
+                            $0.id != chest.id && $0.location.parentObjectID != chest.id
+                                && $0.location.kind != .attachedToSupport
+                                && InventoryStorageSlots.canStore($0, in: chest)
                         },
                         onStore: { storeInTentChest($0, chest: chest) },
                         onRetrieve: retrieveFromTentChest,
@@ -449,7 +470,8 @@ struct GameSessionView: View {
 
                 // Pannello del deposito selezionato.
                 if let deposit = selectedGroundDeposit,
-                   let campService {
+                    let campService
+                {
                     GroundDepositPanel(
                         deposit: deposit,
                         objects: campService.objects(in: deposit.id),
@@ -484,7 +506,9 @@ struct GameSessionView: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 11)
-                        .background(parchmentLight.opacity(0.96), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(
+                            parchmentLight.opacity(0.96), in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
                         .overlay {
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .stroke(gold.opacity(0.8), lineWidth: 1)
@@ -548,6 +572,30 @@ struct GameSessionView: View {
             saveCharacter()
             AudioManager.shared.endGameplay()
         }
+        .task(id: clockRate) {
+            let rate = clockRate
+            guard rate > 0 else { return }
+            clockAnchor = .now
+            while !Task.isCancelled {
+                do {
+                    try await Task.sleep(for: .seconds(1))
+                    guard let simulation, rate == clockRate else { return }
+                    let now = ContinuousClock.now
+                    let hours = clockAnchor.duration(to: now).timeInterval * rate / 3600
+                    clockAnchor = now
+                    simulation.setActivity(selectedActivity)
+                    guard try simulation.advanceHours(hours) != nil else { continue }
+                    try campService?.advanceHorse(hours: hours)
+                    bodyCleanliness = max(0, bodyCleanliness - hours * 0.5)
+                    refreshDisplay()
+                } catch is CancellationError {
+                    return
+                } catch {
+                    errorMessage = error.localizedDescription
+                    return
+                }
+            }
+        }
         .task(id: campfire?.state.isBurning) {
             guard let campfire, campfire.state.isBurning else { return }
             await runCampfireCountdown(campfire)
@@ -555,20 +603,38 @@ struct GameSessionView: View {
         .task {
             await runCharacterThoughts()
         }
+        .fullScreenCover(item: $cookingChallenge) { challenge in
+            CookingGameView(portrait: portraitImage, challenge: challenge, cancel: { cookingChallenge = nil }) {
+                cookingChallenge = nil
+                switch challenge {
+                case .pot(let recipe): cookPotRecipe(recipe)
+                case .roast(let meat): roastMeat(meat)
+                }
+            }
+        }
         .fullScreenCover(item: $activeMinigame) { route in
-            if case .hunting = route {
-                HuntingGameView(onReturn: finishHuntingMinigame)
+            if case .grooming = route {
+                HorseGroomingView(portrait: portraitImage, close: { activeMinigame = nil }) {
+                    guard let campService else { throw CampWorldInteractionError.objectNotAvailable }
+                    let before = campService.horseStatus.condition
+                    try campService.tendHorse()
+                    let after = campService.horseStatus.condition
+                    interactionRevision += 1
+                    saveCharacter()
+                    return (before, after)
+                }
+            } else if case .hunting = route {
+                HuntingGameView(portrait: portraitImage, onReturn: finishHuntingMinigame)
+            } else if let mode = route.woodActivity {
+                WoodcuttingGameView(mode: mode, portrait: portraitImage, complete: completeWoodActivity) {
+                    activeWoodLogID = nil
+                    activeMinigame = nil
+                }
             } else {
                 CampMinigameScreen(
+                    portrait: portraitImage,
                     route: route,
-                    hits: woodcuttingHits,
-                    forestRound: forestWoodcuttingRound,
-                    onClose: {
-                        activeMinigame = nil
-                        activeWoodLogID = nil
-                    },
-                    onStrikeWood: strikeWood,
-                    onGatherForestWood: gatherForestWood,
+                    onClose: { activeMinigame = nil },
                     onCompleteFireIgnition: { tinder in
                         if igniteCampfire(using: tinder) {
                             if tutorialStep == 4 { tutorialStep = 5 }
@@ -591,13 +657,13 @@ struct GameSessionView: View {
                             errorMessage = error.localizedDescription
                             activeMinigame = nil
                         }
-                    },
-                    onRestart: restartCurrentMinigame
+                    }
                 )
             }
         }
         .fullScreenCover(isPresented: $isCampDismantlingPresented) {
             CampDismantlingMinigameView(
+                portrait: portraitImage,
                 initialTaskIndex: savedPhaseIndex,
                 initialActionProgress: savedActionProgress,
                 onCancel: {
@@ -629,6 +695,16 @@ struct GameSessionView: View {
         }
         .fullScreenCover(isPresented: $isIdleScenePresented) {
             IdleSceneView(
+                playerPortrait: protagonistPortrait,
+                travel: travel,
+                status: trailStatus,
+                perform: performTravelAction,
+                advanceJourney: { chapter, step in
+                    _ = try performTravelAction(.ride(chapter, step))
+                    guard let journal = travel.journal else { throw CampWorldInteractionError.objectNotAvailable }
+                    return (journal, trailStatus)
+                },
+                portrait: portraitImage,
                 characterName: "\(character.firstName) \(character.lastName)",
                 showsTutorialIntro: tutorialStep == 27,
                 onTutorialCompleted: {
@@ -723,6 +799,8 @@ struct GameSessionView: View {
         }
     }
 
+    // MARK: - Percorso guidato e azioni disponibili
+
     private func showTutorialThoughtExampleIfNeeded() {
         guard tutorialStep == 21 else { return }
         withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
@@ -733,25 +811,27 @@ struct GameSessionView: View {
         }
     }
 
+    // La guida distingue gli hotspot apribili dalle azioni consentite nel pannello già aperto.
     private func tutorialAllows(_ hotspot: CampHotspot) -> Bool {
         guard let tutorialStep else { return true }
 
-        let allowedHotspots: Set<CampHotspot> = switch tutorialStep {
-        case 0: [.wood]
-        case 1: [.axe]
-        case 2: [.axe]
-        case 3: [.fire]
-        case 4: [.fire, .wood]
-        case 5, 6, 7: [.rifle]
-        case 8, 9, 10: [.pot, .fire]
-        case 11, 12: [.horse]
-        case 13, 14: [.supplies]
-        case 15: [.axe]
-        case 16, 17, 18: [.tent]
-        case 24, 25: [.tent]
-        case 26: [.trail]
-        default: []
-        }
+        let allowedHotspots: Set<CampHotspot> =
+            switch tutorialStep {
+            case 0: [.wood]
+            case 1: [.axe]
+            case 2: [.axe]
+            case 3: [.fire]
+            case 4: [.fire, .wood]
+            case 5, 6, 7: [.rifle]
+            case 8, 9, 10: [.pot, .fire]
+            case 11, 12: [.horse]
+            case 13, 14: [.supplies]
+            case 15: [.axe]
+            case 16, 17, 18: [.tent]
+            case 24, 25: [.tent]
+            case 26: [.trail]
+            default: []
+            }
         return allowedHotspots.contains(hotspot)
     }
 
@@ -760,11 +840,11 @@ struct GameSessionView: View {
 
         switch (tutorialStep, hotspot) {
         case (1, .axe), (2, .axe), (4, .fire), (4, .wood),
-             (6, .rifle), (7, .rifle), (9, .pot), (10, .pot),
-             (12, .horse),
-             (14, .supplies), (15, .axe), (17, .tent), (18, .tent),
-             (24, .tent), (25, .tent),
-             (26, .trail):
+            (6, .rifle), (7, .rifle), (9, .pot), (10, .pot),
+            (12, .horse),
+            (14, .supplies), (15, .axe), (17, .tent), (18, .tent),
+            (24, .tent), (25, .tent),
+            (26, .trail):
             return true
         default:
             return false
@@ -816,70 +896,146 @@ struct GameSessionView: View {
     }
 
     private func tutorialCoachmark(step: Int) -> some View {
-        let copy: (String, String) = switch step {
-        case 0: ("La catasta è vuota", "Per prima cosa apri LEGNA. In questo tutorial faremo un passaggio alla volta: ti guiderò tra gli hotspot e le azioni essenziali per prendere confidenza con il sistema di gioco.")
-        case 1: ("Raccogliamo la legna", "Apri ACCETTA, prendila e scegli ESCI PER RACCOGLIERE LEGNA. Completa la raccolta per tornare con un ciocco e foglie secche.")
-        case 2: ("Taglia il ciocco", "Nell'hotspot ACCETTA scegli TAGLIA IL CIOCCO e completa i colpi richiesti. Otterrai legna tagliata per alimentare il fuoco.")
-        case 3: ("Apri il focolare", "Seleziona FUOCO per vedere i materiali necessari e le azioni disponibili.")
-        case 4: ("Accendi il fuoco", "Deposita nel focolare la legna tagliata e le foglie secche, poi accendi il fuoco completando il minigioco.")
-        case 5: ("Apri l'hotspot del fucile", "Seleziona FUCILE per vedere l'arma e la sua azione disponibile.")
-        case 6: ("Raccogli il fucile", "Premi PRENDI IL FUCILE. L'arma verrà aggiunta al tuo inventario.")
-        case 7: ("Vai a caccia", "Nell'hotspot FUCILE scegli VAI A CACCIA e completa la battuta per procurarti del cibo.")
-        case 8: ("Apri la pentola", "Seleziona PENTOLA. Qui vedrai le azioni per l'acqua e la preparazione del cibo.")
-        case 9: ("Raccogli l'acqua", "Avvia RACCOGLI 1 L D'ACQUA DAL TORRENTE e completa la raccolta per riempire l'otre.")
-        case 10: ("Prepara un pasto", "Aggiungi acqua e selvaggina nella scheda Pentola. Apri Ricettario, scegli Brodo di selvaggina e premi CUOCI.")
-        case 11: ("Apri l'hotspot del cavallo", "Seleziona CAVALLO per vedere i contenitori e le informazioni sul suo stato.")
-        case 12: ("Esamina una bisaccia", "Apri una bisaccia o la sella. Osserva gli oggetti contenuti e le azioni di trasferimento disponibili.")
-        case 13: ("Apri le provviste", "Seleziona PROVVISTE per distinguere ciò che è depositato al campo da ciò che porti con te.")
-        case 14: ("Deposita una provvista", "Apri OGGETTI TRASPORTATI e deposita una provvista nel deposito del campo.")
-        case 15: ("Riponi l'accetta", "Apri ACCETTA e scegli RIPONI L'ACCETTA per rimetterla al suo posto.")
-        case 16: ("Apri la tenda", "Seleziona TENDA per scoprire le funzioni del rifugio.")
-        case 17: ("Entra nel rifugio", "Premi ENTRA NELLA TENDA per accedere al giaciglio e al baule.")
-        case 18: ("Usa il baule", "Apri il baule della tenda e riponi un oggetto compatibile.")
-        case 19: ("Apri e usa l'inventario", "Nella scena interna, tocca l'icona dello zaino sulla destra per aprire l'inventario. Il baule sulla sinistra resta disattivato durante questo passaggio. Poi tieni premuto su un oggetto, trascinalo sullo slot di una mano nella figura e rilascia.")
-        case 20: ("Esci dalla tenda", "Chiudi prima la schermata dello zaino con CHIUDI. Poi premi ESCI DALLA TENDA per tornare alla scena esterna.")
-        case 21: ("La nuvoletta dei pensieri", "Ora sei fuori dalla tenda. La nuvoletta mostra ciò che passa per la mente del personaggio in base alla situazione. Leggi l'esempio qui sotto, poi premi CONTINUA.")
-        case 22: ("Leggi le condizioni", "Apri il pannello delle condizioni e osserva i valori principali del personaggio.")
-        case 23: ("Esplora la scheda", "Apri la scheda completa del personaggio, poi torna al campo.")
-        case 24: ("Riposati un'ora", "Chiudi la scheda del personaggio, apri l'hotspot TENDA ed entra. Scegli RIPOSA · 1 ORA e conferma: così vedrai come il riposo fa avanzare il tempo.")
-        case 25: ("Torna all'accampamento", "Dopo il riposo, premi ESCI DALLA TENDA per tornare alla scena esterna.")
-        case 26: ("Preparati a ripartire", "Apri SENTIERO e scegli SMANTELLA L'ACCAMPAMENTO E PARTI. Segui le fasi per caricare la tenda sul cavallo.")
-        case 27: ("La strada è aperta", "Nell'Idle Scene esplora la mappa e seleziona un luogo. Hai completato il percorso guidato e ora puoi continuare il viaggio.")
-        default: ("Tutorial completato", "Hai preso confidenza con le azioni fondamentali per gestire l'accampamento e proseguire il viaggio.")
-        }
+        let copy: (String, String) =
+            switch step {
+            case 0:
+                (
+                    "La catasta è vuota",
+                    "Per prima cosa apri LEGNA. In questo tutorial faremo un passaggio alla volta: ti guiderò tra gli hotspot e le azioni essenziali per prendere confidenza con il sistema di gioco."
+                )
+            case 1:
+                (
+                    "Raccogliamo la legna",
+                    "Apri ACCETTA, prendila e scegli ESCI PER RACCOGLIERE LEGNA. Trova il ramo e tre mucchietti di foglie, poi segui le frecce per ricavare un ciocco."
+                )
+            case 2:
+                (
+                    "Taglia il ciocco",
+                    "Nell'hotspot ACCETTA scegli TAGLIA IL CIOCCO e centra la venatura. Dosa la forza per spaccarlo in due e alimentare il fuoco."
+                )
+            case 3: ("Apri il focolare", "Seleziona FUOCO per vedere i materiali necessari e le azioni disponibili.")
+            case 4:
+                (
+                    "Accendi il fuoco",
+                    "Deposita nel focolare la legna tagliata e le foglie secche, poi accendi il fuoco completando il minigioco."
+                )
+            case 5: ("Apri l'hotspot del fucile", "Seleziona FUCILE per vedere l'arma e la sua azione disponibile.")
+            case 6: ("Raccogli il fucile", "Premi PRENDI IL FUCILE. L'arma verrà aggiunta al tuo inventario.")
+            case 7:
+                (
+                    "Vai a caccia",
+                    "Nell'hotspot FUCILE scegli VAI A CACCIA. Prepara la bisaccia e cattura almeno una preda. Le lepri offrono tre tentativi."
+                )
+            case 8:
+                ("Apri la pentola", "Seleziona PENTOLA. Qui vedrai le azioni per l'acqua e la preparazione del cibo.")
+            case 9:
+                (
+                    "Raccogli l'acqua",
+                    "Avvia RACCOGLI 1 L D'ACQUA DAL TORRENTE e completa la raccolta per riempire l'otre."
+                )
+            case 10:
+                (
+                    "Prepara un pasto",
+                    "Aggiungi acqua e selvaggina nella scheda Pentola. Apri Ricettario, scegli Brodo di selvaggina e premi CUOCI."
+                )
+            case 11:
+                (
+                    "Apri l'hotspot del cavallo",
+                    "Seleziona CAVALLO per vedere i contenitori e le informazioni sul suo stato."
+                )
+            case 12:
+                (
+                    "Esamina una bisaccia",
+                    "Apri una bisaccia o la sella. Osserva gli oggetti contenuti e le azioni di trasferimento disponibili."
+                )
+            case 13:
+                (
+                    "Apri le provviste",
+                    "Seleziona PROVVISTE per distinguere ciò che è depositato al campo da ciò che porti con te."
+                )
+            case 14:
+                ("Deposita una provvista", "Apri OGGETTI TRASPORTATI e deposita una provvista nel deposito del campo.")
+            case 15: ("Riponi l'accetta", "Apri ACCETTA e scegli RIPONI L'ACCETTA per rimetterla al suo posto.")
+            case 16: ("Apri la tenda", "Seleziona TENDA per scoprire le funzioni del rifugio.")
+            case 17: ("Entra nel rifugio", "Premi ENTRA NELLA TENDA per accedere al giaciglio e al baule.")
+            case 18: ("Usa il baule", "Apri il baule della tenda e riponi un oggetto compatibile.")
+            case 19:
+                (
+                    "Apri e usa l'inventario",
+                    "Nella scena interna, tocca l'icona dello zaino sulla destra per aprire l'inventario. Il baule sulla sinistra resta disattivato durante questo passaggio. Poi tieni premuto su un oggetto, trascinalo sullo slot di una mano nella figura e rilascia."
+                )
+            case 20:
+                (
+                    "Esci dalla tenda",
+                    "Chiudi prima la schermata dello zaino con CHIUDI. Poi premi ESCI DALLA TENDA per tornare alla scena esterna."
+                )
+            case 21:
+                (
+                    "La nuvoletta dei pensieri",
+                    "Ora sei fuori dalla tenda. La nuvoletta mostra ciò che passa per la mente del personaggio in base alla situazione. Leggi l'esempio qui sotto, poi premi CONTINUA."
+                )
+            case 22:
+                (
+                    "Leggi le condizioni",
+                    "Apri il pannello delle condizioni e osserva i valori principali del personaggio."
+                )
+            case 23: ("Esplora la scheda", "Apri la scheda completa del personaggio, poi torna al campo.")
+            case 24:
+                (
+                    "Riposati un'ora",
+                    "Chiudi la scheda del personaggio, apri l'hotspot TENDA ed entra. Scegli RIPOSA · 1 ORA e conferma: così vedrai come il riposo fa avanzare il tempo."
+                )
+            case 25:
+                ("Torna all'accampamento", "Dopo il riposo, premi ESCI DALLA TENDA per tornare alla scena esterna.")
+            case 26:
+                (
+                    "Preparati a ripartire",
+                    "Apri SENTIERO e scegli SMANTELLA L'ACCAMPAMENTO E PARTI. Segui le fasi per caricare la tenda sul cavallo."
+                )
+            case 27:
+                (
+                    "La strada è aperta",
+                    "Nell'Idle Scene esplora la mappa e seleziona un luogo. Hai completato il percorso guidato e ora puoi continuare il viaggio."
+                )
+            default:
+                (
+                    "Tutorial completato",
+                    "Hai preso confidenza con le azioni fondamentali per gestire l'accampamento e proseguire il viaggio."
+                )
+            }
 
         let card = VStack(alignment: .leading, spacing: 8) {
-                Text("\(character.firstName.uppercased()) · TUTORIAL")
-                    .font(.system(size: 10, weight: .black, design: .serif)).tracking(1)
-                Text(copy.0).font(.system(size: 18, weight: .bold, design: .serif))
-                Text(copy.1).font(.system(size: 13, design: .serif)).fixedSize(horizontal: false, vertical: true)
-                if step == 21 {
-                    characterThoughtBubble(
-                        characterThought?.text ?? "Questa nuvoletta mostra ciò che mi passa per la mente mentre viaggio."
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                if step == 21 {
-                    actionButton("CONTINUA") {
-                        withAnimation(.easeInOut(duration: 0.25)) {
-                            tutorialStep = 22
-                        }
+            Text("\(character.firstName.uppercased()) · TUTORIAL")
+                .font(.system(size: 10, weight: .black, design: .serif)).tracking(1)
+            Text(copy.0).font(.system(size: 18, weight: .bold, design: .serif))
+            Text(copy.1).font(.system(size: 13, design: .serif)).fixedSize(horizontal: false, vertical: true)
+            if step == 21 {
+                characterThoughtBubble(
+                    characterThought?.text ?? "Questa nuvoletta mostra ciò che mi passa per la mente mentre viaggio."
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if step == 21 {
+                actionButton("CONTINUA") {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        tutorialStep = 22
                     }
                 }
-                Text("\(min(step + 1, 28)) / 28")
-                    .font(.system(size: 9, weight: .bold, design: .serif)).frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .foregroundStyle(darkInk)
-            .padding(14)
-            .frame(maxWidth: 440, alignment: .leading)
-            .frame(maxWidth: .infinity)
-            .background(parchmentLight.opacity(0.97), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(gold, lineWidth: 1.5))
-            .shadow(color: .black.opacity(0.35), radius: 12, y: 5)
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            Text("\(min(step + 1, 28)) / 28")
+                .font(.system(size: 9, weight: .bold, design: .serif)).frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .foregroundStyle(darkInk)
+        .padding(14)
+        .frame(maxWidth: 440, alignment: .leading)
+        .frame(maxWidth: .infinity)
+        .background(parchmentLight.opacity(0.97), in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(gold, lineWidth: 1.5))
+        .shadow(color: .black.opacity(0.35), radius: 12, y: 5)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
 
-        // Only a card that overflows needs a scroll view above the scene.
+        // La scheda intercetta lo scorrimento solo se il testo supera lo spazio disponibile.
         return ViewThatFits(in: .vertical) {
             card
                 .fixedSize(horizontal: false, vertical: true)
@@ -894,7 +1050,7 @@ struct GameSessionView: View {
         .padding(.top, 76)
     }
 
-    // MARK: - Colors
+    // MARK: - Colori
 
     private var darkInk: Color {
         Color(red: 0.19, green: 0.12, blue: 0.07)
@@ -925,7 +1081,7 @@ struct GameSessionView: View {
         .ignoresSafeArea()
     }
 
-    // MARK: - Header
+    // MARK: - Intestazione
 
     private var header: some View {
         VStack(spacing: 4) {
@@ -952,8 +1108,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Portrait Scene
-
+    // MARK: - Scena del personaggio
 
     private var campsiteArtworkName: String {
         let hasRifle = campService?.object(withCampObjectKey: "camp_rifle")?.location.kind == .onGround
@@ -995,10 +1150,11 @@ struct GameSessionView: View {
                     endPoint: .bottom
                 )
 
-                // MARK: - Scene Hotspots
+                // MARK: - Hotspot della scena
 
                 ForEach(CampHotspot.allCases) { hotspot in
                     let isOpen = selectedHotspot == hotspot
+                    // Il pannello deve potersi chiudere anche se il tutorial è già passato alla fase successiva.
                     let canTap = isOpen || tutorialAllows(hotspot)
                     Button {
                         guard objectBeingPlaced == nil else {
@@ -1035,8 +1191,8 @@ struct GameSessionView: View {
                                 Circle()
                                     .fill(
                                         isOpen
-                                        ? Color(red: 0.58, green: 0.32, blue: 0.12)
-                                        : darkInk.opacity(0.88)
+                                            ? Color(red: 0.58, green: 0.32, blue: 0.12)
+                                            : darkInk.opacity(0.88)
                                     )
                             )
                             .overlay {
@@ -1069,7 +1225,7 @@ struct GameSessionView: View {
                     .zIndex(10)
                 }
 
-                // MARK: - Ground Deposit Overlay
+                // MARK: - Depositi sulla scena
 
                 GroundDepositSceneOverlay(
                     inspectionPoints: campService?.inspectionPoints() ?? [],
@@ -1082,7 +1238,7 @@ struct GameSessionView: View {
                     }
                 )
 
-                // MARK: - Character Portrait Overlay
+                // MARK: - Ritratto in primo piano
 
                 VStack {
                     Spacer()
@@ -1119,16 +1275,21 @@ struct GameSessionView: View {
                                     .foregroundStyle(parchmentLight)
                                     .lineLimit(1)
 
-                                    Text("IL MIO PERSONAGGIO")
-                                        .font(
-                                            .system(
-                                                size: 7,
-                                                weight: .bold,
-                                                design: .serif
-                                            )
-                                        )
-                                        .tracking(1)
+                                    Text(currentCondition.rawValue)
+                                        .font(.caption.bold())
                                         .foregroundStyle(gold)
+                                    HStack(spacing: 7) {
+                                        Label("\(Int(hydration))%", systemImage: "drop.fill")
+                                            .accessibilityLabel("Idratazione \(Int(hydration))%")
+                                        Label("\(Int(energy))%", systemImage: "bolt.fill")
+                                            .accessibilityLabel("Energia \(Int(energy))%")
+                                        Label("\(Int(fatigue))%", systemImage: "bed.double.fill")
+                                            .accessibilityLabel("Fatica \(Int(fatigue))%")
+                                    }
+                                    .font(.caption2.monospacedDigit())
+                                    .foregroundStyle(parchmentLight)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                 }
 
                                 Image(systemName: "chevron.up.circle.fill")
@@ -1150,7 +1311,8 @@ struct GameSessionView: View {
                                 if let characterThought, canDisplayCharacterThought, tutorialStep != 21 {
                                     characterThoughtBubble(characterThought.text)
                                         .padding(.bottom, 62)
-                                        .transition(.scale(scale: 0.88, anchor: .bottomLeading).combined(with: .opacity))
+                                        .transition(
+                                            .scale(scale: 0.88, anchor: .bottomLeading).combined(with: .opacity))
                                 }
                             }
                             .allowsHitTesting(false)
@@ -1158,7 +1320,13 @@ struct GameSessionView: View {
 
                         Spacer()
 
-                        Text("RADURA DEL BOSCO")
+                        VStack(spacing: 3) {
+                            CampClockLabel(date: currentDate, anchor: clockAnchor, rate: clockRate)
+                                .foregroundStyle(parchmentLight)
+                            Text(travel.locationID?.uppercased() ?? "LUNGO IL SENTIERO")
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: 105)
                             .font(
                                 .system(
                                     size: 8,
@@ -1168,6 +1336,7 @@ struct GameSessionView: View {
                             )
                             .tracking(0.8)
                             .foregroundStyle(parchmentLight)
+                        }
                             .padding(8)
                             .background(darkInk.opacity(0.85))
                             .overlay {
@@ -1203,13 +1372,12 @@ struct GameSessionView: View {
         .aspectRatio(2.0 / 3.0, contentMode: .fit)
     }
 
-    // MARK: - Character Portrait
+    // MARK: - Ritratto del personaggio
 
     private var isFemale: Bool {
         let value = character.gender.lowercased()
 
-        return value.contains("female") ||
-               value.contains("donna")
+        return value.contains("female") || value.contains("donna")
     }
 
     private var portraitImage: String {
@@ -1310,7 +1478,7 @@ struct GameSessionView: View {
             .blendMode(.color)
     }
 
-    // MARK: - Scene Information
+    // MARK: - Informazioni sulla scena
 
     private var sceneInformationPanel: some View {
         VStack(alignment: .leading, spacing: 11) {
@@ -1490,19 +1658,20 @@ struct GameSessionView: View {
         )
     }
 
-
-
     private func closeHotspotWindow() {
         selectedHotspot = nil
         interactionMessage = nil
         hotspotReturnToTopRevision += 1
     }
 
+    // MARK: - Cavallo e bisacce
+
     private var horseInteractionSection: some View {
         VStack(alignment: .leading, spacing: 9) {
             if let campService {
                 if let selectedSaddlebagID,
-                   let bag = campService.object(withID: selectedSaddlebagID) {
+                    let bag = campService.object(withID: selectedSaddlebagID)
+                {
                     HStack {
                         Text(bag.name.uppercased())
                             .font(.system(size: 11, weight: .black, design: .serif))
@@ -1519,8 +1688,11 @@ struct GameSessionView: View {
                             Spacer()
                             Button("PRENDI") {
                                 do {
-                                    if try campService.storeRetrievedObjectInPersonContainerIfPossible(objectID: item.id) {
-                                        interactionMessage = "\(item.name) trasferito nello zaino o nella bisaccia personale."
+                                    if try campService.storeRetrievedObjectInPersonContainerIfPossible(
+                                        objectID: item.id)
+                                    {
+                                        interactionMessage =
+                                            "\(item.name) trasferito nello zaino o nella bisaccia personale."
                                     } else {
                                         _ = try campService.retrieveFromContainer(objectID: item.id)
                                         interactionMessage = "\(item.name) preso in mano."
@@ -1538,17 +1710,18 @@ struct GameSessionView: View {
                     Text("RIPONI DAL TUO INVENTARIO")
                         .font(.system(size: 9, weight: .black, design: .serif))
                         .foregroundStyle(darkInk.opacity(0.75))
-                    ForEach(campService.inventoryObjects().filter {
-                        $0.id != bag.id &&
-                        $0.category != .container &&
-                        $0.location.parentObjectID != bag.id &&
-                        $0.customProperties["campObjectKey"] != "camp_horse" &&
-                        InventoryStorageSlots.canStore(
-                            $0,
-                            in: bag,
-                            compartment: bag.customProperties["storageClass"] == "horseSaddle" ? "tenda" : "unico"
-                        )
-                    }) { item in
+                    ForEach(
+                        campService.inventoryObjects().filter {
+                            $0.id != bag.id && $0.category != .container && $0.location.parentObjectID != bag.id
+                                && $0.customProperties["campObjectKey"] != "camp_horse"
+                                && InventoryStorageSlots.canStore(
+                                    $0,
+                                    in: bag,
+                                    compartment: bag.customProperties["storageClass"] == "horseSaddle"
+                                        ? "tenda" : "unico"
+                                )
+                        }
+                    ) { item in
                         HStack {
                             Text(item.name)
                                 .font(.system(size: 11, design: .serif))
@@ -1583,6 +1756,7 @@ struct GameSessionView: View {
                             }
                         }
                     }
+                    actionButton("STRIGLIA IL CAVALLO") { activeMinigame = .grooming }
                     let status = campService.horseStatus
                     Text("Cura \(Int(status.condition))% · Cibo \(Int(status.feed))% · Acqua \(Int(status.water))%")
                         .font(.system(size: 10, design: .serif))
@@ -1593,6 +1767,8 @@ struct GameSessionView: View {
         .id(interactionRevision)
     }
 
+    // MARK: - Tenda e attrezzi
+
     private var tentInteractionSection: some View {
         VStack(spacing: 8) {
             actionButton("ENTRA NELLA TENDA") { showingTentInterior = true }
@@ -1602,7 +1778,8 @@ struct GameSessionView: View {
     private var axeInteractionSection: some View {
         VStack(spacing: 8) {
             if let campService,
-               let axe = campService.object(withCampObjectKey: "camp_axe") {
+                let axe = campService.object(withCampObjectKey: "camp_axe")
+            {
                 if axe.location.kind != .onGround {
                     actionButton("RIPONI L'ACCETTA") {
                         returnEquipmentToOrigin(axe)
@@ -1610,7 +1787,6 @@ struct GameSessionView: View {
                     if let log = campService.woodLogsInWoodHotspot().first {
                         actionButton("TAGLIA IL CIOCCO · OTTIENI 2 LEGNA") {
                             activeWoodLogID = log.id
-                            woodcuttingHits = 0
                             activeMinigame = .campWoodcutting
                         }
                     } else {
@@ -1631,7 +1807,8 @@ struct GameSessionView: View {
     private var rifleInteractionSection: some View {
         VStack(spacing: 8) {
             if let campService,
-               let rifle = campService.object(withCampObjectKey: "camp_rifle") {
+                let rifle = campService.object(withCampObjectKey: "camp_rifle")
+            {
                 if rifle.location.kind == .onGround {
                     actionButton("PRENDI IL FUCILE") { pickUpCampObject(rifle) }
                 } else {
@@ -1643,6 +1820,8 @@ struct GameSessionView: View {
             }
         }
     }
+
+    // MARK: - Focolare e combustibile
 
     private var fireInteractionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1676,8 +1855,11 @@ struct GameSessionView: View {
                 } else {
                     ForEach(depositedObjects) { item in
                         HStack(spacing: 8) {
-                            Image(systemName: item.customProperties["campObjectKey"] == "dry_leaves" ? "leaf.fill" : "tree.fill")
-                                .foregroundStyle(gold)
+                            Image(
+                                systemName: item.customProperties["campObjectKey"] == "dry_leaves"
+                                    ? "leaf.fill" : "tree.fill"
+                            )
+                            .foregroundStyle(gold)
                             Text(item.name)
                                 .font(.system(size: 11, weight: .semibold, design: .serif))
                                 .foregroundStyle(darkInk)
@@ -1706,14 +1888,22 @@ struct GameSessionView: View {
 
                     ForEach(carriedFireMaterials) { item in
                         HStack(spacing: 8) {
-                            Image(systemName: item.customProperties["campObjectKey"] == "dry_leaves" ? "leaf.fill" : "tree.fill")
-                                .foregroundStyle(gold)
+                            Image(
+                                systemName: item.customProperties["campObjectKey"] == "dry_leaves"
+                                    ? "leaf.fill" : "tree.fill"
+                            )
+                            .foregroundStyle(gold)
                             Text(item.name)
                                 .font(.system(size: 11, weight: .semibold, design: .serif))
                                 .foregroundStyle(darkInk)
                             Spacer()
-                            Button(campfire.state.isBurning && item.customProperties["campObjectKey"] == "chopped_firewood" ? "ALIMENTA" : "DEPOSITA") {
-                                if campfire.state.isBurning && item.customProperties["campObjectKey"] == "chopped_firewood" {
+                            Button(
+                                campfire.state.isBurning && item.customProperties["campObjectKey"] == "chopped_firewood"
+                                    ? "ALIMENTA" : "DEPOSITA"
+                            ) {
+                                if campfire.state.isBurning
+                                    && item.customProperties["campObjectKey"] == "chopped_firewood"
+                                {
                                     feedCampfire(with: item)
                                 } else {
                                     do {
@@ -1778,7 +1968,8 @@ struct GameSessionView: View {
                         .font(.system(size: 11, design: .serif))
                         .foregroundStyle(darkInk)
                 } else if (campfire.state.remainingFuelSeconds > 0 || !depositedFuel.isEmpty),
-                          let leaves = depositedTinder.first {
+                    let leaves = depositedTinder.first
+                {
                     actionButton("ACCENDI IL FUOCO") {
                         activeMinigame = .fireIgnition(leaves)
                     }
@@ -1795,6 +1986,8 @@ struct GameSessionView: View {
         }
     }
 
+    // MARK: - Pentola e ricettario
+
     private var potInteractionSection: some View {
         VStack(alignment: .leading, spacing: 9) {
             if let campService, let campfire {
@@ -1803,10 +1996,9 @@ struct GameSessionView: View {
                 let hasUtensil = campService.inventoryObjects().contains { object in
                     let key = object.customProperties["campObjectKey"]
                     let catalogID = object.customProperties["objectID"]
-                    return key == "starter_hunting_knife" ||
-                        key == "stick" ||
-                        catalogID == WorldObjectCatalogID.knife.rawValue ||
-                        catalogID == WorldObjectCatalogID.huntingKnife.rawValue
+                    return key == "starter_hunting_knife" || key == "stick"
+                        || catalogID == WorldObjectCatalogID.knife.rawValue
+                        || catalogID == WorldObjectCatalogID.huntingKnife.rawValue
                 }
                 let rawMeats = availableIngredients.filter {
                     let key = $0.customProperties["campObjectKey"]
@@ -1973,10 +2165,11 @@ struct GameSessionView: View {
                         ink: darkInk,
                         paper: parchmentLight,
                         selection: $selectedRecipeID,
-                        readyIDs: Set(CampCookingRecipe.all.filter {
-                            campService.canCook($0, from: potContents, cookingLevel: cookingLevel)
-                        }.map(\.id)),
-                        cook: cookPotRecipe
+                        readyIDs: Set(
+                            CampCookingRecipe.all.filter {
+                                campService.canCook($0, from: potContents, cookingLevel: cookingLevel)
+                            }.map(\.id)),
+                        cook: { cookingChallenge = .pot($0) }
                     )
                     .disabled(tutorialStep != nil && tutorialStep != 10)
                 case .roast:
@@ -1984,11 +2177,13 @@ struct GameSessionView: View {
                         .font(.system(size: 9, weight: .black, design: .serif))
                         .tracking(1)
                         .foregroundStyle(darkInk.opacity(0.75))
-                    Text(hasUtensil
-                        ? "Serve il fuoco acceso e un bastoncino o un coltello per infilzare la carne."
-                        : "Per infilzare la carne serve un bastoncino o un coltello da caccia.")
-                        .font(.system(size: 10, design: .serif))
-                        .foregroundStyle(darkInk)
+                    Text(
+                        hasUtensil
+                            ? "Serve il fuoco acceso e un bastoncino o un coltello per infilzare la carne."
+                            : "Per infilzare la carne serve un bastoncino o un coltello da caccia."
+                    )
+                    .font(.system(size: 10, design: .serif))
+                    .foregroundStyle(darkInk)
 
                     if rawMeats.isEmpty {
                         Text("Non hai carne cruda da arrostire.")
@@ -2002,7 +2197,7 @@ struct GameSessionView: View {
                                     .foregroundStyle(darkInk)
                                 Spacer()
                                 actionButton("ARROSTISCI") {
-                                    roastMeat(meat)
+                                    cookingChallenge = .roast(meat)
                                 }
                                 .disabled(!campfire.state.isBurning || !hasUtensil)
                                 .opacity(!campfire.state.isBurning || !hasUtensil ? 0.45 : 1)
@@ -2015,6 +2210,8 @@ struct GameSessionView: View {
             }
         }
     }
+
+    // MARK: - Consumo e gestione degli oggetti
 
     private func eatFood(_ object: WorldObject) {
         guard let campService, let simulation else { return }
@@ -2057,12 +2254,14 @@ struct GameSessionView: View {
             let updatedObject = campService.object(withID: object.id) ?? object
 
             if updatedObject.location.kind == .insideContainer,
-               let containerID = updatedObject.location.parentObjectID,
-               let container = campService.object(withID: containerID) {
+                let containerID = updatedObject.location.parentObjectID,
+                let container = campService.object(withID: containerID)
+            {
                 let compartment = updatedObject.customProperties["storageCompartment"]
-                let destination = compartment.map {
-                    "\(container.name) · \(InventoryStorageSlots.title(for: $0, in: container))"
-                } ?? container.name
+                let destination =
+                    compartment.map {
+                        "\(container.name) · \(InventoryStorageSlots.title(for: $0, in: container))"
+                    } ?? container.name
                 completeInventoryAction("\(object.name) riposto in \(destination).")
             } else {
                 let destination = bodyPositionTitle(updatedObject.location.bodyPosition ?? slot)
@@ -2172,6 +2371,8 @@ struct GameSessionView: View {
         }
     }
 
+    // MARK: - Cottura e arrosto
+
     private func cookPotRecipe(_ recipe: CampCookingRecipe) {
         guard let campService, let campfire else { return }
         do {
@@ -2187,14 +2388,15 @@ struct GameSessionView: View {
     }
 
     private func roastMeat(_ meat: WorldObject) {
-        guard let campService, let campfire, campfire.state.isBurning else { return }
+        guard let campService, let campfire, campfire.state.isBurning else {
+            errorMessage = "Il fuoco si è spento. Riaccendilo per arrostire la carne."
+            return
+        }
         let hasUtensil = campService.inventoryObjects().contains { object in
             let key = object.customProperties["campObjectKey"]
             let catalogID = object.customProperties["objectID"]
-            return key == "starter_hunting_knife" ||
-                key == "stick" ||
-                catalogID == WorldObjectCatalogID.knife.rawValue ||
-                catalogID == WorldObjectCatalogID.huntingKnife.rawValue
+            return key == "starter_hunting_knife" || key == "stick" || catalogID == WorldObjectCatalogID.knife.rawValue
+                || catalogID == WorldObjectCatalogID.huntingKnife.rawValue
         }
         guard hasUtensil else {
             errorMessage = "Serve un bastoncino o un coltello per arrostire la carne."
@@ -2222,7 +2424,7 @@ struct GameSessionView: View {
         } catch { errorMessage = error.localizedDescription }
     }
 
-    // MARK: - Supplies Storage
+    // MARK: - Deposito delle provviste
 
     private var suppliesInteractionSection: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -2345,6 +2547,8 @@ struct GameSessionView: View {
         }
     }
 
+    // MARK: - Cassa della tenda
+
     private func storeInTentChest(_ object: WorldObject, chest: WorldObject) {
         guard let campService else { return }
         do {
@@ -2383,7 +2587,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Wood Interaction
+    // MARK: - Interazione con la legna
 
     private var woodInteractionSection: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -2519,7 +2723,7 @@ struct GameSessionView: View {
         .id(interactionRevision)
     }
 
-    // MARK: - Held Objects
+    // MARK: - Oggetti in mano
 
     private func heldObjectsSection(
         _ service: CampWorldInteractionService,
@@ -2620,7 +2824,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Pick Up Object
+    // MARK: - Raccolta di un oggetto
 
     private func pickUpCampObject(_ object: WorldObject) {
         guard let campService else {
@@ -2656,7 +2860,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Open Ground Deposit
+    // MARK: - Apertura di un deposito a terra
 
     private func openGroundDeposit(_ point: WorldInspectionPoint) {
         guard objectBeingPlaced == nil else {
@@ -2668,7 +2872,7 @@ struct GameSessionView: View {
         selectedGroundDeposit = point
     }
 
-    // MARK: - Pick Up Object From Ground Deposit
+    // MARK: - Raccolta da un deposito a terra
 
     private func pickUpGroundDepositObject(_ object: WorldObject) {
         guard let campService else {
@@ -2716,7 +2920,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Begin Ground Placement
+    // MARK: - Avvio del posizionamento
 
     private func dropCampObject(_ object: WorldObject) {
 
@@ -2778,13 +2982,14 @@ struct GameSessionView: View {
         errorMessage = nil
     }
 
-    // MARK: - Complete Ground Placement
+    // MARK: - Conferma del posizionamento
 
     private func completeGroundPlacement(
         at scenePosition: WorldScenePosition
     ) {
         guard let object = objectBeingPlaced,
-              let campService else {
+            let campService
+        else {
             return
         }
 
@@ -2816,7 +3021,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Cancel Ground Placement
+    // MARK: - Annullamento del posizionamento
 
     private func cancelGroundPlacement() {
         objectBeingPlaced = nil
@@ -2824,7 +3029,7 @@ struct GameSessionView: View {
         errorMessage = nil
     }
 
-    // MARK: - Character Status Overlay
+    // MARK: - Pannello di stato del personaggio
 
     private var statusOverlay: some View {
         ZStack {
@@ -2973,7 +3178,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - World Status
+    // MARK: - Stato del mondo
 
     private var worldStatusSection: some View {
         statusSection(title: "IL MONDO") {
@@ -2988,10 +3193,7 @@ struct GameSessionView: View {
 
                 informationRow(
                     "ORA",
-                    value: currentDate.formatted(
-                        date: .omitted,
-                        time: .shortened
-                    )
+                    value: CampClockLabel.timeString(currentDate)
                 )
 
                 if let weather = currentWeather {
@@ -3024,7 +3226,7 @@ struct GameSessionView: View {
             }
         }
     }
-    // MARK: - Physiology
+    // MARK: - Fisiologia
 
     private var physiologyStatusSection: some View {
         statusSection(title: "CONDIZIONI FISICHE") {
@@ -3043,7 +3245,8 @@ struct GameSessionView: View {
                     .font(.system(size: 10, design: .serif))
                     .foregroundStyle(darkInk.opacity(0.7))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                physiologyCircularRow(title: "PULIZIA DEL CORPO", value: bodyCleanliness, icon: "sparkles", inverse: true)
+                physiologyCircularRow(
+                    title: "PULIZIA DEL CORPO", value: bodyCleanliness, icon: "sparkles", inverse: true)
 
                 informationRow(
                     "TEMPERATURA CORPOREA",
@@ -3105,7 +3308,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Activity and Time
+    // MARK: - Attività e tempo
 
     private var activityAndTimeSection: some View {
         statusSection(title: "ATTIVITÀ E TEMPO") {
@@ -3146,7 +3349,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Session Initialization
+    // MARK: - Avvio della sessione
 
     private func startSession() {
         guard simulation == nil else {
@@ -3196,8 +3399,9 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Advance Time
+    // MARK: - Avanzamento del tempo
 
+    // Usa un orologio monotono per evitare che una modifica all’ora del dispositivo alteri il consumo.
     @MainActor
     private func runCampfireCountdown(_ fire: CampfireSimulation) async {
         let clock = ContinuousClock()
@@ -3262,7 +3466,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - Display
+    // MARK: - Visualizzazione
 
     private func refreshDisplay() {
         guard let world, let simulation else {
@@ -3284,7 +3488,7 @@ struct GameSessionView: View {
             character.physiologyState.condition
     }
 
-    // MARK: - Saving
+    // MARK: - Salvataggio
 
     private func restoreSavedLocation() {
         switch savedLocation {
@@ -3297,6 +3501,86 @@ struct GameSessionView: View {
         case .settingUp:
             isIdleScenePresented = true
         }
+    }
+
+    private var trailStatus: TrailStatus {
+        let weather = currentWeather.map { "\($0.condition.italianName) · \(Int($0.temperatureCelsius)) °C" } ?? "—"
+        return TrailStatus(
+            time: currentDate.formatted(Date.FormatStyle(timeZone: .gmt).day().month(.abbreviated)) + " · " + CampClockLabel.timeString(currentDate), weather: weather,
+            sky: currentWeather?.condition ?? .clear, night: world?.timeSimulation.clock.isNight ?? false,
+            hydration: Int(hydration), energy: Int(energy), fatigue: Int(fatigue),
+            water: Int(campService?.waterskinWaterMilliliters ?? 0),
+            horse: campService?.horseStatus ?? (0, 0, 0)
+        )
+    }
+
+    private func performTravelAction(_ action: TravelAction) throws -> String {
+        guard savedLocation == .idle, let simulation, let campService, let world else {
+            throw CampWorldInteractionError.objectNotAvailable
+        }
+        let message: String
+        switch action {
+        case .pause(let point):
+            let previous = travel
+            try travel.pause(at: point)
+            do {
+                try writeCheckpoint()
+            } catch {
+                travel = previous
+                throw error
+            }
+            return "In sosta"
+        case .plan(let id):
+            travel.plan(id)
+            message = id == nil ? "Itinerario annullato." : "Itinerario pronto. Parti quando vuoi."
+        case .drink:
+            guard let water = campService.waterskinWaterObject else {
+                throw CampWorldInteractionError.objectNotAvailable
+            }
+            let portion = try campService.consumeProvision(objectID: water.id, for: .water)
+            simulation.drink(milliliters: portion.waterMilliliters)
+            message = "Hai bevuto \(Int(portion.waterMilliliters)) ml dall’otre."
+        case .ride, .rest:
+            let hours: Double
+            let next: TravelState
+            let recovery: CharacterRecoveryMode
+            if case .ride(let chapter, let step) = action {
+                guard let leg = travel.advancing(chapter: chapter, step: step) else { throw CampWorldInteractionError.objectNotAvailable }
+                hours = Double(leg.minutes) / 60
+                var updated = leg.state
+                if let book = travel.journal, updated.journal?.chapter != chapter {
+                    let linger: Bool
+                    if case .choice(true) = step { linger = true } else { linger = false }
+                    updated.appendPage(book.page(status: trailStatus, linger: linger),
+                                       illustration: book.note(status: trailStatus).artwork)
+                }
+                next = updated
+                recovery = .none
+                message = next.locationID.map { "Hai raggiunto \($0)." } ?? "Tappa conclusa. Il diario conserva il tuo cammino."
+            } else {
+                hours = 1
+                next = travel
+                recovery = .resting
+                message = "Hai riposato per un’ora."
+            }
+            if case .ride(_, .minute) = action {
+                simulation.setActivity(.riding)
+            } else {
+                simulation.setActivity(recovery == .resting ? .resting : .light)
+            }
+            defer { simulation.setActivity(selectedActivity) }
+            if hours > 0, try simulation.advanceHours(hours, recovery: recovery) == nil {
+                throw CampWorldInteractionError.objectNotAvailable
+            }
+            travel = next
+            bodyCleanliness = max(0, bodyCleanliness - hours * 0.5)
+            try campService.advanceHorse(hours: hours)
+        }
+        refreshDisplay()
+        try PlayerCharacterStore.save(character)
+        try world.saveWorld()
+        try writeCheckpoint()
+        return message
     }
 
     private func persistCheckpoint(
@@ -3315,19 +3599,24 @@ struct GameSessionView: View {
         }
 
         do {
-            try GameSaveManager.saveSessionCheckpoint(
-                GameSessionCheckpoint(
-                    location: savedLocation,
-                    phaseIndex: savedPhaseIndex,
-                    actionProgress: savedActionProgress,
-                    bodyCleanliness: bodyCleanliness,
-                    selectedActivity: selectedActivity,
-                    tutorialStep: tutorialStep
-                )
-            )
+            try writeCheckpoint()
         } catch {
-            errorMessage = "Errore durante il salvataggio: \\(error.localizedDescription)"
+            errorMessage = "Errore durante il salvataggio: \(error.localizedDescription)"
         }
+    }
+
+    private func writeCheckpoint() throws {
+        try GameSaveManager.saveSessionCheckpoint(
+            GameSessionCheckpoint(
+                location: savedLocation,
+                phaseIndex: savedPhaseIndex,
+                actionProgress: savedActionProgress,
+                bodyCleanliness: bodyCleanliness,
+                selectedActivity: selectedActivity,
+                tutorialStep: tutorialStep,
+                travel: travel
+            )
+        )
     }
 
     private func saveCharacter() {
@@ -3346,7 +3635,7 @@ struct GameSessionView: View {
         }
     }
 
-    // MARK: - UI Components
+    // MARK: - Componenti dell’interfaccia
 
     private func statusSection<Content: View>(
         title: String,
@@ -3436,7 +3725,8 @@ struct GameSessionView: View {
         valueDescription: String? = nil
     ) -> some View {
         let clampedValue = min(max(value, 0), 100)
-        let tint = inverse
+        let tint =
+            inverse
             ? gold
             : Color(red: 0.35, green: 0.48, blue: 0.28)
 
@@ -3478,8 +3768,7 @@ struct GameSessionView: View {
         .accessibilityLabel("\(title), \(valueDescription ?? "\(Int(clampedValue)) percent")")
     }
 
-
-
+    // Il valore nil identifica una partita libera anche dopo il caricamento.
     private func dismissWelcome(startTutorial: Bool) {
         withAnimation(.easeOut(duration: 0.2)) {
             tutorialStep = startTutorial ? 0 : nil
@@ -3509,12 +3798,14 @@ struct GameSessionView: View {
                         .fill(gold)
                         .frame(height: 1)
 
-                    Text("Vuoi una guida per i primi passi? Il tutorial ti mostrerà come usare le risorse dell’accampamento, gestire l’inventario e prenderti cura del personaggio. A ogni passaggio saranno disponibili solo le azioni necessarie.\n\nSe preferisci esplorare in autonomia, puoi saltare il tutorial e iniziare subito a giocare.")
-                        .font(.system(size: 15, design: .serif))
-                        .lineSpacing(5)
-                        .multilineTextAlignment(.leading)
-                        .foregroundStyle(darkInk)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        "Vuoi una guida per i primi passi? Il tutorial ti mostrerà come usare le risorse dell’accampamento, gestire l’inventario e prenderti cura del personaggio. A ogni passaggio saranno disponibili solo le azioni necessarie.\n\nSe preferisci esplorare in autonomia, puoi saltare il tutorial e iniziare subito a giocare."
+                    )
+                    .font(.system(size: 15, design: .serif))
+                    .lineSpacing(5)
+                    .multilineTextAlignment(.leading)
+                    .foregroundStyle(darkInk)
+                    .fixedSize(horizontal: false, vertical: true)
 
                     actionButton("INIZIA IL TUTORIAL") {
                         dismissWelcome(startTutorial: true)
@@ -3589,18 +3880,10 @@ struct GameSessionView: View {
     }
 
     private var canShowCharacterThought: Bool {
-        scenePhase == .active &&
-        !isWelcomeMessagePresented &&
-        (tutorialStep.map { $0 > 21 } ?? true) &&
-        !showingStatusPanel &&
-        !showingCharacterSheet &&
-        !showingInventorySheet &&
-        !showingTentInterior &&
-        !showingTentChest &&
-        selectedGroundDeposit == nil &&
-        activeMinigame == nil &&
-        !isCampDismantlingPresented &&
-        !isIdleScenePresented
+        scenePhase == .active && !isWelcomeMessagePresented && (tutorialStep.map { $0 > 21 } ?? true)
+            && !showingStatusPanel && !showingCharacterSheet && !showingInventorySheet && !showingTentInterior
+            && !showingTentChest && selectedGroundDeposit == nil && activeMinigame == nil && !isCampDismantlingPresented
+            && !isIdleScenePresented
     }
 
     private var canDisplayCharacterThought: Bool {
@@ -3713,58 +3996,8 @@ struct GameSessionView: View {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(5))
             advanceTime(hours: action.hours, recovery: action.recoveryMode)
-             activeTentRestAction = nil
+            activeTentRestAction = nil
         }
-    }
-
-    private func tentRestOverlay(for action: TentRestAction) -> some View {
-        GeometryReader { geometry in
-            let cardHeight = min(geometry.size.height * 0.84, 760)
-            let cardWidth = min(geometry.size.width - 32, min(cardHeight * 0.67, 460))
-
-            ZStack {
-                Color.black.opacity(0.82)
-                    .ignoresSafeArea()
-
-                VStack(spacing: 0) {
-                    Image(action.artworkName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: cardWidth, height: cardHeight * 0.76)
-                        .clipped()
-
-                    VStack(spacing: 12) {
-                        Text(action.activityTitle)
-                            .font(.system(size: 16, weight: .black, design: .serif))
-                            .tracking(1.2)
-                            .foregroundStyle(darkInk)
-                            .multilineTextAlignment(.center)
-
-                        ProgressView()
-                            .tint(gold)
-                            .scaleEffect(1.15)
-
-                        Text("Il tempo passa nella quiete della tenda…")
-                            .font(.system(size: 11, design: .serif))
-                            .foregroundStyle(darkInk.opacity(0.72))
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(width: cardWidth, height: cardHeight * 0.24)
-                    .background(parchmentLight)
-                }
-                .frame(width: cardWidth, height: cardHeight)
-                .clipShape(RoundedRectangle(cornerRadius: 9))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 9)
-                        .stroke(gold, lineWidth: 1.5)
-                }
-                .shadow(color: .black.opacity(0.5), radius: 18, y: 8)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(action.activityTitle)
     }
 
     private var tentInventoryOverlay: some View {
@@ -3892,51 +4125,30 @@ struct GameSessionView: View {
         }
     }
 
-    private func strikeWood() {
-        guard let campService,
-              let logID = activeWoodLogID,
-              let axe = campService.object(withCampObjectKey: "camp_axe"),
-              axe.location.kind != .onGround else {
-            errorMessage = "Devi avere l'accetta nell'inventario per tagliare il ciocco."
-            activeMinigame = nil
-            return
-        }
+    // La ricompensa viene assegnata una sola volta, dopo l’ultimo colpo valido.
+    private func completeWoodActivity(_ mode: WoodcuttingGame.Mode) throws -> Bool {
+        guard let campService, let axe = campService.object(withCampObjectKey: "camp_axe"),
+            axe.location.kind != .onGround
+        else { throw CampWorldInteractionError.objectNotAvailable }
 
-        woodcuttingHits += 1
-        guard woodcuttingHits >= 5 else { return }
-
-        do {
+        switch mode {
+        case .forest:
+            _ = try campService.grantWoodcuttingReward()
+            if tutorialStep == 1 { tutorialStep = 2 }
+            interactionMessage = "Un ciocco e le foglie secche sono nella catasta."
+        case .camp:
+            guard let logID = activeWoodLogID else { throw CampWorldInteractionError.objectNotAvailable }
             _ = try campService.completeWoodcuttingMinigame(logID: logID, using: axe.id)
             if tutorialStep == 2 { tutorialStep = 3 }
+            activeWoodLogID = campService.woodLogsInWoodHotspot().first?.id
             interactionMessage = "Hai ottenuto 2 unità di legna tagliata."
-            interactionRevision += 1
-            saveCharacter()
-            if let nextLog = campService.woodLogsInWoodHotspot().first {
-                activeWoodLogID = nextLog.id
-                woodcuttingHits = 0
-            } else {
-                activeMinigame = nil
-                activeWoodLogID = nil
-            }
-        } catch {
-            errorMessage = error.localizedDescription
-            activeMinigame = nil
         }
-    }
 
-    private func gatherForestWood() {
-        forestWoodcuttingRound += 1
-        guard forestWoodcuttingRound >= 5 else { return }
-        do {
-            _ = try campService?.grantWoodcuttingReward()
-            if tutorialStep == 1 { tutorialStep = 2 }
-            activeMinigame = nil
-            interactionMessage = "Hai raccolto un ciocco e foglie secche all'hotspot La Legna."
-            interactionRevision += 1
-            saveCharacter()
-        } catch { errorMessage = error.localizedDescription }
+        interactionRevision += 1
+        errorMessage = nil
+        saveCharacter()
+        return mode == .camp && activeWoodLogID != nil && tutorialStep == nil
     }
-
 
     private func startHuntingMinigame() {
         activeMinigame = .hunting
@@ -4000,10 +4212,6 @@ struct GameSessionView: View {
         }
     }
 
-    private func restartCurrentMinigame() {
-        woodcuttingHits = 0
-        forestWoodcuttingRound = 0
-    }
 
     private func actionButton(
         _ title: String,
@@ -4036,18 +4244,13 @@ struct GameSessionView: View {
 }
 
 private struct CampMinigameScreen: View {
+    let portrait: String
     let route: CampMinigameRoute
-    let hits: Int
-    let forestRound: Int
     let onClose: () -> Void
-    let onStrikeWood: () -> Void
-    let onGatherForestWood: () -> Void
     let onCompleteFireIgnition: (WorldObject) -> Void
     let onCompleteWaterCollection: () -> Void
-    let onRestart: () -> Void
 
     @Environment(GameSettings.self) private var settings
-    @State private var meter = FireBlowMeter()
     @State private var waterFillProgress = 0.0
     @State private var isHoldingWaterButton = false
     @State private var waterFillTask: Task<Void, Never>?
@@ -4095,35 +4298,21 @@ private struct CampMinigameScreen: View {
     }
 
     var body: some View {
+        if case .fireIgnition(let tinder) = route {
+            IgnitionGameView(portrait: portrait, cancel: onClose) { onCompleteFireIgnition(tinder) }
+        } else {
+            waterScreen
+        }
+    }
+
+    private var waterScreen: some View {
         ZStack {
             Color(red: 0.10, green: 0.08, blue: 0.06).ignoresSafeArea()
             VStack(spacing: 20) {
                 Text(route.title)
                     .font(.system(size: 24, weight: .bold, design: .serif))
                     .foregroundStyle(Color(red: 0.90, green: 0.78, blue: 0.55))
-                if case .fireIgnition(let tinder) = route {
-                    Image("FireIgnitionScene")
-                        .resizable()
-                        .scaledToFit()
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                    Text("Soffia verso il microfono per ravvivare la brace.")
-                        .foregroundStyle(.white)
-                    ProgressView(value: meter.progress)
-                        .tint(.orange)
-                        .padding(.horizontal)
-                    if let error = meter.errorMessage {
-                        Text(error).font(.footnote).foregroundStyle(.orange)
-                    }
-                    Button(meter.isListening ? "ASCOLTO DEL SOFFIO…" : "ATTIVA IL MICROFONO") {
-                        Task { await meter.start() }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(meter.isListening || meter.isComplete)
-                    if meter.isComplete {
-                        Button("FUOCO ACCESO") { onCompleteFireIgnition(tinder) }
-                            .buttonStyle(.borderedProminent)
-                    }
-                } else if case .waterCollection = route {
+                if case .waterCollection = route {
                     Image("WaterCollectionScene")
                         .resizable()
                         .scaledToFill()
@@ -4152,19 +4341,23 @@ private struct CampMinigameScreen: View {
                                 .padding(.trailing, 8)
                         }
 
-                    Text(isHoldingWaterButton
-                        ? "L'otre si sta riempiendo…"
-                        : "Tieni premuto il pulsante finché la barra blu è piena.")
-                        .font(.system(size: 12, design: .serif))
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(.white.opacity(0.8))
+                    Text(
+                        isHoldingWaterButton
+                            ? "L'otre si sta riempiendo…"
+                            : "Tieni premuto il pulsante finché la barra blu è piena."
+                    )
+                    .font(.system(size: 12, design: .serif))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white.opacity(0.8))
 
                     Text(waterFillProgress >= 1 ? "OTRE RIEMPITO" : "TIENI PREMUTO")
                         .font(.system(size: 15, weight: .black, design: .serif))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
-                        .background(Color.blue.opacity(isHoldingWaterButton ? 0.9 : 0.68), in: RoundedRectangle(cornerRadius: 8))
+                        .background(
+                            Color.blue.opacity(isHoldingWaterButton ? 0.9 : 0.68), in: RoundedRectangle(cornerRadius: 8)
+                        )
                         .onLongPressGesture(
                             minimumDuration: 0,
                             maximumDistance: 60,
@@ -4180,27 +4373,8 @@ private struct CampMinigameScreen: View {
                         .accessibilityLabel("Tieni premuto per riempire l'otre")
                         .accessibilityHint("La barra blu avanza finché tieni premuto.")
 
-                } else {
-                    Image(route.artworkName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: 470)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                    Text(route.title == "TAGLIA IL CIOCCO"
-                         ? "Colpisci il ciocco cinque volte con l'accetta (\(hits)/5)."
-                         : "Esplora la radura cercando ciocchi e foglie secche (\(forestRound)/5).")
-                        .foregroundStyle(.white)
-                    Button(route.title == "TAGLIA IL CIOCCO" ? "COLPISCI IL CIOCCO" : "CERCA NEL BOSCO") {
-                        switch route {
-                        case .campWoodcutting: onStrikeWood()
-                        case .forestWoodcutting: onGatherForestWood()
-                        case .hunting, .fireIgnition, .waterCollection: break
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
                 }
                 Button("CHIUDI") {
-                    meter.stop()
                     stopWaterCollection()
                     onClose()
                 }
@@ -4208,12 +4382,94 @@ private struct CampMinigameScreen: View {
             }
             .padding(22)
         }
-        .task {
-            if case .fireIgnition = route { await meter.start() }
-        }
         .onDisappear {
-            meter.stop()
             stopWaterCollection()
         }
+    }
+}
+
+private extension Duration {
+    var timeInterval: Double {
+        Double(components.seconds) + Double(components.attoseconds) / 1e18
+    }
+}
+
+private struct CampClockLabel: View {
+    let date: Date
+    let anchor: ContinuousClock.Instant
+    let rate: Double
+
+    static func timeString(_ date: Date) -> String {
+        let seconds = (Int(floor(date.timeIntervalSince1970)) % 86400 + 86400) % 86400
+        return String(format: "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+    }
+
+    var body: some View {
+        // Interpola tra gli aggiornamenti della simulazione senza salvare a ogni fotogramma.
+        TimelineView(.animation(minimumInterval: 1 / max(1, rate), paused: rate == 0)) { _ in
+            let elapsed = anchor.duration(to: .now).timeInterval
+            Text(Self.timeString(date.addingTimeInterval(elapsed * rate)))
+                .font(.system(.caption, design: .monospaced).bold())
+                .fixedSize()
+        }
+    }
+}
+
+struct SessionActivityOverlay: View {
+    let artworkName: String
+    let activityTitle: String
+    let detail: String
+    private let darkInk = Color(red: 0.19, green: 0.12, blue: 0.07)
+    private let parchmentLight = Color(red: 0.94, green: 0.86, blue: 0.70)
+    private let gold = Color(red: 0.66, green: 0.45, blue: 0.21)
+
+    var body: some View {
+        GeometryReader { geometry in
+            let cardHeight = min(geometry.size.height * 0.84, 760)
+            let cardWidth = min(geometry.size.width - 32, min(cardHeight * 0.67, 460))
+
+            ZStack {
+                Color.black.opacity(0.82)
+                    .ignoresSafeArea()
+
+                VStack(spacing: 0) {
+                    Image(artworkName)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: cardWidth, height: cardHeight * 0.76)
+                        .clipped()
+
+                    VStack(spacing: 12) {
+                        Text(activityTitle)
+                            .font(.system(size: 16, weight: .black, design: .serif))
+                            .tracking(1.2)
+                            .foregroundStyle(darkInk)
+                            .multilineTextAlignment(.center)
+
+                        ProgressView()
+                            .tint(gold)
+                            .scaleEffect(1.15)
+
+                        Text(detail)
+                            .font(.system(size: 11, design: .serif))
+                            .foregroundStyle(darkInk.opacity(0.72))
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(width: cardWidth, height: cardHeight * 0.24)
+                    .background(parchmentLight)
+                }
+                .frame(width: cardWidth, height: cardHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 9))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 9)
+                        .stroke(gold, lineWidth: 1.5)
+                }
+                .shadow(color: .black.opacity(0.5), radius: 18, y: 8)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(activityTitle)
     }
 }

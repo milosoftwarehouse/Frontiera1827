@@ -1,4 +1,3 @@
-
 import Foundation
 
 struct CharacterHandState: Codable, Equatable {
@@ -18,6 +17,7 @@ struct CharacterHandState: Codable, Equatable {
     }
 }
 
+/// Rappresenta la posizione, la portata delle braccia e l’occupazione delle mani.
 struct CharacterPhysicalState: Codable, Equatable {
 
     let characterID: UUID
@@ -44,7 +44,7 @@ struct CharacterPhysicalState: Codable, Equatable {
         self.rightHand = CharacterHandState(hand: .right)
     }
 
-    // MARK: - Hands
+    // MARK: - Mani
 
     var availableHands: Set<WorldObjectHand> {
         var result = Set<WorldObjectHand>()
@@ -75,7 +75,7 @@ struct CharacterPhysicalState: Codable, Equatable {
         )
     }
 
-    // MARK: - Hold Objects
+    // MARK: - Presa degli oggetti
 
     mutating func hold(
         objectID: UUID,
@@ -115,7 +115,7 @@ struct CharacterPhysicalState: Codable, Equatable {
         return true
     }
 
-    // MARK: - Release Objects
+    // MARK: - Rilascio degli oggetti
 
     mutating func release(
         objectID: UUID
@@ -153,7 +153,7 @@ struct CharacterPhysicalState: Codable, Equatable {
         }
     }
 
-    // MARK: - Position
+    // MARK: - Posizione
 
     mutating func move(
         to newPosition: WorldPosition
@@ -166,8 +166,9 @@ struct CharacterPhysicalState: Codable, Equatable {
     ) -> Double? {
 
         if let currentRegion = position.regionID,
-           let targetRegion = target.regionID,
-           currentRegion != targetRegion {
+            let targetRegion = target.regionID,
+            currentRegion != targetRegion
+        {
             return nil
         }
 
@@ -176,9 +177,7 @@ struct CharacterPhysicalState: Codable, Equatable {
         let deltaZ = target.z - position.z
 
         return sqrt(
-            deltaX * deltaX +
-            deltaY * deltaY +
-            deltaZ * deltaZ
+            deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ
         )
     }
 
@@ -193,4 +192,3 @@ struct CharacterPhysicalState: Codable, Equatable {
         return distance <= armReachInMeters
     }
 }
-

@@ -76,7 +76,9 @@ struct CampCookingRecipe: Identifiable {
     var ingredientKeys: [String] { ingredients.map(\.rawValue) }
     var description: String { ingredients.map(\.name).joined(separator: ", ") }
 
-    private init(_ id: String, _ name: String, level: Int, ingredients: [CampIngredient], water: Double, calories: Double) {
+    private init(
+        _ id: String, _ name: String, level: Int, ingredients: [CampIngredient], water: Double, calories: Double
+    ) {
         self.id = id
         self.name = name
         requiredLevel = level
@@ -97,67 +99,177 @@ struct CampCookingRecipe: Identifiable {
         .init("onion_soup", "Brodo di cipolle", level: 0, ingredients: [.onions], water: 400, calories: 100),
         .init("pumpkin_mash", "Purea di zucca", level: 0, ingredients: [.pumpkin], water: 200, calories: 150),
         .init("lentil_soup", "Lenticchie al fuoco", level: 0, ingredients: [.lentils], water: 450, calories: 340),
-        .init("corn_cake", "Focaccia di mais in pentola", level: 0, ingredients: [.cornmeal], water: 150, calories: 360),
-        .init("venison_and_beans", "Stufato di selvaggina e fagioli", level: 1, ingredients: [.game, .beans], water: 500, calories: 1050),
+        .init(
+            "corn_cake", "Focaccia di mais in pentola", level: 0, ingredients: [.cornmeal], water: 150, calories: 360),
+        .init(
+            "venison_and_beans", "Stufato di selvaggina e fagioli", level: 1, ingredients: [.game, .beans], water: 500,
+            calories: 1050),
         .init("apple_oats", "Avena alle mele", level: 1, ingredients: [.oats, .apples], water: 320, calories: 490),
         .init("hunter_rice", "Riso del cacciatore", level: 1, ingredients: [.game, .rice], water: 430, calories: 830),
         .init("pumpkin_rice", "Riso e zucca", level: 1, ingredients: [.rice, .pumpkin], water: 400, calories: 480),
-        .init("onion_potatoes", "Patate alla cipolla", level: 1, ingredients: [.potatoes, .onions], water: 250, calories: 340),
-        .init("lentil_carrot", "Lenticchie con carote", level: 1, ingredients: [.lentils, .carrots], water: 480, calories: 460),
+        .init(
+            "onion_potatoes", "Patate alla cipolla", level: 1, ingredients: [.potatoes, .onions], water: 250,
+            calories: 340),
+        .init(
+            "lentil_carrot", "Lenticchie con carote", level: 1, ingredients: [.lentils, .carrots], water: 480,
+            calories: 460),
         .init("corn_beans", "Polenta e fagioli", level: 1, ingredients: [.cornmeal, .beans], water: 600, calories: 810),
-        .init("apple_pumpkin", "Zucca dolce alle mele", level: 1, ingredients: [.pumpkin, .apples], water: 220, calories: 340),
-        .init("meat_onion", "Selvaggina stufata alle cipolle", level: 1, ingredients: [.game, .onions], water: 280, calories: 600),
-        .init("oat_carrot", "Zuppa rustica di avena e carote", level: 1, ingredients: [.oats, .carrots], water: 500, calories: 420),
+        .init(
+            "apple_pumpkin", "Zucca dolce alle mele", level: 1, ingredients: [.pumpkin, .apples], water: 220,
+            calories: 340),
+        .init(
+            "meat_onion", "Selvaggina stufata alle cipolle", level: 1, ingredients: [.game, .onions], water: 280,
+            calories: 600),
+        .init(
+            "oat_carrot", "Zuppa rustica di avena e carote", level: 1, ingredients: [.oats, .carrots], water: 500,
+            calories: 420),
         .init("rice_apple", "Riso dolce alle mele", level: 1, ingredients: [.rice, .apples], water: 380, calories: 520),
-        .init("potato_beans", "Minestra di patate e fagioli", level: 1, ingredients: [.potatoes, .beans], water: 600, calories: 690),
-        .init("trail_stew", "Spezzatino del sentiero", level: 2, ingredients: [.game, .potatoes, .carrots], water: 450, calories: 860),
-        .init("woods_polenta", "Polenta al ragù di bosco", level: 2, ingredients: [.cornmeal, .game, .onions], water: 550, calories: 960),
-        .init("autumn_cream", "Vellutata d’autunno", level: 2, ingredients: [.pumpkin, .carrots, .potatoes], water: 400, calories: 510),
-        .init("camp_rice", "Riso del bivacco", level: 2, ingredients: [.rice, .beans, .onions], water: 540, calories: 880),
-        .init("apple_venison", "Selvaggina glassata alle mele", level: 2, ingredients: [.game, .apples, .onions], water: 180, calories: 790),
-        .init("red_lentils", "Lenticchie alla zucca e cipolla", level: 2, ingredients: [.lentils, .pumpkin, .onions], water: 420, calories: 590),
-        .init("corn_pudding", "Budino di mais, zucca e mele", level: 2, ingredients: [.cornmeal, .pumpkin, .apples], water: 350, calories: 700),
-        .init("thick_oats", "Potaggio di avena e lenticchie", level: 2, ingredients: [.oats, .lentils, .onions], water: 580, calories: 740),
-        .init("trapper_soup", "Zuppa del trappolatore", level: 2, ingredients: [.game, .lentils, .carrots], water: 650, calories: 960),
-        .init("rice_roots", "Riso alle radici", level: 2, ingredients: [.rice, .carrots, .potatoes], water: 420, calories: 690),
-        .init("hearth_beans", "Fagioli alla brace con zucca", level: 2, ingredients: [.beans, .pumpkin, .onions], water: 360, calories: 700),
-        .init("oat_dumplings", "Gnocchi di avena e patate in brodo", level: 2, ingredients: [.oats, .potatoes, .onions], water: 700, calories: 640),
-        .init("frontier_stew", "Stufato della frontiera", level: 3, ingredients: [.game, .beans, .potatoes, .onions], water: 650, calories: 1290),
-        .init("golden_rice", "Riso dorato del forte", level: 3, ingredients: [.rice, .pumpkin, .carrots, .onions], water: 480, calories: 700),
-        .init("hunter_pie", "Pasticcio di caccia in pentola", level: 3, ingredients: [.game, .potatoes, .cornmeal, .onions], water: 320, calories: 1200),
-        .init("orchard_pudding", "Budino del frutteto", level: 3, ingredients: [.oats, .apples, .pumpkin, .cornmeal], water: 460, calories: 1000),
-        .init("winter_soup", "Zuppa d’inverno ai due legumi", level: 3, ingredients: [.beans, .lentils, .carrots, .onions], water: 780, calories: 1010),
-        .init("harvest_polenta", "Polenta del raccolto", level: 3, ingredients: [.cornmeal, .pumpkin, .beans, .onions], water: 600, calories: 1060),
-        .init("venison_pilaf", "Pilaf di selvaggina alle mele", level: 3, ingredients: [.rice, .game, .apples, .onions], water: 400, calories: 1120),
-        .init("valley_dumplings", "Gnocchi di zucca al sugo di carne", level: 3, ingredients: [.potatoes, .pumpkin, .oats, .game], water: 550, calories: 1190),
-        .init("lentil_pie", "Tortino di lenticchie in crosta di mais", level: 3, ingredients: [.lentils, .cornmeal, .carrots, .onions], water: 350, calories: 920),
-        .init("roots_glaze", "Radici glassate al succo di mela", level: 3, ingredients: [.potatoes, .carrots, .apples, .onions], water: 160, calories: 650),
-        .init("long_trail", "Minestrone della lunga marcia", level: 3, ingredients: [.rice, .lentils, .potatoes, .pumpkin, .carrots], water: 900, calories: 1180),
-        .init("captain_stew", "Gran brasato del capitano", level: 3, ingredients: [.game, .onions, .carrots, .potatoes, .apples], water: 520, calories: 1150),
-        .init("woods_ragout", "Ragù di selvaggina su crema di zucca", level: 4, ingredients: [.game, .pumpkin, .carrots, .onions], water: 420, calories: 870),
-        .init("apple_pilaf", "Pilaf alle mele con lenticchie e cipolle", level: 4, ingredients: [.rice, .apples, .lentils, .onions], water: 480, calories: 960),
-        .init("corn_gnocchi", "Gnocchi di mais al sugo di fagioli", level: 4, ingredients: [.cornmeal, .potatoes, .beans, .onions], water: 650, calories: 1150),
-        .init("hunter_rolls", "Involtini di selvaggina con avena e mele", level: 4, ingredients: [.game, .oats, .apples, .onions], water: 260, calories: 1090),
-        .init("pumpkin_fritters", "Frittelle di zucca e patate alle mele", level: 4, ingredients: [.pumpkin, .potatoes, .cornmeal, .apples], water: 180, calories: 940),
-        .init("bean_cream", "Crema di fagioli con crostini di mais", level: 4, ingredients: [.beans, .cornmeal, .carrots, .onions], water: 590, calories: 1030),
-        .init("braised_roots", "Selvaggina brasata con radici e lenticchie", level: 4, ingredients: [.game, .potatoes, .carrots, .lentils], water: 530, calories: 1200),
-        .init("stuffed_onions", "Cipolle ripiene di riso e selvaggina", level: 4, ingredients: [.onions, .rice, .game, .carrots], water: 320, calories: 1050),
-        .init("apple_dumplings", "Canederli di avena e mele in crema di zucca", level: 4, ingredients: [.oats, .apples, .pumpkin, .potatoes], water: 410, calories: 880),
-        .init("lentil_timbale", "Timballo di riso e lenticchie alla zucca", level: 4, ingredients: [.rice, .lentils, .pumpkin, .onions], water: 460, calories: 920),
-        .init("trail_croquettes", "Crocchette di patate e fagioli in crosta d’avena", level: 4, ingredients: [.potatoes, .beans, .oats, .carrots], water: 210, calories: 1110),
-        .init("golden_crust", "Selvaggina in crosta di mais alla mela", level: 4, ingredients: [.game, .cornmeal, .apples, .carrots], water: 240, calories: 1170),
-        .init("fort_terrine", "Terrina del forte con cuore di selvaggina", level: 5, ingredients: [.game, .oats, .lentils, .potatoes, .carrots], water: 370, calories: 1500),
-        .init("river_pie", "Pasticcio di riso e zucca al ragù di caccia", level: 5, ingredients: [.rice, .game, .pumpkin, .onions, .carrots], water: 510, calories: 1200),
-        .init("harvest_stuffed", "Zucca ripiena ai due legumi e mais", level: 5, ingredients: [.pumpkin, .beans, .lentils, .cornmeal, .onions], water: 540, calories: 1400),
-        .init("feast_polenta", "Polenta a strati con brasato e patate dorate", level: 5, ingredients: [.cornmeal, .game, .potatoes, .carrots, .onions], water: 600, calories: 1320),
-        .init("orchard_roast", "Arrosto alle mele su crema di zucca e cipolle", level: 5, ingredients: [.game, .apples, .pumpkin, .onions, .potatoes], water: 350, calories: 1180),
-        .init("prairie_timbale", "Timballo della prateria ai due cereali", level: 5, ingredients: [.rice, .oats, .cornmeal, .pumpkin, .carrots], water: 480, calories: 1260),
-        .init("winter_ravioli", "Ravioli di patata ripieni di selvaggina in brodo", level: 5, ingredients: [.potatoes, .game, .oats, .onions, .carrots], water: 850, calories: 1260),
-        .init("mountain_gate", "Sformato di lenticchie e patate con cuore di zucca", level: 5, ingredients: [.lentils, .potatoes, .pumpkin, .carrots, .onions], water: 390, calories: 950),
-        .init("sweet_hearth", "Torta di mais e avena con composta di mele e carote", level: 5, ingredients: [.cornmeal, .oats, .apples, .carrots, .pumpkin], water: 270, calories: 1120),
-        .init("stuffed_potatoes", "Patate farcite di selvaggina e fagioli alla zucca", level: 5, ingredients: [.potatoes, .game, .beans, .pumpkin, .onions], water: 440, calories: 1440),
-        .init("pilgrim_rice", "Corona di riso con stufato di legumi e radici", level: 5, ingredients: [.rice, .beans, .lentils, .carrots, .potatoes], water: 670, calories: 1480),
-        .init("frontier_banquet", "Banchetto di frontiera in crosta di mais", level: 5, ingredients: [.game, .cornmeal, .beans, .lentils, .onions, .carrots], water: 710, calories: 1870),
+        .init(
+            "potato_beans", "Minestra di patate e fagioli", level: 1, ingredients: [.potatoes, .beans], water: 600,
+            calories: 690),
+        .init(
+            "trail_stew", "Spezzatino del sentiero", level: 2, ingredients: [.game, .potatoes, .carrots], water: 450,
+            calories: 860),
+        .init(
+            "woods_polenta", "Polenta al ragù di bosco", level: 2, ingredients: [.cornmeal, .game, .onions], water: 550,
+            calories: 960),
+        .init(
+            "autumn_cream", "Vellutata d’autunno", level: 2, ingredients: [.pumpkin, .carrots, .potatoes], water: 400,
+            calories: 510),
+        .init(
+            "camp_rice", "Riso del bivacco", level: 2, ingredients: [.rice, .beans, .onions], water: 540, calories: 880),
+        .init(
+            "apple_venison", "Selvaggina glassata alle mele", level: 2, ingredients: [.game, .apples, .onions],
+            water: 180, calories: 790),
+        .init(
+            "red_lentils", "Lenticchie alla zucca e cipolla", level: 2, ingredients: [.lentils, .pumpkin, .onions],
+            water: 420, calories: 590),
+        .init(
+            "corn_pudding", "Budino di mais, zucca e mele", level: 2, ingredients: [.cornmeal, .pumpkin, .apples],
+            water: 350, calories: 700),
+        .init(
+            "thick_oats", "Potaggio di avena e lenticchie", level: 2, ingredients: [.oats, .lentils, .onions],
+            water: 580, calories: 740),
+        .init(
+            "trapper_soup", "Zuppa del trappolatore", level: 2, ingredients: [.game, .lentils, .carrots], water: 650,
+            calories: 960),
+        .init(
+            "rice_roots", "Riso alle radici", level: 2, ingredients: [.rice, .carrots, .potatoes], water: 420,
+            calories: 690),
+        .init(
+            "hearth_beans", "Fagioli alla brace con zucca", level: 2, ingredients: [.beans, .pumpkin, .onions],
+            water: 360, calories: 700),
+        .init(
+            "oat_dumplings", "Gnocchi di avena e patate in brodo", level: 2, ingredients: [.oats, .potatoes, .onions],
+            water: 700, calories: 640),
+        .init(
+            "frontier_stew", "Stufato della frontiera", level: 3, ingredients: [.game, .beans, .potatoes, .onions],
+            water: 650, calories: 1290),
+        .init(
+            "golden_rice", "Riso dorato del forte", level: 3, ingredients: [.rice, .pumpkin, .carrots, .onions],
+            water: 480, calories: 700),
+        .init(
+            "hunter_pie", "Pasticcio di caccia in pentola", level: 3,
+            ingredients: [.game, .potatoes, .cornmeal, .onions], water: 320, calories: 1200),
+        .init(
+            "orchard_pudding", "Budino del frutteto", level: 3, ingredients: [.oats, .apples, .pumpkin, .cornmeal],
+            water: 460, calories: 1000),
+        .init(
+            "winter_soup", "Zuppa d’inverno ai due legumi", level: 3,
+            ingredients: [.beans, .lentils, .carrots, .onions], water: 780, calories: 1010),
+        .init(
+            "harvest_polenta", "Polenta del raccolto", level: 3, ingredients: [.cornmeal, .pumpkin, .beans, .onions],
+            water: 600, calories: 1060),
+        .init(
+            "venison_pilaf", "Pilaf di selvaggina alle mele", level: 3, ingredients: [.rice, .game, .apples, .onions],
+            water: 400, calories: 1120),
+        .init(
+            "valley_dumplings", "Gnocchi di zucca al sugo di carne", level: 3,
+            ingredients: [.potatoes, .pumpkin, .oats, .game], water: 550, calories: 1190),
+        .init(
+            "lentil_pie", "Tortino di lenticchie in crosta di mais", level: 3,
+            ingredients: [.lentils, .cornmeal, .carrots, .onions], water: 350, calories: 920),
+        .init(
+            "roots_glaze", "Radici glassate al succo di mela", level: 3,
+            ingredients: [.potatoes, .carrots, .apples, .onions], water: 160, calories: 650),
+        .init(
+            "long_trail", "Minestrone della lunga marcia", level: 3,
+            ingredients: [.rice, .lentils, .potatoes, .pumpkin, .carrots], water: 900, calories: 1180),
+        .init(
+            "captain_stew", "Gran brasato del capitano", level: 3,
+            ingredients: [.game, .onions, .carrots, .potatoes, .apples], water: 520, calories: 1150),
+        .init(
+            "woods_ragout", "Ragù di selvaggina su crema di zucca", level: 4,
+            ingredients: [.game, .pumpkin, .carrots, .onions], water: 420, calories: 870),
+        .init(
+            "apple_pilaf", "Pilaf alle mele con lenticchie e cipolle", level: 4,
+            ingredients: [.rice, .apples, .lentils, .onions], water: 480, calories: 960),
+        .init(
+            "corn_gnocchi", "Gnocchi di mais al sugo di fagioli", level: 4,
+            ingredients: [.cornmeal, .potatoes, .beans, .onions], water: 650, calories: 1150),
+        .init(
+            "hunter_rolls", "Involtini di selvaggina con avena e mele", level: 4,
+            ingredients: [.game, .oats, .apples, .onions], water: 260, calories: 1090),
+        .init(
+            "pumpkin_fritters", "Frittelle di zucca e patate alle mele", level: 4,
+            ingredients: [.pumpkin, .potatoes, .cornmeal, .apples], water: 180, calories: 940),
+        .init(
+            "bean_cream", "Crema di fagioli con crostini di mais", level: 4,
+            ingredients: [.beans, .cornmeal, .carrots, .onions], water: 590, calories: 1030),
+        .init(
+            "braised_roots", "Selvaggina brasata con radici e lenticchie", level: 4,
+            ingredients: [.game, .potatoes, .carrots, .lentils], water: 530, calories: 1200),
+        .init(
+            "stuffed_onions", "Cipolle ripiene di riso e selvaggina", level: 4,
+            ingredients: [.onions, .rice, .game, .carrots], water: 320, calories: 1050),
+        .init(
+            "apple_dumplings", "Canederli di avena e mele in crema di zucca", level: 4,
+            ingredients: [.oats, .apples, .pumpkin, .potatoes], water: 410, calories: 880),
+        .init(
+            "lentil_timbale", "Timballo di riso e lenticchie alla zucca", level: 4,
+            ingredients: [.rice, .lentils, .pumpkin, .onions], water: 460, calories: 920),
+        .init(
+            "trail_croquettes", "Crocchette di patate e fagioli in crosta d’avena", level: 4,
+            ingredients: [.potatoes, .beans, .oats, .carrots], water: 210, calories: 1110),
+        .init(
+            "golden_crust", "Selvaggina in crosta di mais alla mela", level: 4,
+            ingredients: [.game, .cornmeal, .apples, .carrots], water: 240, calories: 1170),
+        .init(
+            "fort_terrine", "Terrina del forte con cuore di selvaggina", level: 5,
+            ingredients: [.game, .oats, .lentils, .potatoes, .carrots], water: 370, calories: 1500),
+        .init(
+            "river_pie", "Pasticcio di riso e zucca al ragù di caccia", level: 5,
+            ingredients: [.rice, .game, .pumpkin, .onions, .carrots], water: 510, calories: 1200),
+        .init(
+            "harvest_stuffed", "Zucca ripiena ai due legumi e mais", level: 5,
+            ingredients: [.pumpkin, .beans, .lentils, .cornmeal, .onions], water: 540, calories: 1400),
+        .init(
+            "feast_polenta", "Polenta a strati con brasato e patate dorate", level: 5,
+            ingredients: [.cornmeal, .game, .potatoes, .carrots, .onions], water: 600, calories: 1320),
+        .init(
+            "orchard_roast", "Arrosto alle mele su crema di zucca e cipolle", level: 5,
+            ingredients: [.game, .apples, .pumpkin, .onions, .potatoes], water: 350, calories: 1180),
+        .init(
+            "prairie_timbale", "Timballo della prateria ai due cereali", level: 5,
+            ingredients: [.rice, .oats, .cornmeal, .pumpkin, .carrots], water: 480, calories: 1260),
+        .init(
+            "winter_ravioli", "Ravioli di patata ripieni di selvaggina in brodo", level: 5,
+            ingredients: [.potatoes, .game, .oats, .onions, .carrots], water: 850, calories: 1260),
+        .init(
+            "mountain_gate", "Sformato di lenticchie e patate con cuore di zucca", level: 5,
+            ingredients: [.lentils, .potatoes, .pumpkin, .carrots, .onions], water: 390, calories: 950),
+        .init(
+            "sweet_hearth", "Torta di mais e avena con composta di mele e carote", level: 5,
+            ingredients: [.cornmeal, .oats, .apples, .carrots, .pumpkin], water: 270, calories: 1120),
+        .init(
+            "stuffed_potatoes", "Patate farcite di selvaggina e fagioli alla zucca", level: 5,
+            ingredients: [.potatoes, .game, .beans, .pumpkin, .onions], water: 440, calories: 1440),
+        .init(
+            "pilgrim_rice", "Corona di riso con stufato di legumi e radici", level: 5,
+            ingredients: [.rice, .beans, .lentils, .carrots, .potatoes], water: 670, calories: 1480),
+        .init(
+            "frontier_banquet", "Banchetto di frontiera in crosta di mais", level: 5,
+            ingredients: [.game, .cornmeal, .beans, .lentils, .onions, .carrots], water: 710, calories: 1870),
     ]
 }
 
@@ -187,6 +299,7 @@ enum CampWorldInteractionError: LocalizedError {
     }
 }
 
+/// Coordina i trasferimenti di oggetti e le azioni sugli hotspot dell’accampamento.
 final class CampWorldInteractionService {
 
     let characterController: CharacterInteractionController
@@ -339,22 +452,25 @@ final class CampWorldInteractionService {
 
         for item in leisureObjects {
             guard let home = equipmentHome(for: item.0) else { continue }
-            let campArea: String = switch item.0 {
-            case "camp_rifle": CampObjectArea.weapons.rawValue
-            case "camp_axe": CampObjectArea.tools.rawValue
-            default: CampObjectArea.wood.rawValue
-            }
+            let campArea: String =
+                switch item.0 {
+                case "camp_rifle": CampObjectArea.weapons.rawValue
+                case "camp_axe": CampObjectArea.tools.rawValue
+                default: CampObjectArea.wood.rawValue
+                }
 
             if var existing = registry.objects.values.first(where: {
                 $0.customProperties["campObjectKey"] == item.0
             }) {
-                let expectedArea: CampObjectArea? = switch item.0 {
-                case "camp_rifle": .weapons
-                case "camp_axe": .tools
-                default: nil
-                }
+                let expectedArea: CampObjectArea? =
+                    switch item.0 {
+                    case "camp_rifle": .weapons
+                    case "camp_axe": .tools
+                    default: nil
+                    }
                 if let expectedArea,
-                   existing.customProperties["campArea"] != expectedArea.rawValue {
+                    existing.customProperties["campArea"] != expectedArea.rawValue
+                {
                     existing.customProperties["campArea"] = expectedArea.rawValue
                     try registry.update(existing)
                 }
@@ -486,7 +602,10 @@ final class CampWorldInteractionService {
                 $0.customProperties["campObjectKey"] == item.0
             }) {
                 // Recupera le proprietà nascoste dai salvataggi precedenti.
-                for key in ["storageClass", "compartmentCount", "capacityMassGrams", "capacityVolumeMilliliters", "storageCapacity"] {
+                for key in [
+                    "storageClass", "compartmentCount", "capacityMassGrams", "capacityVolumeMilliliters",
+                    "storageCapacity"
+                ] {
                     if let value = existing.customProperties.removeValue(forKey: "removed_\(key)") {
                         existing.customProperties[key] = value
                     }
@@ -498,7 +617,7 @@ final class CampWorldInteractionService {
                     existing.customProperties["storageCapacity"] = "4"
                     existing.customProperties["capacityMassGrams"] = "5000"
                     existing.customProperties["capacityVolumeMilliliters"] = "5000"
-                    } else if item.0 == "starter_backpack" || item.0 == "starter_satchel" {
+                } else if item.0 == "starter_backpack" || item.0 == "starter_satchel" {
                     let isSatchel = item.0 == "starter_satchel"
                     existing.category = .container
                     existing.customProperties["storageClass"] = isSatchel ? "satchel" : "backpack"
@@ -508,7 +627,7 @@ final class CampWorldInteractionService {
                     existing.customProperties["capacityMassGrams"] = isSatchel ? "20000" : "12000"
                     existing.customProperties["capacityVolumeMilliliters"] = isSatchel ? "25000" : "18000"
                     existing.customProperties["description"] = item.5
-                    } else if item.0 == "starter_holster" {
+                } else if item.0 == "starter_holster" {
                     existing.category = .container
                     existing.customProperties["objectID"] = WorldObjectCatalogID.holster.rawValue
                     existing.customProperties["storageClass"] = "holster"
@@ -517,7 +636,7 @@ final class CampWorldInteractionService {
                     existing.customProperties["capacityMassGrams"] = "2000"
                     existing.customProperties["capacityVolumeMilliliters"] = "1500"
                     existing.customProperties["description"] = item.5
-                    } else if item.0 == "starter_waterskin" {
+                } else if item.0 == "starter_waterskin" {
                     existing.category = .container
                     existing.customProperties["objectID"] = WorldObjectCatalogID.waterskin.rawValue
                     existing.customProperties["storageClass"] = "waterskin"
@@ -526,7 +645,7 @@ final class CampWorldInteractionService {
                     existing.customProperties["capacityMassGrams"] = "1200"
                     existing.customProperties["capacityVolumeMilliliters"] = "1200"
                     existing.customProperties["description"] = item.5
-                    }
+                }
                 let count = InventoryStorageSlots.slots(for: existing).count
                 existing.customProperties["compartmentCount"] = String(count)
                 existing.customProperties["storageCapacity"] = String(count)
@@ -602,7 +721,8 @@ final class CampWorldInteractionService {
                 category: item.2,
                 physicalProperties: WorldObjectPhysicalProperties(
                     massInGrams: item.0 == "starter_backpack" ? 1_200 : item.0 == "starter_waterskin" ? 350 : 250,
-                    volumeInMilliliters: item.0 == "starter_backpack" ? 18_000 : item.0 == "starter_waterskin" ? 1_200 : 500,
+                    volumeInMilliliters: item.0 == "starter_backpack"
+                        ? 18_000 : item.0 == "starter_waterskin" ? 1_200 : 500,
                     requiredHands: 0
                 ),
                 location: .onBody(item.3),
@@ -630,9 +750,11 @@ final class CampWorldInteractionService {
     }
 
     private func attachInitialBeltItems() throws {
-        guard let belt = registry.objects.values.first(where: {
-            $0.customProperties["campObjectKey"] == "starter_belt" && !$0.isDestroyed
-        }) else {
+        guard
+            let belt = registry.objects.values.first(where: {
+                $0.customProperties["campObjectKey"] == "starter_belt" && !$0.isDestroyed
+            })
+        else {
             return
         }
 
@@ -642,9 +764,11 @@ final class CampWorldInteractionService {
             ("starter_waterskin", "gancio")
         ]
         for (key, compartment) in beltItems {
-            guard var item = registry.objects.values.first(where: {
-                $0.customProperties["campObjectKey"] == key && !$0.isDestroyed
-            }), item.location.kind == .onBody else {
+            guard
+                var item = registry.objects.values.first(where: {
+                    $0.customProperties["campObjectKey"] == key && !$0.isDestroyed
+                }), item.location.kind == .onBody
+            else {
                 continue
             }
             try registry.updateLocation(of: item.id, to: .inside(belt.id))
@@ -686,17 +810,23 @@ final class CampWorldInteractionService {
 
         for ingredient in CampIngredient.allCases {
             guard let calories = ingredient.extraSupplyCalories else { continue }
-            supplies.append((ingredient.rawValue, ingredient.name, .food, 0.82, [
-                "campObjectKey": ingredient.rawValue,
-                "calories": String(calories),
-                "description": "Una porzione di \(ingredient.name.lowercased()) per la cucina da campo."
-            ]))
+            supplies.append(
+                (
+                    ingredient.rawValue, ingredient.name, .food, 0.82,
+                    [
+                        "campObjectKey": ingredient.rawValue,
+                        "calories": String(calories),
+                        "description": "Una porzione di \(ingredient.name.lowercased()) per la cucina da campo."
+                    ]
+                ))
         }
 
         for supply in supplies {
-            guard !registry.objects.values.contains(where: {
-                $0.customProperties["campObjectKey"] == supply.0
-            }) else {
+            guard
+                !registry.objects.values.contains(where: {
+                    $0.customProperties["campObjectKey"] == supply.0
+                })
+            else {
                 continue
             }
 
@@ -837,6 +967,8 @@ final class CampWorldInteractionService {
         )
     }
 
+    // MARK: - Tenda e cassa
+
     private func registerCampTent() throws {
         if registry.objects.values.contains(where: {
             $0.customProperties["campObjectKey"] == "camp_tent" && !$0.isDestroyed
@@ -853,12 +985,13 @@ final class CampWorldInteractionService {
                     volumeInMilliliters: 25_000,
                     requiredHands: 2
                 ),
-                location: .onGround(at: WorldPosition(
-                    x: 0.73,
-                    y: 0,
-                    z: 0.52,
-                    regionID: regionID
-                )),
+                location: .onGround(
+                    at: WorldPosition(
+                        x: 0.73,
+                        y: 0,
+                        z: 0.52,
+                        regionID: regionID
+                    )),
                 customProperties: [
                     "campObjectKey": "camp_tent",
                     "objectID": WorldObjectCatalogID.tent.rawValue,
@@ -877,7 +1010,8 @@ final class CampWorldInteractionService {
             "compartmentCount": "1",
             "capacityMassGrams": "12000",
             "capacityVolumeMilliliters": "30000",
-            "description": "Un baule da viaggio per abiti, armi, munizioni e altri oggetti personali. Non contiene cibo o bevande."
+            "description":
+                "Un baule da viaggio per abiti, armi, munizioni e altri oggetti personali. Non contiene cibo o bevande."
         ]
 
         if var existing = registry.objects.values.first(where: {
@@ -897,12 +1031,13 @@ final class CampWorldInteractionService {
                 volumeInMilliliters: 30_000,
                 requiredHands: 0
             ),
-            location: .onGround(at: WorldPosition(
-                x: 0.70,
-                y: 0,
-                z: 0.72,
-                regionID: regionID
-            )),
+            location: .onGround(
+                at: WorldPosition(
+                    x: 0.70,
+                    y: 0,
+                    z: 0.72,
+                    regionID: regionID
+                )),
             customProperties: chestProperties
         )
 
@@ -916,9 +1051,11 @@ final class CampWorldInteractionService {
     }
 
     var horseStatus: (feed: Double, water: Double, condition: Double) {
-        guard let horse = registry.allObjects().first(where: {
-            $0.customProperties["campObjectKey"] == "camp_horse"
-        }) else {
+        guard
+            let horse = registry.allObjects().first(where: {
+                $0.customProperties["campObjectKey"] == "camp_horse"
+            })
+        else {
             return (0, 0, 0)
         }
 
@@ -929,13 +1066,16 @@ final class CampWorldInteractionService {
         )
     }
 
+    // MARK: - Consumo delle provviste
+
     func consumeProvision(
         objectID: UUID,
         for use: CampProvisionUse
     ) throws -> CampProvisionNutrition {
         guard var object = registry.object(withID: objectID),
-              !object.isDestroyed,
-              isInventoryLocation(object.location.kind) else {
+            !object.isDestroyed,
+            isInventoryLocation(object.location.kind)
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -950,9 +1090,9 @@ final class CampWorldInteractionService {
         case .food:
             isValidUse = object.category == .food && nutrition.calories > 0
         case .water:
-            isValidUse = nutrition.waterMilliliters > 0 &&
-                object.location.kind == .insideContainer &&
-                object.location.parentObjectID == equippedWaterskin?.id
+            isValidUse =
+                nutrition.waterMilliliters > 0 && object.location.kind == .insideContainer
+                && object.location.parentObjectID == equippedWaterskin?.id
         }
 
         guard isValidUse else {
@@ -979,14 +1119,17 @@ final class CampWorldInteractionService {
         return nutrition
     }
 
+    // MARK: - Cura del cavallo
+
     func careForHorse(using objectID: UUID, targeting targetID: UUID) throws {
         guard var supply = registry.object(withID: objectID),
-              !supply.isDestroyed,
-              isInventoryLocation(supply.location.kind),
-              supply.customProperties["horseFeedUnits"] != nil,
-              let horse = registry.object(withID: targetID),
-              horse.customProperties["campObjectKey"] == "camp_horse",
-              !horse.isDestroyed else {
+            !supply.isDestroyed,
+            isInventoryLocation(supply.location.kind),
+            supply.customProperties["horseFeedUnits"] != nil,
+            let horse = registry.object(withID: targetID),
+            horse.customProperties["campObjectKey"] == "camp_horse",
+            !horse.isDestroyed
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -1008,12 +1151,13 @@ final class CampWorldInteractionService {
 
     func waterHorse(using objectID: UUID, targeting targetID: UUID) throws {
         guard var supply = registry.object(withID: objectID),
-              !supply.isDestroyed,
-              isInventoryLocation(supply.location.kind),
-              supply.customProperties["waterMilliliters"] != nil,
-              let horse = registry.object(withID: targetID),
-              horse.customProperties["campObjectKey"] == "camp_horse",
-              !horse.isDestroyed else {
+            !supply.isDestroyed,
+            isInventoryLocation(supply.location.kind),
+            supply.customProperties["waterMilliliters"] != nil,
+            let horse = registry.object(withID: targetID),
+            horse.customProperties["campObjectKey"] == "camp_horse",
+            !horse.isDestroyed
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -1035,10 +1179,10 @@ final class CampWorldInteractionService {
 
     func advanceHorse(hours: Double) throws {
         guard hours.isFinite, hours > 0,
-              var horse = registry.objects.values.first(where: {
-                  $0.customProperties["campObjectKey"] == "camp_horse" &&
-                  !$0.isDestroyed
-              }) else {
+            var horse = registry.objects.values.first(where: {
+                $0.customProperties["campObjectKey"] == "camp_horse" && !$0.isDestroyed
+            })
+        else {
             return
         }
 
@@ -1063,9 +1207,11 @@ final class CampWorldInteractionService {
     }
 
     func tendHorse() throws {
-        guard var horse = registry.allObjects().first(where: {
-            $0.customProperties["campObjectKey"] == "camp_horse"
-        }) else {
+        guard
+            var horse = registry.allObjects().first(where: {
+                $0.customProperties["campObjectKey"] == "camp_horse"
+            })
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -1074,14 +1220,14 @@ final class CampWorldInteractionService {
         try registry.update(horse)
     }
 
+    // MARK: - Pentola e otre
+
     private let potHotspotFlag = "depositedAtPotHotspot"
 
     func potHotspotObjects() -> [WorldObject] {
         registry.allObjects()
             .filter {
-                !$0.isDestroyed &&
-                $0.location.kind == .onGround &&
-                $0.customProperties[potHotspotFlag] == "true"
+                !$0.isDestroyed && $0.location.kind == .onGround && $0.customProperties[potHotspotFlag] == "true"
             }
             .sorted {
                 $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
@@ -1090,16 +1236,16 @@ final class CampWorldInteractionService {
 
     func inventoryObjectsForPot() -> [WorldObject] {
         inventoryObjects().filter { object in
-            object.category == .food ||
-            object.customProperties["campObjectKey"] == "hunted_meat" ||
-            (Double(object.customProperties["waterMilliliters"] ?? "") ?? 0) > 0
+            object.category == .food || object.customProperties["campObjectKey"] == "hunted_meat"
+                || (Double(object.customProperties["waterMilliliters"] ?? "") ?? 0) > 0
         }
     }
 
     var equippedWaterskin: WorldObject? {
         registry.allObjects().first { waterskin in
             guard !waterskin.isDestroyed,
-                  waterskin.customProperties["campObjectKey"] == "starter_waterskin" else {
+                waterskin.customProperties["campObjectKey"] == "starter_waterskin"
+            else {
                 return false
             }
 
@@ -1108,12 +1254,13 @@ final class CampWorldInteractionService {
             }
 
             guard waterskin.location.kind == .insideContainer,
-                  waterskin.customProperties["storageCompartment"] == "gancio",
-                  let beltID = waterskin.location.parentObjectID,
-                  let belt = registry.object(withID: beltID),
-                  !belt.isDestroyed,
-                  belt.location.kind == .onBody,
-                  belt.customProperties["storageClass"] == "belt" else {
+                waterskin.customProperties["storageCompartment"] == "gancio",
+                let beltID = waterskin.location.parentObjectID,
+                let belt = registry.object(withID: beltID),
+                !belt.isDestroyed,
+                belt.location.kind == .onBody,
+                belt.customProperties["storageClass"] == "belt"
+            else {
                 return false
             }
 
@@ -1121,13 +1268,11 @@ final class CampWorldInteractionService {
         }
     }
 
-    private var waterskinWaterObject: WorldObject? {
+    var waterskinWaterObject: WorldObject? {
         guard let waterskin = equippedWaterskin else { return nil }
         return registry.allObjects().first {
-            !$0.isDestroyed &&
-            $0.location.kind == .insideContainer &&
-            $0.location.parentObjectID == waterskin.id &&
-            (Double($0.customProperties["waterMilliliters"] ?? "") ?? 0) > 0
+            !$0.isDestroyed && $0.location.kind == .insideContainer && $0.location.parentObjectID == waterskin.id
+                && (Double($0.customProperties["waterMilliliters"] ?? "") ?? 0) > 0
         }
     }
 
@@ -1142,7 +1287,8 @@ final class CampWorldInteractionService {
 
     func fillWaterskinFromCreek() throws {
         guard let waterskin = equippedWaterskin,
-              waterskinWaterMilliliters < 1_000 else {
+            waterskinWaterMilliliters < 1_000
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -1176,11 +1322,11 @@ final class CampWorldInteractionService {
 
     func depositInPot(objectID: UUID) throws {
         guard var object = registry.object(withID: objectID),
-              !object.isDestroyed,
-              isInventoryLocation(object.location.kind),
-              object.category == .food ||
-                object.customProperties["campObjectKey"] == "hunted_meat" ||
-                (Double(object.customProperties["waterMilliliters"] ?? "") ?? 0) > 0 else {
+            !object.isDestroyed,
+            isInventoryLocation(object.location.kind),
+            object.category == .food || object.customProperties["campObjectKey"] == "hunted_meat"
+                || (Double(object.customProperties["waterMilliliters"] ?? "") ?? 0) > 0
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -1216,10 +1362,12 @@ final class CampWorldInteractionService {
 
         if let value = source.customProperties["waterMilliliters"] {
             guard let amount = Double(value), amount > 0, amount.isFinite,
-                  let waterskin = equippedWaterskin, canCollectWaterInWaterskin else {
+                let waterskin = equippedWaterskin, canCollectWaterInWaterskin
+            else {
                 throw CampWorldInteractionError.objectNotAvailable
             }
             let current = waterskinWaterMilliliters
+            // L’acqua che supera la capacità dell’otre resta nella pentola.
             let transfer = min(amount, 1_000 - current)
             if var water = waterskinWaterObject {
                 setWaterAmount(current + transfer, in: &water)
@@ -1254,6 +1402,8 @@ final class CampWorldInteractionService {
         return nil
     }
 
+    // MARK: - Requisiti e preparazione delle ricette
+
     func canCook(_ recipe: CampCookingRecipe, from objects: [WorldObject], cookingLevel: Int) -> Bool {
         guard cookingLevel >= recipe.requiredLevel else { return false }
         let waterAmount = objects.reduce(0.0) {
@@ -1270,9 +1420,11 @@ final class CampWorldInteractionService {
         }
     }
 
+    // Ricontrolla i requisiti al momento della cottura perché il contenuto della pentola può essere cambiato.
     func cookInPot(recipeID: String, campfire: CampfireSimulation, cookingLevel: Int) throws {
         guard campfire.state.isBurning,
-              let recipe = CampCookingRecipe.all.first(where: { $0.id == recipeID }) else {
+            let recipe = CampCookingRecipe.all.first(where: { $0.id == recipeID })
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -1288,17 +1440,18 @@ final class CampWorldInteractionService {
             (Double($0.customProperties["waterMilliliters"] ?? "") ?? 0) > 0
         }
         guard selectedIngredients.count == recipe.ingredientKeys.count,
-              waterSources.reduce(0.0, {
-                  $0 + (Double($1.customProperties["waterMilliliters"] ?? "") ?? 0)
-              }) >= recipe.waterMilliliters else {
+            waterSources.reduce(
+                0.0,
+                {
+                    $0 + (Double($1.customProperties["waterMilliliters"] ?? "") ?? 0)
+                }) >= recipe.waterMilliliters
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
         let backpack = registry.allObjects().first {
-            $0.category == .container &&
-            $0.customProperties["storageClass"] == "backpack" &&
-            !$0.isDestroyed &&
-            ($0.location.kind == .onBody || $0.location.kind == .held)
+            $0.category == .container && $0.customProperties["storageClass"] == "backpack" && !$0.isDestroyed
+                && ($0.location.kind == .onBody || $0.location.kind == .held)
         }
 
         let meal = WorldObject(
@@ -1340,29 +1493,30 @@ final class CampWorldInteractionService {
 
     func cookProvision(objectID: UUID) throws {
         guard var object = registry.object(withID: objectID),
-              !object.isDestroyed,
-              object.customProperties["campObjectKey"] == "raw_meat" ||
-              object.customProperties["campObjectKey"] == "hunted_meat",
-              isInventoryLocation(object.location.kind) else {
+            !object.isDestroyed,
+            object.customProperties["campObjectKey"] == "raw_meat"
+                || object.customProperties["campObjectKey"] == "hunted_meat",
+            isInventoryLocation(object.location.kind)
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
         let isHuntedMeat = object.customProperties["campObjectKey"] == "hunted_meat"
         object.name = isHuntedMeat ? "Carne di selvaggina cotta" : "Carne cotta"
-        object.customProperties["campObjectKey"] = isHuntedMeat
+        object.customProperties["campObjectKey"] =
+            isHuntedMeat
             ? "cooked_hunted_meat"
             : "cooked_meat"
         object.customProperties["calories"] = isHuntedMeat ? "1200" : "650"
-        object.customProperties["description"] = isHuntedMeat
+        object.customProperties["description"] =
+            isHuntedMeat
             ? "Carne di selvaggina cotta sul fuoco: nutriente e saporita."
             : "Carne cotta sul fuoco dell'accampamento."
         try registry.update(object)
 
         if let backpack = registry.allObjects().first(where: {
-            ($0.customProperties["containerType"] == "backpack" ||
-             $0.customProperties["storageClass"] == "backpack") &&
-            $0.location.kind == .onBody &&
-            !$0.isDestroyed
+            ($0.customProperties["containerType"] == "backpack" || $0.customProperties["storageClass"] == "backpack")
+                && $0.location.kind == .onBody && !$0.isDestroyed
         }) {
             try storeInContainer(
                 objectID: object.id,
@@ -1378,10 +1532,8 @@ final class CampWorldInteractionService {
 
         registry.allObjects()
             .filter {
-                $0.customProperties["campArea"] == area.rawValue &&
-                $0.location.kind == .onGround &&
-                $0.location.worldPosition?.regionID == regionID &&
-                $0.customProperties[inspectionPointKey] == nil
+                $0.customProperties["campArea"] == area.rawValue && $0.location.kind == .onGround
+                    && $0.location.worldPosition?.regionID == regionID && $0.customProperties[inspectionPointKey] == nil
             }
             .sorted {
                 $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
@@ -1396,8 +1548,7 @@ final class CampWorldInteractionService {
 
         return registry.allObjects()
             .filter {
-                $0.customProperties[inspectionPointKey] == depositIDString &&
-                $0.location.kind == .onGround
+                $0.customProperties[inspectionPointKey] == depositIDString && $0.location.kind == .onGround
             }
             .sorted {
                 $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
@@ -1420,10 +1571,11 @@ final class CampWorldInteractionService {
     func pickUp(objectID: UUID) throws -> WorldObjectHand {
 
         guard let object = registry.object(withID: objectID),
-              !object.isDestroyed,
-              object.location.kind == .onGround,
-              let originalPosition = object.location.worldPosition,
-              originalPosition.regionID == regionID else {
+            !object.isDestroyed,
+            object.location.kind == .onGround,
+            let originalPosition = object.location.worldPosition,
+            originalPosition.regionID == regionID
+        else {
 
             throw CampWorldInteractionError.objectNotAvailable
         }
@@ -1432,8 +1584,7 @@ final class CampWorldInteractionService {
             .flatMap(UUID.init(uuidString:))
 
         let isOriginalCampObject =
-            object.customProperties["campArea"] != nil &&
-            associatedDepositID == nil
+            object.customProperties["campArea"] != nil && associatedDepositID == nil
 
         let hand = try characterController.pickUp(objectID: objectID)
 
@@ -1444,7 +1595,8 @@ final class CampWorldInteractionService {
         // Memorizziamo la posizione originaria quando la legna
         // viene raccolta direttamente dalla catasta.
         if isOriginalCampObject,
-           var updatedObject = registry.object(withID: objectID) {
+            var updatedObject = registry.object(withID: objectID)
+        {
 
             updatedObject.customProperties[originXKey] =
                 String(originalPosition.x)
@@ -1473,20 +1625,21 @@ final class CampWorldInteractionService {
     func dropAtOriginalWoodPosition(objectID: UUID) throws -> Bool {
 
         guard let object = registry.object(withID: objectID),
-              object.location.kind == .held ||
-                object.location.kind == .onBody ||
-                object.location.kind == .insideContainer else {
+            object.location.kind == .held || object.location.kind == .onBody || object.location.kind == .insideContainer
+        else {
             return false
         }
 
         let originalPosition: WorldPosition
         if let key = object.customProperties["campObjectKey"],
-           let home = equipmentHome(for: key) {
+            let home = equipmentHome(for: key)
+        {
             originalPosition = home
         } else {
             guard let x = object.customProperties[originXKey].flatMap(Double.init),
-                  let y = object.customProperties[originYKey].flatMap(Double.init),
-                  let z = object.customProperties[originZKey].flatMap(Double.init) else {
+                let y = object.customProperties[originYKey].flatMap(Double.init),
+                let z = object.customProperties[originZKey].flatMap(Double.init)
+            else {
                 return false
             }
             originalPosition = WorldPosition(x: x, y: y, z: z, regionID: regionID)
@@ -1523,9 +1676,10 @@ final class CampWorldInteractionService {
 
     func drawWeaponFromShoulder(objectID: UUID) throws -> WorldObjectHand {
         guard let object = registry.object(withID: objectID),
-              object.category == .weapon,
-              object.location.kind == .onBody,
-              object.location.bodyPosition == "shoulderSling" else {
+            object.category == .weapon,
+            object.location.kind == .onBody,
+            object.location.bodyPosition == "shoulderSling"
+        else {
             throw CampWorldInteractionError.storageSlotUnavailable
         }
         return try characterController.drawFromBody(objectID: objectID)
@@ -1538,22 +1692,26 @@ final class CampWorldInteractionService {
         try moveToBodySlot(objectID: objectID, slot: "shoulderSling")
     }
 
+    // MARK: - Alloggiamenti e capacità dei contenitori
+
     func storeGroundObjectInFirstEquippedContainer(objectID: UUID) throws -> WorldObject {
         guard let object = registry.object(withID: objectID),
-              object.location.kind == .onGround else {
+            object.location.kind == .onGround
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
         let eligibleContainers = registry.allObjects()
             .filter { container in
                 guard container.category == .container,
-                      !container.isDestroyed,
-                      canContainObjects(container) else { return false }
-                return (container.customProperties["containerType"] == "backpack" ||
-                        container.customProperties["storageClass"] == "backpack" ||
-                        container.customProperties["containerType"] == "satchel" ||
-                        container.customProperties["storageClass"] == "satchel") &&
-                    container.location.kind == .onBody
+                    !container.isDestroyed,
+                    canContainObjects(container)
+                else { return false }
+                return
+                    (container.customProperties["containerType"] == "backpack"
+                    || container.customProperties["storageClass"] == "backpack"
+                    || container.customProperties["containerType"] == "satchel"
+                    || container.customProperties["storageClass"] == "satchel") && container.location.kind == .onBody
             }
             .sorted { lhs, rhs in
                 let lhsRank = lhs.customProperties["containerType"] == "backpack" ? 0 : 1
@@ -1593,17 +1751,19 @@ final class CampWorldInteractionService {
         compartment: String
     ) throws {
         guard var object = registry.object(withID: objectID),
-              !object.isDestroyed,
-              isInventoryLocation(object.location.kind) || object.location.kind == .onGround,
-              let container = registry.object(withID: containerID),
-              !container.isDestroyed,
-              canContainObjects(container) else {
+            !object.isDestroyed,
+            isInventoryLocation(object.location.kind) || object.location.kind == .onGround,
+            let container = registry.object(withID: containerID),
+            !container.isDestroyed,
+            canContainObjects(container)
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
         guard objectID != containerID,
-              !isDescendant(containerID, of: objectID),
-              isValidCompartment(compartment, for: container) else {
+            !isDescendant(containerID, of: objectID),
+            isValidCompartment(compartment, for: container)
+        else {
             throw CampWorldInteractionError.storageSlotUnavailable
         }
 
@@ -1633,7 +1793,8 @@ final class CampWorldInteractionService {
         var visited = Set<UUID>()
         while let current = ancestor, visited.insert(current.id).inserted {
             if let limit = Double(current.customProperties["capacityMassGrams"] ?? ""),
-               !isDescendant(objectID, of: current.id) {
+                !isDescendant(objectID, of: current.id)
+            {
                 let mass = objects.filter { isDescendant($0.id, of: current.id) }
                     .reduce(0.0) { $0 + ($1.physicalProperties.massInGrams ?? 0) * Double($1.quantity) }
                 guard mass + movedMass <= limit else { throw CampWorldInteractionError.storageCapacityExceeded }
@@ -1659,10 +1820,11 @@ final class CampWorldInteractionService {
 
     func removeClothingFromBody(objectID: UUID, into containerID: UUID) throws {
         guard let item = registry.object(withID: objectID),
-              item.location.kind == .onBody,
-              InventoryStorageSlots.bodySlot(for: item) != nil,
-              let container = registry.object(withID: containerID),
-              let slot = InventoryStorageSlots.slots(for: container).first else {
+            item.location.kind == .onBody,
+            InventoryStorageSlots.bodySlot(for: item) != nil,
+            let container = registry.object(withID: containerID),
+            let slot = InventoryStorageSlots.slots(for: container).first
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -1672,24 +1834,28 @@ final class CampWorldInteractionService {
 
     func moveToBodySlot(objectID: UUID, slot: String) throws {
         guard let object = registry.object(withID: objectID),
-              !object.isDestroyed, isInventoryLocation(object.location.kind) else {
+            !object.isDestroyed, isInventoryLocation(object.location.kind)
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
         if ["holster", "shirtPocket", "coatPocket", "jeansPocket", "bootStorage", "belt"].contains(slot) {
-            for container in registry.allObjects() where !container.isDestroyed &&
-                container.customProperties["storageClass"] == slot {
+            for container in registry.allObjects()
+            where !container.isDestroyed && container.customProperties["storageClass"] == slot {
                 let parent = container.location.parentObjectID.flatMap { registry.object(withID: $0) }
-                guard container.location.kind == .onBody ||
-                    (slot == "holster" && parent?.location.kind == .onBody &&
-                     parent?.customProperties["storageClass"] == "belt") else { continue }
+                guard
+                    container.location.kind == .onBody
+                        || (slot == "holster" && parent?.location.kind == .onBody
+                            && parent?.customProperties["storageClass"] == "belt")
+                else { continue }
                 let contents = registry.objects(in: container.id)
                 for target in InventoryStorageSlots.slots(for: container) {
                     guard InventoryStorageSlots.canStore(object, in: container, compartment: target.id),
-                          !contents.contains(where: {
-                              !$0.isDestroyed && $0.id != objectID &&
-                              InventoryStorageSlots.compartment(of: $0, in: container) == target.id
-                          }) else { continue }
+                        !contents.contains(where: {
+                            !$0.isDestroyed && $0.id != objectID
+                                && InventoryStorageSlots.compartment(of: $0, in: container) == target.id
+                        })
+                    else { continue }
                     try storeInContainer(objectID: objectID, containerID: container.id, compartment: target.id)
                     return
                 }
@@ -1702,9 +1868,8 @@ final class CampWorldInteractionService {
             throw CampWorldInteractionError.storageSlotUnavailable
         }
         let occupied = registry.allObjects().contains {
-            !$0.isDestroyed && $0.id != objectID && $0.location.kind == .onBody &&
-            $0.location.bodyPosition == slot &&
-            (shoulder || $0.customProperties["equipmentLayer"] == object.customProperties["equipmentLayer"])
+            !$0.isDestroyed && $0.id != objectID && $0.location.kind == .onBody && $0.location.bodyPosition == slot
+                && (shoulder || $0.customProperties["equipmentLayer"] == object.customProperties["equipmentLayer"])
         }
         guard !occupied else { throw CampWorldInteractionError.storageSlotUnavailable }
 
@@ -1718,16 +1883,17 @@ final class CampWorldInteractionService {
     @discardableResult
     func storeRetrievedObjectInPersonContainerIfPossible(objectID: UUID) throws -> Bool {
         guard let object = registry.object(withID: objectID),
-              object.location.kind == .insideContainer ||
-                (object.location.kind == .onGround && object.customProperties[potHotspotFlag] == "true") else {
+            object.location.kind == .insideContainer
+                || (object.location.kind == .onGround && object.customProperties[potHotspotFlag] == "true")
+        else {
             return false
         }
 
         let containers = registry.allObjects().filter {
-            !$0.isDestroyed && $0.category == .container && $0.location.kind == .onBody &&
-            ["backpack", "satchel"].contains(
-                $0.customProperties["storageClass"] ?? $0.customProperties["containerType"] ?? ""
-            )
+            !$0.isDestroyed && $0.category == .container && $0.location.kind == .onBody
+                && ["backpack", "satchel"].contains(
+                    $0.customProperties["storageClass"] ?? $0.customProperties["containerType"] ?? ""
+                )
         }
         for container in containers {
             for compartment in InventoryStorageSlots.slots(for: container).map { $0.id } {
@@ -1744,11 +1910,12 @@ final class CampWorldInteractionService {
 
     func retrieveFromContainer(objectID: UUID, in hand: WorldObjectHand? = nil) throws -> WorldObjectHand? {
         guard let object = registry.object(withID: objectID),
-              !object.isDestroyed,
-              object.location.kind == .insideContainer,
-              let parentID = object.location.parentObjectID,
-              let parent = registry.object(withID: parentID),
-              !parent.isDestroyed else {
+            !object.isDestroyed,
+            object.location.kind == .insideContainer,
+            let parentID = object.location.parentObjectID,
+            let parent = registry.object(withID: parentID),
+            !parent.isDestroyed
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -1808,8 +1975,8 @@ final class CampWorldInteractionService {
 
     private func canContainObjects(_ object: WorldObject) -> Bool {
         let storageClass = object.customProperties["storageClass"]
-        return object.category == .container ||
-            ["holster", "shirtPocket", "coatPocket", "jeansPocket", "bootStorage", "belt"].contains(storageClass)
+        return object.category == .container
+            || ["holster", "shirtPocket", "coatPocket", "jeansPocket", "bootStorage", "belt"].contains(storageClass)
     }
 
     private func isCompatible(object: WorldObject, with container: WorldObject) -> Bool {
@@ -1820,8 +1987,9 @@ final class CampWorldInteractionService {
 
     func depositInSupplies(objectID: UUID) throws {
         guard let object = registry.object(withID: objectID),
-              !object.isDestroyed,
-              isInventoryLocation(object.location.kind) else {
+            !object.isDestroyed,
+            isInventoryLocation(object.location.kind)
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -1857,7 +2025,7 @@ final class CampWorldInteractionService {
         try registry.update(updatedObject)
     }
 
-    // MARK: - Deposito At Position
+    // MARK: - Deposito nel punto scelto
 
     func drop(
         objectID: UUID,
@@ -1866,10 +2034,11 @@ final class CampWorldInteractionService {
     ) throws {
 
         guard worldPosition.regionID == regionID,
-              worldPosition.x.isFinite,
-              worldPosition.y.isFinite,
-              worldPosition.z.isFinite,
-              scenePosition.isValid else {
+            worldPosition.x.isFinite,
+            worldPosition.y.isFinite,
+            worldPosition.z.isFinite,
+            scenePosition.isValid
+        else {
 
             throw CampWorldInteractionError.invalidDropPosition
         }
@@ -1956,18 +2125,20 @@ final class CampWorldInteractionService {
                 volumeInMilliliters: 8_000,
                 requiredHands: 2
             ),
-            location: .onGround(at: WorldPosition(
-                x: 0.18,
-                y: 0,
-                z: 0.77,
-                regionID: regionID
-            )),
+            location: .onGround(
+                at: WorldPosition(
+                    x: 0.18,
+                    y: 0,
+                    z: 0.77,
+                    regionID: regionID
+                )),
             customProperties: [
                 "objectID": WorldObjectCatalogID.woodLog.rawValue,
                 "storageCompartment": "unico",
                 "campObjectKey": "wood_log",
                 "campArea": CampObjectArea.wood.rawValue,
-                "description": "Un ciocco raccolto nel bosco. Taglialo con l'accetta per ottenere due unità di legna tagliata."
+                "description":
+                    "Un ciocco raccolto nel bosco. Taglialo con l'accetta per ottenere due unità di legna tagliata."
             ]
         )
         try registry.register(log)
@@ -1980,12 +2151,13 @@ final class CampWorldInteractionService {
                 volumeInMilliliters: 900,
                 requiredHands: 1
             ),
-            location: .onGround(at: WorldPosition(
-                x: 0.18,
-                y: 0,
-                z: 0.77,
-                regionID: regionID
-            )),
+            location: .onGround(
+                at: WorldPosition(
+                    x: 0.18,
+                    y: 0,
+                    z: 0.77,
+                    regionID: regionID
+                )),
             customProperties: [
                 "objectID": WorldObjectCatalogID.dryLeaves.rawValue,
                 "storageCompartment": "unico",
@@ -1998,6 +2170,8 @@ final class CampWorldInteractionService {
         return [log, dryLeaves]
     }
 
+    // MARK: - Catasta e taglio della legna
+
     func woodLogsInWoodHotspot() -> [WorldObject] {
         objects(in: .wood).filter {
             $0.customProperties["campObjectKey"] == "wood_log"
@@ -2006,9 +2180,10 @@ final class CampWorldInteractionService {
 
     func depositWoodLogInWoodHotspot(objectID: UUID) throws {
         guard let log = registry.object(withID: objectID),
-              !log.isDestroyed,
-              log.customProperties["campObjectKey"] == "wood_log",
-              isInventoryLocation(log.location.kind) else {
+            !log.isDestroyed,
+            log.customProperties["campObjectKey"] == "wood_log",
+            isInventoryLocation(log.location.kind)
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -2035,15 +2210,16 @@ final class CampWorldInteractionService {
 
     func completeWoodcuttingMinigame(logID: UUID, using axeID: UUID) throws -> WorldObject {
         guard var log = registry.object(withID: logID),
-              !log.isDestroyed,
-              log.customProperties["campObjectKey"] == "wood_log",
-              log.location.kind == .onGround,
-              log.customProperties["campArea"] == CampObjectArea.wood.rawValue,
-              log.customProperties[inspectionPointKey] == nil,
-              let axe = registry.object(withID: axeID),
-              !axe.isDestroyed,
-              axe.customProperties["campObjectKey"] == "camp_axe",
-              isInventoryLocation(axe.location.kind) else {
+            !log.isDestroyed,
+            log.customProperties["campObjectKey"] == "wood_log",
+            log.location.kind == .onGround,
+            log.customProperties["campArea"] == CampObjectArea.wood.rawValue,
+            log.customProperties[inspectionPointKey] == nil,
+            let axe = registry.object(withID: axeID),
+            !axe.isDestroyed,
+            axe.customProperties["campObjectKey"] == "camp_axe",
+            isInventoryLocation(axe.location.kind)
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -2068,11 +2244,11 @@ final class CampWorldInteractionService {
         massInGrams: Double,
         volumeInMilliliters: Double
     ) throws -> WorldObjectLocation {
-        guard let container = registry.allObjects().first(where: {
-            $0.customProperties["campObjectKey"] == campObjectKey &&
-            $0.category == .container &&
-            !$0.isDestroyed
-        }) else {
+        guard
+            let container = registry.allObjects().first(where: {
+                $0.customProperties["campObjectKey"] == campObjectKey && $0.category == .container && !$0.isDestroyed
+            })
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -2087,7 +2263,8 @@ final class CampWorldInteractionService {
         let maximumVolume = Double(container.customProperties["capacityVolumeMilliliters"] ?? "") ?? .infinity
 
         guard currentMass + massInGrams <= maximumMass,
-              currentVolume + volumeInMilliliters <= maximumVolume else {
+            currentVolume + volumeInMilliliters <= maximumVolume
+        else {
             throw CampWorldInteractionError.storageCapacityExceeded
         }
 
@@ -2171,9 +2348,9 @@ final class CampWorldInteractionService {
 
     // MARK: - Oggetti dell'inventario
 
-    /// Returns only objects that belong to the character's inventory.
-    /// Objects left on the camp ground, installed objects and camp scenery
-    /// are intentionally excluded.
+    /// Restituisce solo gli oggetti nell’inventario del personaggio.
+    /// Esclude gli oggetti lasciati a terra, quelli installati
+    /// e gli elementi dello scenario.
     func inventoryObjects() -> [WorldObject] {
         registry.allObjects()
             .filter { object in
@@ -2193,6 +2370,8 @@ final class CampWorldInteractionService {
             }
     }
 
+    // MARK: - Accensione e alimentazione del fuoco
+
     func dryLeavesAvailableForIgnition() -> [WorldObject] {
         inventoryObjects().filter { object in
             guard object.customProperties["campObjectKey"] == "dry_leaves" else {
@@ -2204,9 +2383,11 @@ final class CampWorldInteractionService {
 
             var parentID = object.location.parentObjectID
             while let currentID = parentID,
-                  let parent = registry.object(withID: currentID) {
+                let parent = registry.object(withID: currentID)
+            {
                 if parent.customProperties["storageClass"] == "backpack",
-                   (parent.location.kind == .onBody || parent.location.kind == .held) {
+                    (parent.location.kind == .onBody || parent.location.kind == .held)
+                {
                     return true
                 }
                 parentID = parent.location.parentObjectID
@@ -2215,15 +2396,12 @@ final class CampWorldInteractionService {
         }
     }
 
-
     private let fireHotspotFlag = "depositedAtFireHotspot"
 
     func fireHotspotObjects() -> [WorldObject] {
         registry.allObjects()
             .filter {
-                !$0.isDestroyed &&
-                $0.location.kind == .onGround &&
-                $0.customProperties[fireHotspotFlag] == "true"
+                !$0.isDestroyed && $0.location.kind == .onGround && $0.customProperties[fireHotspotFlag] == "true"
             }
             .sorted {
                 $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
@@ -2240,10 +2418,9 @@ final class CampWorldInteractionService {
     func choppedFirewoodInWoodHotspot() -> [WorldObject] {
         registry.allObjects()
             .filter {
-                !$0.isDestroyed &&
-                $0.location.kind == .onGround &&
-                $0.customProperties["campArea"] == CampObjectArea.wood.rawValue &&
-                $0.customProperties["campObjectKey"] == "chopped_firewood"
+                !$0.isDestroyed && $0.location.kind == .onGround
+                    && $0.customProperties["campArea"] == CampObjectArea.wood.rawValue
+                    && $0.customProperties["campObjectKey"] == "chopped_firewood"
             }
             .sorted {
                 $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
@@ -2252,10 +2429,11 @@ final class CampWorldInteractionService {
 
     func depositAtFireHotspot(objectID: UUID) throws {
         guard var object = registry.object(withID: objectID),
-              !object.isDestroyed,
-              isInventoryLocation(object.location.kind),
-              let key = object.customProperties["campObjectKey"],
-              key == "chopped_firewood" || key == "dry_leaves" else {
+            !object.isDestroyed,
+            isInventoryLocation(object.location.kind),
+            let key = object.customProperties["campObjectKey"],
+            key == "chopped_firewood" || key == "dry_leaves"
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
@@ -2293,11 +2471,14 @@ final class CampWorldInteractionService {
         }
     }
 
+    // MARK: - Trasporto della tenda
+
     func packCampTentForTravel() throws {
         guard let tent = object(withCampObjectKey: "camp_tent"),
-              tent.location.kind == .onGround,
-              let saddle = object(withCampObjectKey: "horse_saddle"),
-              containerContents(of: saddle.id).isEmpty else {
+            tent.location.kind == .onGround,
+            let saddle = object(withCampObjectKey: "horse_saddle"),
+            containerContents(of: saddle.id).isEmpty
+        else {
             throw CampWorldInteractionError.storageSlotUnavailable
         }
 
@@ -2310,9 +2491,10 @@ final class CampWorldInteractionService {
 
     func unpackCampTentFromHorseSaddle() throws {
         guard let saddle = object(withCampObjectKey: "horse_saddle"),
-              let tent = registry.objects(in: saddle.id).first(where: {
-                  !$0.isDestroyed && $0.customProperties["campObjectKey"] == "camp_tent"
-              }) else {
+            let tent = registry.objects(in: saddle.id).first(where: {
+                !$0.isDestroyed && $0.customProperties["campObjectKey"] == "camp_tent"
+            })
+        else {
             throw CampWorldInteractionError.objectNotAvailable
         }
 

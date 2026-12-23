@@ -1,6 +1,6 @@
-
 import SwiftUI
 
+/// Mostra gli oggetti nel deposito a terra selezionato e consente di recuperarli.
 struct GroundDepositPanel: View {
 
     let deposit: WorldInspectionPoint
@@ -143,7 +143,7 @@ struct GroundDepositPanel: View {
         }
     }
 
-    // MARK: - Header
+    // MARK: - Intestazione
 
     private var header: some View {
 
@@ -191,7 +191,7 @@ struct GroundDepositPanel: View {
         .padding(15)
     }
 
-    // MARK: - Empty State
+    // MARK: - Deposito vuoto
 
     private var emptyState: some View {
 
@@ -228,7 +228,7 @@ struct GroundDepositPanel: View {
         .padding(.vertical, 28)
     }
 
-    // MARK: - Object Row
+    // MARK: - Riga dell’oggetto
 
     private func objectRow(
         _ object: WorldObject
@@ -316,7 +316,7 @@ struct GroundDepositPanel: View {
         }
     }
 
-    // MARK: - Footer
+    // MARK: - Piè di pagina
 
     private var footer: some View {
 

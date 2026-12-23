@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum CharacterInteractionControllerError: LocalizedError {
@@ -24,6 +23,7 @@ enum CharacterInteractionControllerError: LocalizedError {
     }
 }
 
+/// Mantiene le mani del personaggio coerenti con la posizione degli oggetti nel registro.
 final class CharacterInteractionController {
 
     private(set) var physicalState: CharacterPhysicalState
@@ -47,9 +47,10 @@ final class CharacterInteractionController {
 
         // Ripristina la posizione salvata, se appartiene al personaggio.
         if let store,
-           store.hasSave,
-           let savedState = try? store.load(),
-           savedState.characterID == physicalState.characterID {
+            store.hasSave,
+            let savedState = try? store.load(),
+            savedState.characterID == physicalState.characterID
+        {
             self.physicalState = savedState
         } else {
             self.physicalState = physicalState
@@ -60,7 +61,7 @@ final class CharacterInteractionController {
         savePhysicalState()
     }
 
-    // MARK: - Persistence
+    // MARK: - Persistenza
 
     private func savePhysicalState() {
         guard let physicalStateStore else {
@@ -76,7 +77,7 @@ final class CharacterInteractionController {
         }
     }
 
-    // MARK: - Restore Held Objects
+    // MARK: - Ripristino degli oggetti in mano
 
     private func restoreHeldObjects() {
 
@@ -100,7 +101,8 @@ final class CharacterInteractionController {
         for object in savedHeldObjects {
             guard let hand = object.location.hand else { continue }
             let requiresBothHands = object.physicalProperties.requiredHands >= 2
-            let restored = requiresBothHands
+            let restored =
+                requiresBothHands
                 ? physicalState.holdWithBothHands(objectID: object.id)
                 : physicalState.hold(objectID: object.id, in: hand)
 
@@ -113,7 +115,7 @@ final class CharacterInteractionController {
         }
     }
 
-    // MARK: - Pick Up
+    // MARK: - Raccolta
 
     @discardableResult
     func pickUp(objectID: UUID) throws -> WorldObjectHand {
@@ -123,7 +125,8 @@ final class CharacterInteractionController {
         }
 
         guard object.location.kind == .onGround,
-              let objectPosition = object.location.worldPosition else {
+            let objectPosition = object.location.worldPosition
+        else {
             throw CharacterInteractionControllerError.objectHasNoWorldPosition
         }
 
@@ -144,7 +147,8 @@ final class CharacterInteractionController {
 
         var updatedState = physicalState
         let requiredHands = max(1, object.physicalProperties.requiredHands)
-        let didHold = requiredHands == 2
+        let didHold =
+            requiredHands == 2
             ? updatedState.holdWithBothHands(objectID: objectID)
             : updatedState.hold(objectID: objectID, in: selectedHand)
 
@@ -163,7 +167,8 @@ final class CharacterInteractionController {
 
     func drawFromBody(objectID: UUID, in preferredHand: WorldObjectHand? = nil) throws -> WorldObjectHand {
         guard let object = registry.object(withID: objectID),
-              object.location.kind == .onBody else {
+            object.location.kind == .onBody
+        else {
             throw CharacterInteractionControllerError.objectHasNoWorldPosition
         }
 
@@ -177,7 +182,8 @@ final class CharacterInteractionController {
         }
         let hand = preferredHand ?? (physicalState.availableHands.contains(.right) ? .right : .left)
         var updatedState = physicalState
-        let didHold = requiredHands == 2
+        let didHold =
+            requiredHands == 2
             ? updatedState.holdWithBothHands(objectID: objectID)
             : updatedState.hold(objectID: objectID, in: hand)
         guard didHold else {
@@ -190,7 +196,7 @@ final class CharacterInteractionController {
         return hand
     }
 
-    // MARK: - Drop at Character Position
+    // MARK: - Deposito ai piedi del personaggio
 
     func drop(objectID: UUID) throws {
         try drop(
@@ -199,7 +205,7 @@ final class CharacterInteractionController {
         )
     }
 
-    // MARK: - Drop at Selected Position
+    // MARK: - Deposito nel punto scelto
 
     func drop(
         objectID: UUID,
@@ -249,7 +255,8 @@ final class CharacterInteractionController {
     @discardableResult
     func retrieve(objectID: UUID, in preferredHand: WorldObjectHand? = nil) throws -> WorldObjectHand {
         guard let object = registry.object(withID: objectID),
-              object.location.kind == .insideContainer else {
+            object.location.kind == .insideContainer
+        else {
             throw CharacterInteractionControllerError.handStateCouldNotBeUpdated
         }
 
@@ -263,7 +270,8 @@ final class CharacterInteractionController {
         }
         let hand = preferredHand ?? (physicalState.availableHands.contains(.right) ? .right : .left)
         var updatedState = physicalState
-        let didHold = requiredHands == 2
+        let didHold =
+            requiredHands == 2
             ? updatedState.holdWithBothHands(objectID: objectID)
             : updatedState.hold(objectID: objectID, in: hand)
         guard didHold else {
@@ -276,14 +284,14 @@ final class CharacterInteractionController {
         return hand
     }
 
-    // MARK: - Movement
+    // MARK: - Movimento
 
     func move(to position: WorldPosition) {
         physicalState.move(to: position)
         savePhysicalState()
     }
 
-    // MARK: - Information
+    // MARK: - Informazioni
 
     var availableHands: Set<WorldObjectHand> {
         physicalState.availableHands

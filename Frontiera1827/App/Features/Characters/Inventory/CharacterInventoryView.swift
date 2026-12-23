@@ -1,6 +1,6 @@
-
 import SwiftUI
 
+/// Permette di ispezionare e spostare gli oggetti tra mani, equipaggiamento e contenitori.
 struct CharacterInventoryView: View {
     let campService: CampWorldInteractionService?
     let canDepositInSupplies: Bool
@@ -67,18 +67,18 @@ struct CharacterInventoryView: View {
 
     private var otherInventoryObjects: [WorldObject] {
         inventoryObjects.filter { object in
-            object.location.kind == .attachedToSupport ||
-            (object.location.kind != .held &&
-             object.location.kind != .onBody &&
-             object.location.kind != .insideContainer)
+            object.location.kind == .attachedToSupport
+                || (object.location.kind != .held && object.location.kind != .onBody
+                    && object.location.kind != .insideContainer)
         }
     }
 
     private func removalDestinations(for object: WorldObject) -> [WorldObject] {
         ["starter_backpack", "starter_satchel", "tent_chest"].compactMap { key in
             guard let destination = campService?.object(withCampObjectKey: key),
-                  destination.id != object.id, !destination.isDestroyed,
-                  destination.location.kind == .onBody || key == "tent_chest" else { return nil }
+                destination.id != object.id, !destination.isDestroyed,
+                destination.location.kind == .onBody || key == "tent_chest"
+            else { return nil }
             return destination
         }
     }
@@ -86,12 +86,13 @@ struct CharacterInventoryView: View {
     private var storageContainers: [WorldObject] {
         inventoryObjects.filter { object in
             guard object.customProperties["containerType"] != "saddlebag",
-                  object.customProperties["storageClass"] != "saddlebag" else {
+                object.customProperties["storageClass"] != "saddlebag"
+            else {
                 return false
             }
 
-            return object.category == .container ||
-                [
+            return object.category == .container
+                || [
                     "holster",
                     "shirtPocket",
                     "coatPocket",
@@ -106,13 +107,14 @@ struct CharacterInventoryView: View {
     private func storedObjects(for containerType: String) -> [WorldObject] {
         inventoryObjects.filter { object in
             guard object.location.kind == .insideContainer,
-                  let containerID = object.location.parentObjectID,
-                  let container = campService?.object(withID: containerID) else {
+                let containerID = object.location.parentObjectID,
+                let container = campService?.object(withID: containerID)
+            else {
                 return false
             }
 
-            return container.customProperties["containerType"] == containerType ||
-                container.customProperties["storageClass"] == containerType
+            return container.customProperties["containerType"] == containerType
+                || container.customProperties["storageClass"] == containerType
         }
     }
 
@@ -150,17 +152,20 @@ struct CharacterInventoryView: View {
         storageContainers
             .filter(isAttachedToWornBody)
             .flatMap { container in
-                let storageClass = container.customProperties["storageClass"] ??
-                    container.customProperties["containerType"] ?? ""
-                let group: TentDressingSlotGroup = storageClass == "belt" || storageClass == "holster"
+                let storageClass =
+                    container.customProperties["storageClass"] ?? container.customProperties["containerType"] ?? ""
+                let group: TentDressingSlotGroup =
+                    storageClass == "belt" || storageClass == "holster"
                     ? .equipment
                     : .storage
 
                 return InventoryStorageSlots.slots(for: container).map { compartment in
-                    let contents = inventoryObjects
+                    let contents =
+                        inventoryObjects
                         .filter { object in
                             guard object.location.kind == .insideContainer,
-                                  object.location.parentObjectID == container.id else {
+                                object.location.parentObjectID == container.id
+                            else {
                                 return false
                             }
 
@@ -199,8 +204,9 @@ struct CharacterInventoryView: View {
 
         while current.location.kind == .insideContainer {
             guard visited.insert(current.id).inserted,
-                  let parentID = current.location.parentObjectID,
-                  let parent = objectsByID[parentID] else {
+                let parentID = current.location.parentObjectID,
+                let parent = objectsByID[parentID]
+            else {
                 return false
             }
             current = parent
@@ -210,6 +216,7 @@ struct CharacterInventoryView: View {
     }
 
     private func handObject(for slotID: String) -> WorldObject? {
+        guard slotID == "leftHand" || slotID == "rightHand" else { return nil }
         let hand: WorldObjectHand = slotID == "leftHand" ? .left : .right
         return heldObjects.first { $0.location.hand == hand }
     }
@@ -224,6 +231,8 @@ struct CharacterInventoryView: View {
         default: return "tray"
         }
     }
+
+    // MARK: - Trasferimenti nella tenda
 
     private func moveObjectToTentSlot(_ objectID: UUID, slot: String) {
         guard let object = inventoryObjects.first(where: { $0.id == objectID }) else { return }
@@ -242,8 +251,8 @@ struct CharacterInventoryView: View {
     private func selectTentSlotObject(_ slotID: String) {
         guard let slot = tentDressingSlots.first(where: { $0.id == slotID }) else { return }
         if let objectID = slot.objectID {
-            selectedObject = inventoryObjects.first(where: { $0.id == objectID }) ??
-                heldObjects.first(where: { $0.id == objectID })
+            selectedObject =
+                inventoryObjects.first(where: { $0.id == objectID }) ?? heldObjects.first(where: { $0.id == objectID })
         } else if let bodySlotID = slot.bodySlotID {
             selectedObject = objectForBodySlot(bodySlotID)
         } else {
@@ -252,13 +261,14 @@ struct CharacterInventoryView: View {
     }
 
     private func selectTentObject(_ objectID: UUID) {
-        selectedObject = inventoryObjects.first(where: { $0.id == objectID }) ??
-            heldObjects.first(where: { $0.id == objectID })
+        selectedObject =
+            inventoryObjects.first(where: { $0.id == objectID }) ?? heldObjects.first(where: { $0.id == objectID })
     }
 
     private func storeObjectInTentCompartment(_ objectID: UUID, containerID: UUID, compartmentID: String) {
         guard let object = inventoryObjects.first(where: { $0.id == objectID }),
-              let container = inventoryObjects.first(where: { $0.id == containerID }) else {
+            let container = inventoryObjects.first(where: { $0.id == containerID })
+        else {
             return
         }
         onStoreInContainer(object, container, compartmentID)
@@ -313,7 +323,7 @@ struct CharacterInventoryView: View {
         }
     }
 
-    // MARK: - Summary
+    // MARK: - Riepilogo
 
     private var inventorySummary: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -365,6 +375,8 @@ struct CharacterInventoryView: View {
         .shadow(color: .black.opacity(0.16), radius: 12, y: 5)
     }
 
+    // MARK: - Ricerca nell’inventario
+
     private var searchField: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
@@ -404,7 +416,8 @@ struct CharacterInventoryView: View {
             number: "⌕",
             title: "RISULTATI",
             icon: "magnifyingglass",
-            description: matches.isEmpty ? "Nessun oggetto corrisponde alla ricerca." : "\(matches.count) oggetti trovati",
+            description: matches.isEmpty
+                ? "Nessun oggetto corrisponde alla ricerca." : "\(matches.count) oggetti trovati",
             objects: matches,
             emptyMessage: "PROVA UN ALTRO NOME"
         )
@@ -413,10 +426,10 @@ struct CharacterInventoryView: View {
     private func matchesSearch(_ object: WorldObject) -> Bool {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return true }
-        return object.name.localizedCaseInsensitiveContains(query) ||
-            object.category.rawValue.localizedCaseInsensitiveContains(query) ||
-            objectLocationDescription(object).localizedCaseInsensitiveContains(query) ||
-            (object.customProperties["description"]?.localizedCaseInsensitiveContains(query) ?? false)
+        return object.name.localizedCaseInsensitiveContains(query)
+            || object.category.rawValue.localizedCaseInsensitiveContains(query)
+            || objectLocationDescription(object).localizedCaseInsensitiveContains(query)
+            || (object.customProperties["description"]?.localizedCaseInsensitiveContains(query) ?? false)
     }
 
     private var formattedMass: String {
@@ -463,7 +476,7 @@ struct CharacterInventoryView: View {
         .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
     }
 
-    // MARK: - Hands
+    // MARK: - Mani
 
     private var handsSection: some View {
         VStack(spacing: 14) {
@@ -495,7 +508,6 @@ struct CharacterInventoryView: View {
         }
         .sheetStyle()
     }
-
 
     private func twoHandedHandCard(_ object: WorldObject) -> some View {
         Button {
@@ -544,7 +556,8 @@ struct CharacterInventoryView: View {
         .draggable(object.id.uuidString)
         .dropDestination(for: String.self) { items, _ in
             guard let id = items.first.flatMap(UUID.init(uuidString:)),
-                  let dragged = inventoryObjects.first(where: { $0.id == id }) else { return false }
+                let dragged = inventoryObjects.first(where: { $0.id == id })
+            else { return false }
             onMoveToHand(dragged, .right)
             refreshInventory()
             return true
@@ -628,7 +641,8 @@ struct CharacterInventoryView: View {
         .draggable(object?.id.uuidString ?? "")
         .dropDestination(for: String.self) { items, _ in
             guard let id = items.first.flatMap(UUID.init(uuidString:)),
-                  let dragged = inventoryObjects.first(where: { $0.id == id }) else { return false }
+                let dragged = inventoryObjects.first(where: { $0.id == id })
+            else { return false }
             onMoveToHand(dragged, hand)
             refreshInventory()
             return true
@@ -706,8 +720,7 @@ struct CharacterInventoryView: View {
 
                     if object.category == .container || !InventoryStorageSlots.slots(for: object).isEmpty {
                         let contents = inventoryObjects.filter {
-                            $0.location.kind == .insideContainer &&
-                            $0.location.parentObjectID == object.id
+                            $0.location.kind == .insideContainer && $0.location.parentObjectID == object.id
                         }
 
                         VStack(alignment: .leading, spacing: 10) {
@@ -727,8 +740,11 @@ struct CharacterInventoryView: View {
                                             selectedObject = content
                                         } label: {
                                             HStack(spacing: 8) {
-                                                Image(systemName: WorldObjectCatalog.entry(for: content)?.systemSymbolName ?? "shippingbox")
-                                                    .foregroundStyle(gold)
+                                                Image(
+                                                    systemName: WorldObjectCatalog.entry(for: content)?.systemSymbolName
+                                                        ?? "shippingbox"
+                                                )
+                                                .foregroundStyle(gold)
                                                 Text(content.name)
                                                     .font(.system(size: 12, weight: .semibold, design: .serif))
                                                     .foregroundStyle(darkInk)
@@ -767,12 +783,14 @@ struct CharacterInventoryView: View {
                             icon: "eye",
                             color: darkInk
                         ) {
-                            actionMessage = object.customProperties["description"]
+                            actionMessage =
+                                object.customProperties["description"]
                                 ?? "Non sono disponibili ulteriori informazioni su questo oggetto."
                         }
 
                         if clothingBodySlot(for: object) != nil,
-                           object.location.kind == .onBody {
+                            object.location.kind == .onBody
+                        {
                             Label("GIÀ EQUIPAGGIATO", systemImage: "checkmark.circle.fill")
                                 .font(.system(size: 11, weight: .bold, design: .serif))
                                 .foregroundStyle(Color(red: 0.35, green: 0.48, blue: 0.28))
@@ -792,7 +810,8 @@ struct CharacterInventoryView: View {
                         }
 
                         if object.location.kind != .onBody,
-                           let bodySlot = clothingBodySlot(for: object) {
+                            let bodySlot = clothingBodySlot(for: object)
+                        {
                             actionButton(
                                 title: "EQUIPAGGIA",
                                 icon: "tshirt.fill",
@@ -805,11 +824,13 @@ struct CharacterInventoryView: View {
                         }
 
                         if object.category == .weapon,
-                           object.location.kind == .onBody,
-                           object.location.bodyPosition == "shoulderSling" {
+                            object.location.kind == .onBody,
+                            object.location.bodyPosition == "shoulderSling"
+                        {
                             if object.physicalProperties.requiredHands < 2 || campService?.areBothHandsFree == true {
                                 actionButton(
-                                    title: object.physicalProperties.requiredHands >= 2 ? "IMPUGNA CON ENTRAMBE LE MANI" : "EQUIPAGGIA IN MANO",
+                                    title: object.physicalProperties.requiredHands >= 2
+                                        ? "IMPUGNA CON ENTRAMBE LE MANI" : "EQUIPAGGIA IN MANO",
                                     icon: "hand.raised.fill",
                                     color: darkInk
                                 ) {
@@ -818,15 +839,19 @@ struct CharacterInventoryView: View {
                                     refreshInventory()
                                 }
                             } else {
-                                Label("Libera entrambe le mani prima di equipaggiare questo oggetto.", systemImage: "hand.raised.slash")
-                                    .font(.system(size: 12, weight: .semibold, design: .serif))
-                                    .foregroundStyle(fadedInk)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Label(
+                                    "Libera entrambe le mani prima di equipaggiare questo oggetto.",
+                                    systemImage: "hand.raised.slash"
+                                )
+                                .font(.system(size: 12, weight: .semibold, design: .serif))
+                                .foregroundStyle(fadedInk)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
 
                         if object.category == .weapon,
-                           object.location.kind == .held {
+                            object.location.kind == .held
+                        {
                             actionButton(
                                 title: "RIPONI SULLA CINGHIA",
                                 icon: "figure.arms.open",
@@ -839,8 +864,9 @@ struct CharacterInventoryView: View {
                         }
 
                         if object.category == .food,
-                           let calories = object.customProperties["calories"],
-                           (Double(calories) ?? 0) > 0 {
+                            let calories = object.customProperties["calories"],
+                            (Double(calories) ?? 0) > 0
+                        {
                             actionButton(
                                 title: "MANGIA",
                                 icon: "fork.knife",
@@ -853,9 +879,10 @@ struct CharacterInventoryView: View {
                         }
 
                         if let water = object.customProperties["waterMilliliters"],
-                           (Double(water) ?? 0) > 0,
-                           object.location.kind == .insideContainer,
-                           object.location.parentObjectID == campService?.equippedWaterskin?.id {
+                            (Double(water) ?? 0) > 0,
+                            object.location.kind == .insideContainer,
+                            object.location.parentObjectID == campService?.equippedWaterskin?.id
+                        {
                             actionButton(
                                 title: "BEVI",
                                 icon: "drop.fill",
@@ -870,10 +897,8 @@ struct CharacterInventoryView: View {
                         if object.location.kind == .insideContainer {
                             if object.category == .weapon {
                                 let shoulderIsAvailable = !inventoryObjects.contains { other in
-                                    other.id != object.id &&
-                                    !other.isDestroyed &&
-                                    other.location.kind == .onBody &&
-                                    other.location.bodyPosition == "shoulderSling"
+                                    other.id != object.id && !other.isDestroyed && other.location.kind == .onBody
+                                        && other.location.bodyPosition == "shoulderSling"
                                 }
                                 if shoulderIsAvailable {
                                     actionButton(
@@ -888,13 +913,15 @@ struct CharacterInventoryView: View {
                                 }
                             }
 
-                            let hasRequiredHands = object.physicalProperties.requiredHands >= 2
+                            let hasRequiredHands =
+                                object.physicalProperties.requiredHands >= 2
                                 ? campService?.areBothHandsFree == true
                                 : campService?.hasFreeHand == true
 
                             if hasRequiredHands {
                                 actionButton(
-                                    title: object.physicalProperties.requiredHands >= 2 ? "RECUPERA CON ENTRAMBE LE MANI" : "PORTA IN MANO",
+                                    title: object.physicalProperties.requiredHands >= 2
+                                        ? "RECUPERA CON ENTRAMBE LE MANI" : "PORTA IN MANO",
                                     icon: "hand.raised.fill",
                                     color: darkInk
                                 ) {
@@ -916,20 +943,26 @@ struct CharacterInventoryView: View {
                         }
 
                         if object.category != .furniture,
-                           object.location.kind != .onBody,
-                           !storageContainers.isEmpty {
+                            object.location.kind != .onBody,
+                            !storageContainers.isEmpty
+                        {
                             Text("SISTEMA NEI CONTENITORI")
                                 .font(.system(size: 9, weight: .black, design: .serif))
                                 .tracking(1.1)
                                 .foregroundStyle(fadedInk)
 
-                            ForEach(storageContainers.filter { InventoryStorageSlots.canStore(object, in: $0) }) { container in
-                                ForEach(storageCompartments(for: container).filter {
-                                    InventoryStorageSlots.canStore(object, in: container, compartment: $0)
-                                }, id: \.self) { compartment in
-                                    if object.id != container.id &&
-                                        (object.location.parentObjectID != container.id ||
-                                         InventoryStorageSlots.compartment(of: object, in: container) != compartment) {
+                            ForEach(storageContainers.filter { InventoryStorageSlots.canStore(object, in: $0) }) {
+                                container in
+                                ForEach(
+                                    storageCompartments(for: container).filter {
+                                        InventoryStorageSlots.canStore(object, in: container, compartment: $0)
+                                    }, id: \.self
+                                ) { compartment in
+                                    if object.id != container.id
+                                        && (object.location.parentObjectID != container.id
+                                            || InventoryStorageSlots.compartment(of: object, in: container)
+                                                != compartment)
+                                    {
                                         actionButton(
                                             title: storageActionTitle(
                                                 for: container,
@@ -948,7 +981,8 @@ struct CharacterInventoryView: View {
                         }
 
                         if canDepositInSupplies,
-                           object.customProperties["campArea"] == CampObjectArea.supplies.rawValue {
+                            object.customProperties["campArea"] == CampObjectArea.supplies.rawValue
+                        {
                             actionButton(
                                 title: "RIPONI NELLE PROVVISTE",
                                 icon: "shippingbox",
@@ -1029,11 +1063,13 @@ struct CharacterInventoryView: View {
             return object.location.bodyPosition.map { "Indossato: \($0)" } ?? "Indossato"
         case .insideContainer:
             guard let containerID = object.location.parentObjectID,
-                  let container = campService?.object(withID: containerID) else {
+                let container = campService?.object(withID: containerID)
+            else {
                 return "Nel contenitore"
             }
 
-            let compartment = object.customProperties["storageCompartment"]
+            let compartment =
+                object.customProperties["storageCompartment"]
                 .map { " · \(InventoryStorageSlots.title(for: $0, in: container))" } ?? ""
             return "\(container.name)\(compartment)"
         case .attachedToSupport:
@@ -1061,7 +1097,8 @@ struct CharacterInventoryView: View {
         if let kind = frontierIconKind(for: object) {
             FrontierInventoryIcon(kind: kind, size: size)
         } else {
-            let symbol = WorldObjectCatalog.entry(for: object)?.systemSymbolName
+            let symbol =
+                WorldObjectCatalog.entry(for: object)?.systemSymbolName
                 ?? iconForCategory(object.category)
 
             Image(systemName: symbol)
@@ -1179,8 +1216,7 @@ struct CharacterInventoryView: View {
 
     private var bodyStorageSection: some View {
         let wornContainers = storageContainers.filter {
-            $0.location.kind == .onBody &&
-            $0.customProperties["storageClass"] != "backpack"
+            $0.location.kind == .onBody && $0.customProperties["storageClass"] != "backpack"
         }
 
         return VStack(spacing: 14) {
@@ -1201,9 +1237,12 @@ struct CharacterInventoryView: View {
             } else {
                 ForEach(wornContainers) { container in
                     VStack(alignment: .leading, spacing: 8) {
-                        Label(container.name, systemImage: bodyStorageIcon(for: container.customProperties["storageClass"] ?? ""))
-                            .font(.system(size: 13, weight: .bold, design: .serif))
-                            .foregroundStyle(darkInk)
+                        Label(
+                            container.name,
+                            systemImage: bodyStorageIcon(for: container.customProperties["storageClass"] ?? "")
+                        )
+                        .font(.system(size: 13, weight: .bold, design: .serif))
+                        .foregroundStyle(darkInk)
 
                         ForEach(InventoryStorageSlots.slots(for: container)) { slot in
                             let storedObject = storedObjects(in: container, compartment: slot.id).first
@@ -1234,8 +1273,9 @@ struct CharacterInventoryView: View {
                             }
                             .dropDestination(for: String.self) { itemIDs, _ in
                                 guard let itemID = itemIDs.first,
-                                      let objectID = UUID(uuidString: itemID),
-                                      let object = inventoryObjects.first(where: { $0.id == objectID }) else {
+                                    let objectID = UUID(uuidString: itemID),
+                                    let object = inventoryObjects.first(where: { $0.id == objectID })
+                                else {
                                     return false
                                 }
                                 onStoreInContainer(object, container, slot.id)
@@ -1300,8 +1340,9 @@ struct CharacterInventoryView: View {
         .buttonStyle(.plain)
         .dropDestination(for: String.self) { itemIDs, _ in
             guard let itemID = itemIDs.first,
-                  let objectID = UUID(uuidString: itemID),
-                  let object = inventoryObjects.first(where: { $0.id == objectID }) else {
+                let objectID = UUID(uuidString: itemID),
+                let object = inventoryObjects.first(where: { $0.id == objectID })
+            else {
                 return false
             }
 
@@ -1313,28 +1354,29 @@ struct CharacterInventoryView: View {
 
     private func objectForBodySlot(_ slot: String) -> WorldObject? {
         if let container = storageContainers.first(where: {
-            $0.customProperties["storageClass"] == slot &&
-            ($0.location.kind == .onBody ||
-             (slot == "holster" && $0.location.parentObjectID == wornObjects.first(where: {
-                 $0.customProperties["storageClass"] == "belt"
-             })?.id))
+            $0.customProperties["storageClass"] == slot
+                && ($0.location.kind == .onBody
+                    || (slot == "holster"
+                        && $0.location.parentObjectID
+                            == wornObjects.first(where: {
+                                $0.customProperties["storageClass"] == "belt"
+                            })?.id))
         }) {
             return inventoryObjects.first { object in
-                object.location.kind == .insideContainer &&
-                object.location.parentObjectID == container.id
+                object.location.kind == .insideContainer && object.location.parentObjectID == container.id
             }
         }
 
         if slot == "leftFoot" || slot == "rightFoot",
-           let boots = wornObjects.first(where: {
-               WorldObjectCatalog.entry(for: $0)?.id == .boots
-           }) {
+            let boots = wornObjects.first(where: {
+                WorldObjectCatalog.entry(for: $0)?.id == .boots
+            })
+        {
             return boots
         }
 
         return wornObjects.first { wornObject in
-            wornObject.location.bodyPosition == slot ||
-            wornObject.customProperties["storageClass"] == slot
+            wornObject.location.bodyPosition == slot || wornObject.customProperties["storageClass"] == slot
         }
     }
 
@@ -1447,8 +1489,9 @@ struct CharacterInventoryView: View {
             .buttonStyle(.plain)
             .dropDestination(for: String.self) { itemIDs, _ in
                 guard let itemID = itemIDs.first,
-                      let objectID = UUID(uuidString: itemID),
-                      let object = inventoryObjects.first(where: { $0.id == objectID }) else {
+                    let objectID = UUID(uuidString: itemID),
+                    let object = inventoryObjects.first(where: { $0.id == objectID })
+                else {
                     return false
                 }
 
@@ -1495,9 +1538,8 @@ struct CharacterInventoryView: View {
         compartment: String
     ) -> [WorldObject] {
         inventoryObjects.filter {
-            $0.location.kind == .insideContainer &&
-            $0.location.parentObjectID == container.id &&
-            InventoryStorageSlots.compartment(of: $0, in: container) == compartment
+            $0.location.kind == .insideContainer && $0.location.parentObjectID == container.id
+                && InventoryStorageSlots.compartment(of: $0, in: container) == compartment
         }
     }
 
@@ -1553,6 +1595,8 @@ struct CharacterInventoryView: View {
         }
     }
 
+    // MARK: - Scomparti e destinazioni di deposito
+
     private func containerDetailSheet(for container: WorldObject) -> some View {
         NavigationStack {
             ScrollView {
@@ -1574,11 +1618,13 @@ struct CharacterInventoryView: View {
                             .multilineTextAlignment(.center)
                     }
 
-                    ForEach(storageCompartments(for: container).filter { compartment in
-                        pendingStorageObject.map {
-                            InventoryStorageSlots.canStore($0, in: container, compartment: compartment)
-                        } ?? true
-                    }, id: \.self) { compartment in
+                    ForEach(
+                        storageCompartments(for: container).filter { compartment in
+                            pendingStorageObject.map {
+                                InventoryStorageSlots.canStore($0, in: container, compartment: compartment)
+                            } ?? true
+                        }, id: \.self
+                    ) { compartment in
                         compartmentDropZone(
                             container: container,
                             compartment: compartment
@@ -1623,11 +1669,12 @@ struct CharacterInventoryView: View {
             }
 
             if let pendingStorageObject,
-               InventoryStorageSlots.canStore(
-                   pendingStorageObject,
-                   in: container,
-                   compartment: compartment
-               ) {
+                InventoryStorageSlots.canStore(
+                    pendingStorageObject,
+                    in: container,
+                    compartment: compartment
+                )
+            {
                 Button {
                     onStoreInContainer(
                         pendingStorageObject,
@@ -1671,9 +1718,10 @@ struct CharacterInventoryView: View {
         }
         .dropDestination(for: String.self) { itemIDs, _ in
             guard let itemID = itemIDs.first,
-                  let objectID = UUID(uuidString: itemID),
-                  let object = inventoryObjects.first(where: { $0.id == objectID }),
-                  InventoryStorageSlots.canStore(object, in: container, compartment: compartment) else {
+                let objectID = UUID(uuidString: itemID),
+                let object = inventoryObjects.first(where: { $0.id == objectID }),
+                InventoryStorageSlots.canStore(object, in: container, compartment: compartment)
+            else {
                 return false
             }
 
@@ -1745,7 +1793,8 @@ struct CharacterInventoryView: View {
                     ForEach(objects) { object in
                         inventoryObjectRow(object)
                         if object.location.kind == .onBody,
-                           !InventoryStorageSlots.slots(for: object).isEmpty {
+                            !InventoryStorageSlots.slots(for: object).isEmpty
+                        {
                             wornStorageSlots(for: object)
                         }
                     }
@@ -1784,11 +1833,13 @@ struct CharacterInventoryView: View {
                                 .font(.system(size: 9, weight: .black, design: .serif))
                                 .tracking(0.7)
                             Spacer()
-                            Text(contents.map(\.name).joined(separator: ", ").isEmpty
-                                 ? "VUOTO"
-                                 : contents.map(\.name).joined(separator: ", "))
-                                .font(.system(size: 9, weight: .medium, design: .serif))
-                                .lineLimit(1)
+                            Text(
+                                contents.map(\.name).joined(separator: ", ").isEmpty
+                                    ? "VUOTO"
+                                    : contents.map(\.name).joined(separator: ", ")
+                            )
+                            .font(.system(size: 9, weight: .medium, design: .serif))
+                            .lineLimit(1)
                         }
                         .foregroundStyle(darkInk)
                         .padding(.horizontal, 10)
@@ -1815,8 +1866,9 @@ struct CharacterInventoryView: View {
                 .background(parchmentLight.opacity(0.55), in: RoundedRectangle(cornerRadius: 10))
                 .dropDestination(for: String.self) { itemIDs, _ in
                     guard let id = itemIDs.first.flatMap(UUID.init(uuidString:)),
-                          let object = inventoryObjects.first(where: { $0.id == id }),
-                          InventoryStorageSlots.canStore(object, in: container, compartment: slot.id) else {
+                        let object = inventoryObjects.first(where: { $0.id == id }),
+                        InventoryStorageSlots.canStore(object, in: container, compartment: slot.id)
+                    else {
                         return false
                     }
                     onStoreInContainer(object, container, slot.id)
@@ -1886,15 +1938,17 @@ struct CharacterInventoryView: View {
                     }
                 }
 
-                Text(object.customProperties["description"] ?? "Non sono disponibili altre informazioni su questo oggetto.")
-                    .font(.system(size: 13, design: .serif))
-                    .foregroundStyle(darkInk)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    object.customProperties["description"]
+                        ?? "Non sono disponibili altre informazioni su questo oggetto."
+                )
+                .font(.system(size: 13, design: .serif))
+                .foregroundStyle(darkInk)
+                .fixedSize(horizontal: false, vertical: true)
 
                 if object.category == .container || !InventoryStorageSlots.slots(for: object).isEmpty {
                     let contents = inventoryObjects.filter {
-                        $0.location.kind == .insideContainer &&
-                        $0.location.parentObjectID == object.id
+                        $0.location.kind == .insideContainer && $0.location.parentObjectID == object.id
                     }
                     Text("CONTENUTO INTERNO")
                         .font(.system(size: 10, weight: .black, design: .serif))
@@ -1907,8 +1961,11 @@ struct CharacterInventoryView: View {
                     } else {
                         ForEach(contents) { content in
                             HStack(spacing: 8) {
-                                Image(systemName: WorldObjectCatalog.entry(for: content)?.systemSymbolName ?? "shippingbox")
-                                    .foregroundStyle(gold)
+                                Image(
+                                    systemName: WorldObjectCatalog.entry(for: content)?.systemSymbolName
+                                        ?? "shippingbox"
+                                )
+                                .foregroundStyle(gold)
                                 Text(content.name)
                                     .font(.system(size: 12, weight: .semibold, design: .serif))
                                     .foregroundStyle(darkInk)
@@ -1998,7 +2055,8 @@ struct CharacterInventoryView: View {
         }
         .buttonStyle(.plain)
         .draggable(object.id.uuidString)
-        .accessibilityLabel("\(object.name), \(objectLocationDescription(object)). Tocca per i dettagli o trascina per riporlo.")
+        .accessibilityLabel(
+            "\(object.name), \(objectLocationDescription(object)). Tocca per i dettagli o trascina per riporlo.")
     }
 
     private func inventorySection(
@@ -2074,15 +2132,16 @@ struct CharacterInventoryView: View {
             var visited = Set<UUID>()
             while root.location.kind == .insideContainer {
                 guard visited.insert(root.id).inserted,
-                      let parentID = root.location.parentObjectID,
-                      let parent = byID[parentID] else { return false }
+                    let parentID = root.location.parentObjectID,
+                    let parent = byID[parentID]
+                else { return false }
                 root = parent
             }
             return root.location.kind == .held || root.location.kind == .onBody
         }
     }
 
-    // MARK: - Graphic Components
+    // MARK: - Componenti grafici
 
     private func sectionTitle(
         _ number: String,
@@ -2183,7 +2242,9 @@ private struct CharacterInventoryCardStyle: ViewModifier {
         content
             .padding(15)
             .frame(maxWidth: .infinity)
-            .background(Color(red: 0.95, green: 0.90, blue: 0.79), in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+            .background(
+                Color(red: 0.95, green: 0.90, blue: 0.79), in: RoundedRectangle(cornerRadius: 19, style: .continuous)
+            )
             .overlay {
                 RoundedRectangle(cornerRadius: 19, style: .continuous)
                     .stroke(Color(red: 0.32, green: 0.23, blue: 0.15).opacity(0.09), lineWidth: 1)

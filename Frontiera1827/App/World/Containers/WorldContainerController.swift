@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum WorldContainerControllerError: LocalizedError {
@@ -36,6 +35,7 @@ enum WorldContainerControllerError: LocalizedError {
     }
 }
 
+/// Coordina deposito e prelievo mantenendo aggiornato il contenuto dei recipienti.
 final class WorldContainerController {
 
     private let registry: WorldObjectRegistry
@@ -45,7 +45,7 @@ final class WorldContainerController {
         self.registry = registry
     }
 
-    // MARK: - Registration
+    // MARK: - Registrazione
 
     func registerContainer(_ state: WorldContainerState) throws {
         guard let object = registry.object(withID: state.containerID) else {
@@ -53,14 +53,15 @@ final class WorldContainerController {
         }
 
         guard object.category == .container,
-              !object.isDestroyed else {
+            !object.isDestroyed
+        else {
             throw WorldContainerControllerError.invalidContainer
         }
 
         containerStates[state.containerID] = state
     }
 
-    // MARK: - Store
+    // MARK: - Deposito
 
     func store(
         objectID: UUID,
@@ -68,13 +69,15 @@ final class WorldContainerController {
     ) throws {
 
         guard let object = registry.object(withID: objectID),
-              !object.isDestroyed else {
+            !object.isDestroyed
+        else {
             throw WorldContainerControllerError.objectNotFound
         }
 
         guard let container = registry.object(withID: containerID),
-              container.category == .container,
-              !container.isDestroyed else {
+            container.category == .container,
+            !container.isDestroyed
+        else {
             throw WorldContainerControllerError.invalidContainer
         }
 
@@ -94,19 +97,23 @@ final class WorldContainerController {
             throw WorldContainerControllerError.objectCannotBeStored
         }
 
-        guard !wouldCreateCircularContainment(
-            objectID: objectID,
-            inside: containerID
-        ) else {
+        guard
+            !wouldCreateCircularContainment(
+                objectID: objectID,
+                inside: containerID
+            )
+        else {
             throw WorldContainerControllerError.circularContainment
         }
 
         let currentContents = registry.objects(in: containerID)
 
-        guard state.canContain(
-            object,
-            currentContents: currentContents
-        ) else {
+        guard
+            state.canContain(
+                object,
+                currentContents: currentContents
+            )
+        else {
             throw WorldContainerControllerError.containerCapacityExceeded
         }
 
@@ -116,7 +123,7 @@ final class WorldContainerController {
         )
     }
 
-    // MARK: - Take
+    // MARK: - Prelievo
 
     func take(
         objectID: UUID,
@@ -125,18 +132,21 @@ final class WorldContainerController {
     ) throws {
 
         guard let object = registry.object(withID: objectID),
-              !object.isDestroyed else {
+            !object.isDestroyed
+        else {
             throw WorldContainerControllerError.objectNotFound
         }
 
         guard let container = registry.object(withID: containerID),
-              container.category == .container,
-              !container.isDestroyed else {
+            container.category == .container,
+            !container.isDestroyed
+        else {
             throw WorldContainerControllerError.invalidContainer
         }
 
         guard object.location.kind == .insideContainer,
-              object.location.parentObjectID == containerID else {
+            object.location.parentObjectID == containerID
+        else {
             throw WorldContainerControllerError.objectNotStored
         }
 
@@ -150,7 +160,7 @@ final class WorldContainerController {
         )
     }
 
-    // MARK: - Contents
+    // MARK: - Contenuto
 
     func contents(of containerID: UUID) -> [WorldObject] {
         registry.objects(in: containerID)
@@ -162,7 +172,7 @@ final class WorldContainerController {
         containerStates[containerID]
     }
 
-    // MARK: - Weight
+    // MARK: - Peso
 
     func currentWeight(of containerID: UUID) -> Double {
         guard let state = containerStates[containerID] else {
@@ -196,7 +206,7 @@ final class WorldContainerController {
         )
     }
 
-    // MARK: - Containment Validation
+    // MARK: - Verifica della capacità
 
     private func wouldCreateCircularContainment(
         objectID: UUID,
@@ -215,11 +225,11 @@ final class WorldContainerController {
                 return true
             }
 
-            currentID = registry.object(withID: id)?
+            currentID =
+                registry.object(withID: id)?
                 .location.parentObjectID
         }
 
         return false
     }
 }
-

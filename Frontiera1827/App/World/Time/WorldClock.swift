@@ -1,7 +1,8 @@
-
 import Foundation
 
+/// Mantiene la data simulata e regola la velocità di avanzamento del tempo.
 struct WorldClock: Codable {
+    static let standardRate = 15.0
 
     private(set) var currentDate: Date
     private(set) var isPaused: Bool
@@ -15,7 +16,7 @@ struct WorldClock: Codable {
 
     init(
         startingDate: Date,
-        gameSecondsPerRealSecond: Double = 60
+        gameSecondsPerRealSecond: Double = WorldClock.standardRate
     ) {
         self.currentDate = startingDate
         self.isPaused = false
@@ -23,11 +24,11 @@ struct WorldClock: Codable {
             0.01,
             gameSecondsPerRealSecond.isFinite
                 ? gameSecondsPerRealSecond
-                : 60
+                : Self.standardRate
         )
     }
 
-    // MARK: - Calendar Information
+    // MARK: - Informazioni sul calendario
 
     var year: Int {
         calendar.component(.year, from: currentDate)
@@ -73,7 +74,7 @@ struct WorldClock: Codable {
         !isDaytime
     }
 
-    // MARK: - Time Control
+    // MARK: - Controllo del tempo
 
     mutating func pause() {
         isPaused = true
@@ -91,14 +92,15 @@ struct WorldClock: Codable {
         gameSecondsPerRealSecond = value
     }
 
-    // MARK: - Simulation Advancement
+    // MARK: - Avanzamento della simulazione
 
     mutating func advanceRealTime(
         by realSeconds: Double
     ) {
         guard !isPaused,
-              realSeconds.isFinite,
-              realSeconds > 0 else {
+            realSeconds.isFinite,
+            realSeconds > 0
+        else {
             return
         }
 
@@ -140,7 +142,7 @@ struct WorldClock: Codable {
         advanceGameTime(by: days * 86400)
     }
 
-    // MARK: - Date Comparisons
+    // MARK: - Confronto tra date
 
     func secondsUntil(_ date: Date) -> Double {
         max(0, date.timeIntervalSince(currentDate))
@@ -150,7 +152,7 @@ struct WorldClock: Codable {
         currentDate >= date
     }
 
-    // MARK: - Formatting
+    // MARK: - Formattazione
 
     func formattedDate() -> String {
         let formatter = DateFormatter()
@@ -172,4 +174,3 @@ struct WorldClock: Codable {
         return formatter.string(from: currentDate)
     }
 }
-

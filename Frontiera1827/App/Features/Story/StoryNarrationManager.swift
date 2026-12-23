@@ -1,8 +1,8 @@
-
 import Foundation
 import AVFoundation
 import Combine
 
+/// Seleziona la voce e gestisce le interruzioni della lettura ad alta voce.
 @MainActor
 final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     static let shared = StoryNarrationManager()
@@ -17,7 +17,7 @@ final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesiz
         synthesizer.delegate = self
     }
 
-    // MARK: - Voice Selection
+    // MARK: - Scelta della voce
 
     private func qualityRank(_ quality: AVSpeechSynthesisVoiceQuality) -> Int {
         switch quality {
@@ -43,7 +43,7 @@ final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesiz
         return AVSpeechSynthesisVoice(language: "it-IT")
     }
 
-    // MARK: - Voice Availability
+    // MARK: - Disponibilità delle voci
 
     func needsVoiceUpgrade() -> Bool {
         guard let voice = bestItalianVoice() else {
@@ -56,7 +56,7 @@ final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesiz
         return needsUpgrade
     }
 
-    // MARK: - Start Narration
+    // MARK: - Avvio della narrazione
 
     func speak(_ text: String) {
         stop()
@@ -83,7 +83,7 @@ final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesiz
         print("VOCE: Narrazione italiana avviata")
     }
 
-    // MARK: - Pause
+    // MARK: - Pausa
 
     func pause() {
         guard isSpeaking, !isPaused else { return }
@@ -95,7 +95,7 @@ final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesiz
         }
     }
 
-    // MARK: - Resume
+    // MARK: - Ripresa
 
     func resume() {
         guard isPaused else { return }
@@ -107,7 +107,7 @@ final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesiz
         }
     }
 
-    // MARK: - Stop
+    // MARK: - Arresto
 
     func stop() {
         let wasActive = isSpeaking || isPaused
@@ -121,7 +121,7 @@ final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesiz
         }
     }
 
-    // MARK: - Natural Completion
+    // MARK: - Fine della narrazione
 
     nonisolated func speechSynthesizer(
         _ synthesizer: AVSpeechSynthesizer,
@@ -138,7 +138,7 @@ final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesiz
         }
     }
 
-    // MARK: - Toggle
+    // MARK: - Attivazione e disattivazione
 
     func toggle(text: String) {
         if isPaused {
@@ -150,4 +150,3 @@ final class StoryNarrationManager: NSObject, ObservableObject, AVSpeechSynthesiz
         }
     }
 }
-

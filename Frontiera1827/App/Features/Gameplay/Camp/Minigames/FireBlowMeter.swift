@@ -1,6 +1,7 @@
 import AVFAudio
 import Observation
 
+/// Misura l’intensità del soffio al microfono durante l’accensione del fuoco.
 @MainActor
 @Observable
 final class FireBlowMeter {
@@ -21,6 +22,8 @@ final class FireBlowMeter {
             errorMessage = "Per soffiare sulla brace, abilita il microfono nelle Impostazioni di iPhone."
             return
         }
+
+        guard !Task.isCancelled, !isListening, !isComplete else { return }
 
         do {
             let session = AVAudioSession.sharedInstance()
@@ -64,6 +67,7 @@ final class FireBlowMeter {
     }
 
     func stop() {
+        guard isListening || hasInputTap else { return }
         stopAudioCapture()
         isListening = false
     }
@@ -76,6 +80,7 @@ final class FireBlowMeter {
             progress = min(progress + 0.008, 1)
             if progress >= 1 {
                 isComplete = true
+                stop()
             }
         } else {
             progress = max(progress - 0.0008, 0)

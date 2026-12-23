@@ -1,5 +1,3 @@
-
-
 import SwiftUI
 
 enum NativeStory: String, CaseIterable, Identifiable {
@@ -45,6 +43,7 @@ enum NativeStory: String, CaseIterable, Identifiable {
     }
 }
 
+/// Presenta le storie dei nativi e apre il racconto scelto.
 struct NativeStorySelectionView: View {
     let onBack: () -> Void
 
@@ -105,7 +104,7 @@ struct NativeStorySelectionView: View {
                                         .font(.system(size: 14, weight: .semibold, design: .serif))
                                         .foregroundStyle(.white)
 
-                                    Text("Ogni popolo custodisce una memoria." )
+                                    Text("Ogni popolo custodisce una memoria.")
                                         .font(.system(size: 11, design: .serif))
                                         .foregroundStyle(.white.opacity(0.72))
                                         .fixedSize(horizontal: false, vertical: true)
@@ -338,10 +337,12 @@ struct NativeStorySelectionView: View {
                     .foregroundStyle(gold)
                     .multilineTextAlignment(.center)
 
-                Text("Questa storia è in preparazione. Presto potrai immergerti nel suo racconto attraverso immagini, musica e narrazione.")
-                    .font(.system(size: 13, design: .serif))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .multilineTextAlignment(.center)
+                Text(
+                    "Questa storia è in preparazione. Presto potrai immergerti nel suo racconto attraverso immagini, musica e narrazione."
+                )
+                .font(.system(size: 13, design: .serif))
+                .foregroundStyle(.white.opacity(0.85))
+                .multilineTextAlignment(.center)
 
                 Button {
                     showingStoryNotice = false

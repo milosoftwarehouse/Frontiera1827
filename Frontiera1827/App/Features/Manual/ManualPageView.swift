@@ -1,6 +1,6 @@
-
 import SwiftUI
 
+/// Presenta il catalogo dei manuali e le relative copertine.
 struct ManualPageView: View {
     let onBack: () -> Void
 
@@ -49,7 +49,8 @@ struct ManualPageView: View {
                                 coverName: "CoverGDRManual",
                                 title: "MANUALE BASE",
                                 subtitle: "EDIZIONE PLAY TEST · AEGIS EDITORE",
-                                description: "Le regole per creare il tuo protagonista, attraversare la Frontiera e vivere ogni scelta nel mondo di Frontiera 1827.",
+                                description:
+                                    "Le regole per creare il tuo protagonista, attraversare la Frontiera e vivere ogni scelta nel mondo di Frontiera 1827.",
                                 status: "GIOCO DI RUOLO WESTERN",
                                 actionTitle: "ACQUISTA IL MANUALE BASE",
                                 gold: gold
@@ -68,7 +69,8 @@ struct ManualPageView: View {
                                 coverName: "NativeManualCover",
                                 title: "I POPOLI NATIVI AMERICANI",
                                 subtitle: "MANUALE DI ESPANSIONE",
-                                description: "Storia, cultura e tradizioni dei popoli indigeni nel 1827. Un’espansione dedicata alle loro terre, alle loro nazioni e alle storie che la Frontiera deve ancora raccontare.",
+                                description:
+                                    "Storia, cultura e tradizioni dei popoli indigeni nel 1827. Un’espansione dedicata alle loro terre, alle loro nazioni e alle storie che la Frontiera deve ancora raccontare.",
                                 status: "ESPANSIONE UFFICIALE",
                                 actionTitle: nil,
                                 gold: gold
@@ -251,7 +253,10 @@ private struct ManualShowcaseCard: View {
             }
 
             Rectangle()
-                .fill(LinearGradient(colors: [.clear, gold.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing))
+                .fill(
+                    LinearGradient(
+                        colors: [.clear, gold.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing)
+                )
                 .frame(height: 1)
 
             Text(description)
@@ -274,7 +279,9 @@ private struct ManualShowcaseCard: View {
                     .padding(.vertical, 14)
                     .background(
                         LinearGradient(
-                            colors: [Color(red: 0.96, green: 0.82, blue: 0.57), Color(red: 0.78, green: 0.55, blue: 0.27)],
+                            colors: [
+                                Color(red: 0.96, green: 0.82, blue: 0.57), Color(red: 0.78, green: 0.55, blue: 0.27)
+                            ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
@@ -304,4 +311,3 @@ private struct ManualShowcaseCard: View {
         .shadow(color: .black.opacity(0.45), radius: 13, y: 7)
     }
 }
-

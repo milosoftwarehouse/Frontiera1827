@@ -1,6 +1,6 @@
-
 import Foundation
 
+/// Descrive i limiti di peso, volume e apertura di un contenitore.
 struct WorldContainerState: Codable, Equatable {
 
     let containerID: UUID
@@ -26,16 +26,14 @@ struct WorldContainerState: Codable, Equatable {
     }
 
     var internalVolumeInCubicMeters: Double {
-        internalDimensions.width *
-        internalDimensions.height *
-        internalDimensions.depth
+        internalDimensions.width * internalDimensions.height * internalDimensions.depth
     }
 
     var openingAreaInSquareMeters: Double {
         openingDimensions.width * openingDimensions.height
     }
 
-    // MARK: - Physical Validation
+    // MARK: - Verifica delle proprietà fisiche
 
     func canContain(
         _ object: WorldObject,
@@ -43,15 +41,17 @@ struct WorldContainerState: Codable, Equatable {
     ) -> Bool {
 
         guard !object.isDestroyed,
-              object.id != containerID,
-              object.physicalProperties.requiredHands >= 0 else {
+            object.id != containerID,
+            object.physicalProperties.requiredHands >= 0
+        else {
             return false
         }
 
         // Il peso è sempre necessario per verificare la capacità.
         guard let objectMass = object.physicalProperties.massInGrams,
-              objectMass.isFinite,
-              objectMass >= 0 else {
+            objectMass.isFinite,
+            objectMass >= 0
+        else {
             return false
         }
 
@@ -61,7 +61,8 @@ struct WorldContainerState: Codable, Equatable {
         }
 
         guard currentWeight.isFinite,
-              currentWeight + objectMass <= maximumWeightInGrams else {
+            currentWeight + objectMass <= maximumWeightInGrams
+        else {
             return false
         }
 
@@ -77,17 +78,17 @@ struct WorldContainerState: Codable, Equatable {
             objectDimensions.depth
         ]
 
-        guard objectSides.allSatisfy({
-            $0.isFinite && $0 > 0
-        }) else {
+        guard
+            objectSides.allSatisfy({
+                $0.isFinite && $0 > 0
+            })
+        else {
             return false
         }
 
         // Calcolo del volume occupato.
         let objectVolume =
-            objectDimensions.width *
-            objectDimensions.height *
-            objectDimensions.depth
+            objectDimensions.width * objectDimensions.height * objectDimensions.depth
 
         let occupiedVolume = currentContents.reduce(0.0) {
             total, item in
@@ -96,15 +97,13 @@ struct WorldContainerState: Codable, Equatable {
                 return total
             }
 
-            return total +
-                dimensions.width *
-                dimensions.height *
-                dimensions.depth
+            return total + dimensions.width * dimensions.height * dimensions.depth
         }
 
         guard objectVolume.isFinite,
-              occupiedVolume.isFinite,
-              occupiedVolume + objectVolume <= internalVolumeInCubicMeters else {
+            occupiedVolume.isFinite,
+            occupiedVolume + objectVolume <= internalVolumeInCubicMeters
+        else {
             return false
         }
 
@@ -112,7 +111,7 @@ struct WorldContainerState: Codable, Equatable {
         return fitsThroughOpening(objectDimensions)
     }
 
-    // MARK: - Opening Validation
+    // MARK: - Verifica dell’apertura
 
     private func fitsThroughOpening(
         _ dimensions: WorldObjectDimensions
@@ -130,21 +129,22 @@ struct WorldContainerState: Codable, Equatable {
             openingDimensions.depth
         ].sorted()
 
-        guard objectSides.allSatisfy({
-            $0.isFinite && $0 > 0
-        }),
-        openingSides.allSatisfy({
-            $0.isFinite && $0 > 0
-        }) else {
+        guard
+            objectSides.allSatisfy({
+                $0.isFinite && $0 > 0
+            }),
+            openingSides.allSatisfy({
+                $0.isFinite && $0 > 0
+            })
+        else {
             return false
         }
 
-        return objectSides[0] <= openingSides[0] &&
-               objectSides[1] <= openingSides[1] &&
-               objectSides[2] <= openingSides[2]
+        return objectSides[0] <= openingSides[0] && objectSides[1] <= openingSides[1]
+            && objectSides[2] <= openingSides[2]
     }
 
-    // MARK: - Weight
+    // MARK: - Peso
 
     func currentWeight(
         of objects: [WorldObject]
@@ -178,10 +178,7 @@ struct WorldContainerState: Codable, Equatable {
                 return total
             }
 
-            return total +
-                dimensions.width *
-                dimensions.height *
-                dimensions.depth
+            return total + dimensions.width * dimensions.height * dimensions.depth
         }
     }
 
@@ -195,4 +192,3 @@ struct WorldContainerState: Codable, Equatable {
         )
     }
 }
-

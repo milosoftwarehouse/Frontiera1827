@@ -1,6 +1,6 @@
-
 import SwiftUI
 
+/// Raccoglie i dati identificativi del protagonista prima della conferma.
 struct CharacterIdentityView: View {
     let gender: ProtagonistGender
     let origin: HistoricalOrigin
@@ -24,8 +24,8 @@ struct CharacterIdentityView: View {
     private let darkWood = Color(red: 0.10, green: 0.075, blue: 0.045)
 
     private var isIdentityValid: Bool {
-        !firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !firstName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !lastName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
@@ -81,7 +81,8 @@ struct CharacterIdentityView: View {
                     .buttonStyle(.plain)
                     .padding(.horizontal, 35)
                     .padding(.top, 24)
-                    .accessibilityHint("Genera un nome e un cognome coerenti con il sesso e la provenienza selezionati.")
+                    .accessibilityHint(
+                        "Genera un nome e un cognome coerenti con il sesso e la provenienza selezionati.")
 
                     VStack(alignment: .leading, spacing: 22) {
                         identityField(
@@ -222,4 +223,3 @@ struct CharacterIdentityView: View {
         }
     }
 }
-

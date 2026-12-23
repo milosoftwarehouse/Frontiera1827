@@ -1,20 +1,14 @@
 import Foundation
 
+/// Rappresenta le fasi della battuta di caccia, dalle tracce al riepilogo.
 struct HuntingExpedition {
-    enum Phase { case trail, approach, aim, result, summary }
+    enum Phase { case loading, lodge, preparation, tracking, approach, aim, result }
     enum Habitat: String, CaseIterable, Identifiable {
         case meadow = "Radura"
         case ridge = "Crinale"
         case marsh = "Palude"
 
         var id: String { rawValue }
-        var detail: String {
-            switch self {
-            case .meadow: "Cervo · vento lieve"
-            case .ridge: "Coniglio · terreno aperto"
-            case .marsh: "Cervo · raffiche e pioggia"
-            }
-        }
         var bonus: Int {
             switch self {
             case .meadow: 100
@@ -44,9 +38,59 @@ struct HuntingExpedition {
     var challengesWon = 0
     var distance: Int { Int(70 - approach * 45) }
     var fired = false
-    var phase = Phase.trail
+    var phase = Phase.loading
     var habitat = Habitat.meadow
-    var training = false
+    var prepared = false
+    var kit = HuntingKit()
+    var trail = DeerTrail()
+    var trailFound = false
+    var quarry = Quarry.deer
+
+    enum Quarry { case deer, hare }
+
+    var attempts: Int { quarry == .hare ? 3 : 1 }
+    var finished: Bool { phase == .result && completed >= attempts }
+
+    mutating func prepare() {
+        guard phase == .lodge, !prepared else { return }
+        kit = HuntingKit()
+        phase = .preparation
+    }
+
+    mutating func pack(_ item: HuntingKit.Item) {
+        guard phase == .preparation else { return }
+        kit.pack(item)
+        if kit.complete {
+            prepared = true
+            phase = .lodge
+        }
+    }
+
+    mutating func depart(for animal: Quarry) {
+        guard phase == .lodge, prepared else { return }
+        quarry = animal
+        if animal == .deer {
+            phase = .tracking
+        } else {
+            begin(.ridge)
+        }
+    }
+
+    mutating func follow(_ choice: String, roll: Int = .random(in: 0..<100)) {
+        guard phase == .tracking, trail.answer(choice), trail.complete else { return }
+        if roll < trail.chance {
+            trailFound = true
+            begin(Bool.random() ? .meadow : .marsh)
+        } else {
+            resolve(hit: false, note: "La pista si interrompe nel bosco. Indizi corretti: \(trail.score) su 3.")
+            outcome = "Nessun avvistamento"
+        }
+    }
+
+    mutating func nextHare() {
+        guard phase == .result, quarry == .hare, !finished else { return }
+        begin(.ridge)
+    }
     var completed = 0
     var hits = 0
     var meat = 0
@@ -66,8 +110,8 @@ struct HuntingExpedition {
     var offset = 0.0
     var direction = 1.0
     var cycle = 4.4
-    var rabbit: Bool { habitat == .ridge }
-    var animal: String { rabbit ? "Coniglio" : "Cervo" }
+    var rabbit: Bool { quarry == .hare }
+    var animal: String { rabbit ? "Lepre" : "Cervo" }
     var difficulty: Double { min(1, Double(completed) / 5) }
     var active: Bool { phase == .approach || phase == .aim }
     var watchTime: Double { time.truncatingRemainder(dividingBy: cycle) }
@@ -79,7 +123,7 @@ struct HuntingExpedition {
         return strength * (0.65 * sin(motion * 1.3 + offset) + direction * 0.35)
     }
 
-    mutating func begin(_ choice: Habitat) {
+    private mutating func begin(_ choice: Habitat) {
         if completed > 0 {
             challenge = Challenge.allCases.filter { $0 != challenge }.randomElement() ?? .stealth
         }
@@ -141,8 +185,9 @@ struct HuntingExpedition {
         let pace = motion * (rabbit ? 1.05 : 0.64) * (1 + difficulty * 0.38) + offset
         let travel = pace + (rabbit ? 0.38 : 0.21) * sin(pace * 2)
         let hop = rabbit ? max(0, sin(pace * 5)) * 0.046 : 0
-        return CGPoint(x: size.width * (0.5 + direction * 0.29 * sin(travel)),
-                       y: size.height * (0.62 + 0.035 * cos(pace * 1.6) - hop))
+        return CGPoint(
+            x: size.width * (0.5 + direction * 0.29 * sin(travel)),
+            y: size.height * (0.62 + 0.035 * cos(pace * 1.6) - hop))
     }
 
     func radius(in size: CGSize) -> Double {
@@ -152,8 +197,9 @@ struct HuntingExpedition {
 
     func sight(in size: CGSize) -> CGPoint {
         let sway = breath > 0 ? 0.12 : 1.0
-        return CGPoint(x: cursor.x * size.width + (wind + 5 * sin(time * 2.8)) * sway,
-                       y: cursor.y * size.height + 8 * cos(time * 2.3) * sway)
+        return CGPoint(
+            x: cursor.x * size.width + (wind + 5 * sin(time * 2.8)) * sway,
+            y: cursor.y * size.height + 8 * cos(time * 2.3) * sway)
     }
 
     mutating func fire(in size: CGSize) {
@@ -164,7 +210,9 @@ struct HuntingExpedition {
         let dx = aim.x - prey.x
         let dy = aim.y - prey.y
         let distance = hypot(dx, dy * 1.4) / radius(in: size)
-        let miss = abs(dx) > abs(dy) ? (dx > 0 ? "Troppo a destra" : "Troppo a sinistra")
+        let miss =
+            abs(dx) > abs(dy)
+            ? (dx > 0 ? "Troppo a destra" : "Troppo a sinistra")
             : (dy > 0 ? "Troppo in basso" : "Troppo in alto")
         resolve(hit: distance <= 1, note: distance <= 1 ? "Centro" : miss, accuracy: max(0, 1 - distance))
     }
@@ -178,7 +226,7 @@ struct HuntingExpedition {
             streak += 1
             bestStreak = max(streak, bestStreak)
             let yield = rabbit ? 1 : 3
-            if !training { meat += yield }
+            meat += yield
             let precision = Int(accuracy * 100)
             gained = habitat.bonus + precision + Int((1 - approach) * 80) + min(5, streak - 1) * 25
             let bonus = challenge.achieved(in: self, accuracy: accuracy)
@@ -188,7 +236,7 @@ struct HuntingExpedition {
             }
             points += gained
             outcome = accuracy > 0.7 ? "Centro perfetto" : "Preda presa"
-            explanation = "Precisione +\(precision) · Serie ×\(streak)" + (training ? "" : " · Carne +\(yield)")
+            explanation = "Precisione +\(precision) · Serie ×\(streak)" + " · Carne +\(yield)"
             if bonus { explanation += "\nSfida completata · +125 punti" }
         } else {
             streak = 0
@@ -197,3 +245,4 @@ struct HuntingExpedition {
         }
     }
 }
+

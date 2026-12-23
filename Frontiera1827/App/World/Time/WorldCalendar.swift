@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum WorldSeason: String, Codable, CaseIterable, Identifiable {
@@ -60,6 +59,7 @@ struct WorldBirthday: Codable, Equatable, Identifiable {
     }
 }
 
+/// Associa stagioni, eventi e compleanni alle date del mondo di gioco.
 struct WorldCalendar: Codable {
 
     private(set) var events: [WorldCalendarEvent]
@@ -79,7 +79,7 @@ struct WorldCalendar: Codable {
         self.birthdays = birthdays
     }
 
-    // MARK: - Seasons
+    // MARK: - Stagioni
 
     func season(on date: Date) -> WorldSeason {
         let month = calendar.component(.month, from: date)
@@ -100,7 +100,7 @@ struct WorldCalendar: Codable {
         season(on: clock.currentDate)
     }
 
-    // MARK: - Events
+    // MARK: - Eventi
 
     mutating func addEvent(_ event: WorldCalendarEvent) {
         guard !events.contains(where: { $0.id == event.id }) else {
@@ -133,7 +133,7 @@ struct WorldCalendar: Codable {
         }
     }
 
-    // MARK: - Birthdays
+    // MARK: - Compleanni
 
     mutating func registerBirthday(_ birthday: WorldBirthday) {
         guard !birthdays.contains(where: { $0.id == birthday.id }) else {
@@ -162,8 +162,9 @@ struct WorldCalendar: Codable {
         )
 
         guard let birthYear = birthComponents.year,
-              let currentYear = currentComponents.year,
-              date >= birthday.birthDate else {
+            let currentYear = currentComponents.year,
+            date >= birthday.birthDate
+        else {
             return 0
         }
 
@@ -174,8 +175,7 @@ struct WorldCalendar: Codable {
         let birthDay = birthComponents.day ?? 1
         let currentDay = currentComponents.day ?? 1
 
-        if currentMonth < birthMonth ||
-            (currentMonth == birthMonth && currentDay < birthDay) {
+        if currentMonth < birthMonth || (currentMonth == birthMonth && currentDay < birthDay) {
             years -= 1
         }
 
@@ -184,14 +184,12 @@ struct WorldCalendar: Codable {
 
     func birthdays(on date: Date) -> [WorldBirthday] {
         birthdays.filter {
-            calendar.component(.month, from: $0.birthDate) ==
-                calendar.component(.month, from: date) &&
-            calendar.component(.day, from: $0.birthDate) ==
-                calendar.component(.day, from: date)
+            calendar.component(.month, from: $0.birthDate) == calendar.component(.month, from: date)
+                && calendar.component(.day, from: $0.birthDate) == calendar.component(.day, from: date)
         }
     }
 
-    // MARK: - Calendar Information
+    // MARK: - Informazioni sul calendario
 
     func dayOfWeek(for date: Date) -> String {
         let formatter = DateFormatter()
@@ -212,16 +210,18 @@ struct WorldCalendar: Codable {
     }
 
     func isLeapYear(_ year: Int) -> Bool {
-        guard let date = calendar.date(
-            from: DateComponents(year: year, month: 1, day: 1)
-        ) else {
+        guard
+            let date = calendar.date(
+                from: DateComponents(year: year, month: 1, day: 1)
+            )
+        else {
             return false
         }
 
         return daysInYear(containing: date) == 366
     }
 
-    // MARK: - Current Date
+    // MARK: - Data corrente
 
     func today(using clock: WorldClock) -> [WorldCalendarEvent] {
         events(on: clock.currentDate)
@@ -231,4 +231,3 @@ struct WorldCalendar: Codable {
         birthdays(on: clock.currentDate)
     }
 }
-

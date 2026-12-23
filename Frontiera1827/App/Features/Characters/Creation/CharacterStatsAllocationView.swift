@@ -1,17 +1,20 @@
 import SwiftUI
 
+/// Controlla i punti disponibili e i limiti applicati alla creazione del personaggio.
 struct CharacterStatsAllocationView: View {
     let onConfirm: ([String: Int], [String: Int]) -> Void
 
     @State private var attributeValues: [String: Int] =
-        Dictionary(uniqueKeysWithValues: CharacterAttribute.allCases.map {
-            ($0.rawValue, 2)
-        })
+        Dictionary(
+            uniqueKeysWithValues: CharacterAttribute.allCases.map {
+                ($0.rawValue, 2)
+            })
 
     @State private var abilityValues: [String: Int] =
-        Dictionary(uniqueKeysWithValues: CharacterAbility.allCases.map {
-            ($0.rawValue, 0)
-        })
+        Dictionary(
+            uniqueKeysWithValues: CharacterAbility.allCases.map {
+                ($0.rawValue, 0)
+            })
 
     private let availableAttributeValues = [2, 3, 4]
     private let requiredAttributeValues = [2, 2, 3, 3, 4]
@@ -30,8 +33,7 @@ struct CharacterStatsAllocationView: View {
     }
 
     private var abilitiesAreValid: Bool {
-        assignedAbilityPoints == 18 &&
-        abilityValues.values.allSatisfy { (0...3).contains($0) }
+        assignedAbilityPoints == 18 && abilityValues.values.allSatisfy { (0...3).contains($0) }
     }
 
     private var canConfirm: Bool {
@@ -131,7 +133,8 @@ struct CharacterStatsAllocationView: View {
                                     title: ability.rawValue,
                                     value: abilityValues[ability.rawValue, default: 0],
                                     canDecrease: abilityValues[ability.rawValue, default: 0] > 0,
-                                    canIncrease: abilityValues[ability.rawValue, default: 0] < 3 && remainingAbilityPoints > 0,
+                                    canIncrease: abilityValues[ability.rawValue, default: 0] < 3
+                                        && remainingAbilityPoints > 0,
                                     gold: gold,
                                     onDecrease: { changeAbility(ability, by: -1) },
                                     onIncrease: { changeAbility(ability, by: 1) }

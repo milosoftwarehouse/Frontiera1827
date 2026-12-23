@@ -1,4 +1,3 @@
-
 import Foundation
 
 struct WorldTimeSaveData: Codable {
@@ -38,6 +37,7 @@ enum WorldTimeStoreError: LocalizedError {
     }
 }
 
+/// Conserva i dati necessari per ripristinare l’orologio del mondo.
 final class WorldTimeStore {
 
     private let fileURL: URL
@@ -53,7 +53,8 @@ final class WorldTimeStore {
                 create: true
             )
 
-            let worldDirectory = directory
+            let worldDirectory =
+                directory
                 .appendingPathComponent("FRONTIERA1827", isDirectory: true)
                 .appendingPathComponent("World", isDirectory: true)
 
@@ -62,12 +63,13 @@ final class WorldTimeStore {
                 withIntermediateDirectories: true
             )
 
-            self.fileURL = worldDirectory
+            self.fileURL =
+                worldDirectory
                 .appendingPathComponent("WorldTime.json")
         }
     }
 
-    // MARK: - Save
+    // MARK: - Salvataggio
 
     func save(_ simulation: WorldTimeSimulation) throws {
         let saveData = WorldTimeSaveData(
@@ -91,7 +93,7 @@ final class WorldTimeStore {
         try data.write(to: fileURL, options: .atomic)
     }
 
-    // MARK: - Load
+    // MARK: - Caricamento
 
     func load() throws -> WorldTimeSimulation {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
@@ -115,13 +117,13 @@ final class WorldTimeStore {
         return saveData.restore()
     }
 
-    // MARK: - Availability
+    // MARK: - Disponibilità
 
     var hasSave: Bool {
         FileManager.default.fileExists(atPath: fileURL.path)
     }
 
-    // MARK: - Delete
+    // MARK: - Eliminazione
 
     func deleteSave() throws {
         guard hasSave else {
@@ -131,4 +133,3 @@ final class WorldTimeStore {
         try FileManager.default.removeItem(at: fileURL)
     }
 }
-

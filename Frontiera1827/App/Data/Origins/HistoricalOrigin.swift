@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum HistoricalPoliticalStatus: String, CaseIterable, Identifiable {
@@ -41,6 +40,7 @@ enum HistoricalVerificationStatus: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// Descrive il territorio, lo stato politico e il grado di verifica di un’origine.
 struct HistoricalOrigin: Identifiable, Hashable {
     let id: String
     let name: String
@@ -74,4 +74,3 @@ struct HistoricalOrigin: Identifiable, Hashable {
         self.referenceDate = referenceDate
     }
 }
-

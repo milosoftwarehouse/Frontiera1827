@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum WorldInspectionPointRegistryError: LocalizedError {
@@ -18,6 +17,7 @@ enum WorldInspectionPointRegistryError: LocalizedError {
     }
 }
 
+/// Organizza i punti di ispezione e ne gestisce la disponibilità.
 final class WorldInspectionPointRegistry {
 
     private var points: [UUID: WorldInspectionPoint] = [:]
@@ -27,14 +27,15 @@ final class WorldInspectionPointRegistry {
         self.store = store
 
         if let store,
-           let savedPoints = try? store.load() {
+            let savedPoints = try? store.load()
+        {
             for point in savedPoints where point.isValid {
                 points[point.id] = point
             }
         }
     }
 
-    // MARK: - Registration
+    // MARK: - Registrazione
 
     func register(_ point: WorldInspectionPoint) throws {
         guard point.isValid else {
@@ -49,7 +50,7 @@ final class WorldInspectionPointRegistry {
         persist()
     }
 
-    // MARK: - Update
+    // MARK: - Aggiornamento
 
     func update(_ point: WorldInspectionPoint) throws {
         guard point.isValid else {
@@ -64,7 +65,7 @@ final class WorldInspectionPointRegistry {
         persist()
     }
 
-    // MARK: - Retrieval
+    // MARK: - Recupero
 
     func point(withID id: UUID) -> WorldInspectionPoint? {
         points[id]
@@ -77,8 +78,7 @@ final class WorldInspectionPointRegistry {
     func points(in sceneID: String) -> [WorldInspectionPoint] {
         points.values
             .filter {
-                $0.sceneID == sceneID &&
-                $0.isEnabled
+                $0.sceneID == sceneID && $0.isEnabled
             }
             .sorted {
                 $0.createdAt < $1.createdAt
@@ -91,16 +91,14 @@ final class WorldInspectionPointRegistry {
     ) -> [WorldInspectionPoint] {
         points.values
             .filter {
-                $0.sceneID == sceneID &&
-                $0.category == category &&
-                $0.isEnabled
+                $0.sceneID == sceneID && $0.category == category && $0.isEnabled
             }
             .sorted {
                 $0.createdAt < $1.createdAt
             }
     }
 
-    // MARK: - Removal
+    // MARK: - Rimozione
 
     func remove(pointID: UUID) throws {
         guard points[pointID] != nil else {
@@ -111,7 +109,7 @@ final class WorldInspectionPointRegistry {
         persist()
     }
 
-    // MARK: - Queries
+    // MARK: - Consultazione
 
     func contains(pointID: UUID) -> Bool {
         points[pointID] != nil
@@ -121,9 +119,7 @@ final class WorldInspectionPointRegistry {
         playerCreatedPointIn sceneID: String
     ) -> Bool {
         points.values.contains {
-            $0.sceneID == sceneID &&
-            $0.isPlayerCreated &&
-            $0.isEnabled
+            $0.sceneID == sceneID && $0.isPlayerCreated && $0.isEnabled
         }
     }
 
@@ -131,7 +127,7 @@ final class WorldInspectionPointRegistry {
         points.count
     }
 
-    // MARK: - Persistence
+    // MARK: - Persistenza
 
     private func persist() {
         guard let store else { return }
@@ -145,4 +141,3 @@ final class WorldInspectionPointRegistry {
         }
     }
 }
-

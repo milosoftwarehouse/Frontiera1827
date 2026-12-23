@@ -1,6 +1,6 @@
-
 import Foundation
 
+/// Coordina il trascorrere del tempo e gli effetti dell’attività sul protagonista.
 final class PlayerCharacterSimulationController {
 
     private let world: WorldSimulationCoordinator
@@ -22,13 +22,13 @@ final class PlayerCharacterSimulationController {
         self.physiology.synchronizeClock(to: world.currentDate)
     }
 
-    // MARK: - Activity
+    // MARK: - Attività
 
     func setActivity(_ activity: CharacterActivityLevel) {
         currentActivity = activity
     }
 
-    // MARK: - Time Simulation
+    // MARK: - Simulazione del tempo
 
     @discardableResult
     func advanceMinutes(
@@ -72,7 +72,7 @@ final class PlayerCharacterSimulationController {
         return update
     }
 
-    // MARK: - Physiology Update
+    // MARK: - Aggiornamento fisiologico
 
     private func updatePhysiology(
         recovery: CharacterRecoveryMode = .none
@@ -85,7 +85,7 @@ final class PlayerCharacterSimulationController {
         )
     }
 
-    // MARK: - Food and Water
+    // MARK: - Cibo e acqua
 
     func eat(calories: Double) {
         physiology.eat(calories: calories)
@@ -95,7 +95,7 @@ final class PlayerCharacterSimulationController {
         physiology.drink(milliliters: milliliters)
     }
 
-    // MARK: - Direct Rest and Sleep
+    // MARK: - Riposo e sonno immediati
 
     func rest(for seconds: Double) {
         physiology.rest(for: seconds)
@@ -105,7 +105,7 @@ final class PlayerCharacterSimulationController {
         physiology.sleep(for: seconds)
     }
 
-    // MARK: - Character Data
+    // MARK: - Dati del personaggio
 
     func currentCharacter() -> PlayerCharacter {
         physiology.currentCharacter()
@@ -147,4 +147,3 @@ final class PlayerCharacterSimulationController {
         world.currentWeather
     }
 }
-

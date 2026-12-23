@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum WorldContainerServiceError: LocalizedError {
@@ -36,6 +35,7 @@ enum WorldContainerServiceError: LocalizedError {
     }
 }
 
+/// Verifica i vincoli fisici e impedisce che un contenitore contenga sé stesso.
 final class WorldContainerService {
 
     private let objectRegistry: WorldObjectRegistry
@@ -49,7 +49,7 @@ final class WorldContainerService {
         self.containerRegistry = containerRegistry
     }
 
-    // MARK: - Store
+    // MARK: - Deposito
 
     func store(
         objectID: UUID,
@@ -57,13 +57,15 @@ final class WorldContainerService {
     ) throws {
 
         guard let object = objectRegistry.object(withID: objectID),
-              !object.isDestroyed else {
+            !object.isDestroyed
+        else {
             throw WorldContainerServiceError.objectNotFound
         }
 
         guard let container = objectRegistry.object(withID: containerID),
-              container.category == .container,
-              !container.isDestroyed else {
+            container.category == .container,
+            !container.isDestroyed
+        else {
             throw WorldContainerServiceError.invalidContainer
         }
 
@@ -83,19 +85,23 @@ final class WorldContainerService {
             throw WorldContainerServiceError.objectCannotBeStored
         }
 
-        guard !wouldCreateCircularContainment(
-            objectID: objectID,
-            inside: containerID
-        ) else {
+        guard
+            !wouldCreateCircularContainment(
+                objectID: objectID,
+                inside: containerID
+            )
+        else {
             throw WorldContainerServiceError.circularContainment
         }
 
         let contents = objectRegistry.objects(in: containerID)
 
-        guard state.canContain(
-            object,
-            currentContents: contents
-        ) else {
+        guard
+            state.canContain(
+                object,
+                currentContents: contents
+            )
+        else {
             throw WorldContainerServiceError.capacityExceeded
         }
 
@@ -105,7 +111,7 @@ final class WorldContainerService {
         )
     }
 
-    // MARK: - Take
+    // MARK: - Prelievo
 
     func take(
         objectID: UUID,
@@ -114,13 +120,15 @@ final class WorldContainerService {
     ) throws {
 
         guard let object = objectRegistry.object(withID: objectID),
-              !object.isDestroyed else {
+            !object.isDestroyed
+        else {
             throw WorldContainerServiceError.objectNotFound
         }
 
         guard let container = objectRegistry.object(withID: containerID),
-              container.category == .container,
-              !container.isDestroyed else {
+            container.category == .container,
+            !container.isDestroyed
+        else {
             throw WorldContainerServiceError.invalidContainer
         }
 
@@ -129,7 +137,8 @@ final class WorldContainerService {
         }
 
         guard object.location.kind == .insideContainer,
-              object.location.parentObjectID == containerID else {
+            object.location.parentObjectID == containerID
+        else {
             throw WorldContainerServiceError.objectNotStored
         }
 
@@ -143,7 +152,7 @@ final class WorldContainerService {
         )
     }
 
-    // MARK: - Queries
+    // MARK: - Consultazione
 
     func contents(of containerID: UUID) -> [WorldObject] {
         objectRegistry.objects(in: containerID)
@@ -179,7 +188,7 @@ final class WorldContainerService {
         )
     }
 
-    // MARK: - Circular Containment
+    // MARK: - Contenimento circolare
 
     private func wouldCreateCircularContainment(
         objectID: UUID,
@@ -198,11 +207,11 @@ final class WorldContainerService {
                 return true
             }
 
-            currentID = objectRegistry.object(withID: id)?
+            currentID =
+                objectRegistry.object(withID: id)?
                 .location.parentObjectID
         }
 
         return false
     }
 }
-

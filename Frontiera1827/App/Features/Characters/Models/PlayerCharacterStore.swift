@@ -1,6 +1,6 @@
-
 import Foundation
 
+/// Conserva il personaggio codificato nelle preferenze locali.
 enum PlayerCharacterStore {
     private static let storageKey = "FRONTIERA1827_PlayerCharacter"
 
@@ -27,4 +27,3 @@ enum PlayerCharacterStore {
         UserDefaults.standard.data(forKey: storageKey) != nil
     }
 }
-

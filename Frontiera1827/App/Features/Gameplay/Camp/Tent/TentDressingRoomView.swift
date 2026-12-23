@@ -47,6 +47,7 @@ struct TentDressingSlot: Identifiable {
     }
 }
 
+/// Organizza i capi per posizione sul corpo e permette di cambiare abbigliamento.
 struct TentDressingRoomView: View {
     let character: PlayerCharacter
     let slots: [TentDressingSlot]
@@ -60,25 +61,38 @@ struct TentDressingRoomView: View {
     private let paper = Color(red: 0.94, green: 0.86, blue: 0.70)
     private let occupied = Color(red: 0.34, green: 0.48, blue: 0.29)
 
+    @State private var query = ""
+    @State private var occupiedOnly = false
+
+    private var visibleSlots: [TentDressingSlot] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return slots.filter { slot in
+            if occupiedOnly && slot.objectName == nil && slot.contents.isEmpty { return false }
+            return term.isEmpty || slot.title.localizedStandardContains(term)
+                || slot.objectName?.localizedStandardContains(term) == true
+                || slot.contents.contains { $0.name.localizedStandardContains(term) }
+        }
+    }
+
     private var isFemale: Bool {
         let value = character.gender.lowercased()
         return value.contains("female") || value.contains("donna")
     }
 
     private var clothingSlots: [TentDressingSlot] {
-        slots.filter { $0.group == .clothing }
+        visibleSlots.filter { $0.group == .clothing }
     }
 
     private var legSlots: [TentDressingSlot] {
-        slots.filter { $0.group == .legs }
+        visibleSlots.filter { $0.group == .legs }
     }
 
     private var handAndEquipmentSlots: [TentDressingSlot] {
-        slots.filter { $0.group == .equipment }
+        visibleSlots.filter { $0.group == .equipment }
     }
 
     private var storageSlots: [TentDressingSlot] {
-        slots.filter { $0.group == .storage }
+        visibleSlots.filter { $0.group == .storage }
     }
 
     private var occupiedCount: Int {
@@ -87,7 +101,8 @@ struct TentDressingRoomView: View {
 
     private var objectCount: Int {
         slots.reduce(into: 0) { count, slot in
-            count += slot.contents.isEmpty
+            count +=
+                slot.contents.isEmpty
                 ? (slot.objectName == nil ? 0 : 1)
                 : slot.contents.count
         }
@@ -97,30 +112,61 @@ struct TentDressingRoomView: View {
         VStack(alignment: .leading, spacing: 16) {
             header
             characterCard
-            slotSection(
-                title: "ABBIGLIAMENTO",
-                subtitle: "Indumenti della parte superiore",
-                icon: "tshirt.fill",
-                slots: clothingSlots
-            )
-            slotSection(
-                title: "GAMBE",
-                subtitle: "Jeans e calzature",
-                icon: "figure.walk",
-                slots: legSlots
-            )
-            slotSection(
-                title: "MANI E ATTREZZATURA",
-                subtitle: "Oggetti impugnati e agganciati alla cintura",
-                icon: "hand.raised.fill",
-                slots: handAndEquipmentSlots
-            )
-            slotSection(
-                title: "TASCHE E CAPI CONTENITORE",
-                subtitle: "Tutti gli scomparti dei capi indossati",
-                icon: "shippingbox.fill",
-                slots: storageSlots
-            )
+            HStack {
+                Image(systemName: "magnifyingglass")
+                TextField("Cerca un capo, una tasca o un oggetto", text: $query)
+                    .autocorrectionDisabled()
+                if !query.isEmpty {
+                    Button("Cancella", systemImage: "xmark.circle.fill") { query = "" }
+                        .labelStyle(.iconOnly)
+                }
+            }
+            .padding(12)
+            .background(paper, in: RoundedRectangle(cornerRadius: 10))
+            .foregroundStyle(ink)
+            Toggle("Solo spazi occupati", isOn: $occupiedOnly)
+                .foregroundStyle(paper)
+                .tint(occupied)
+            if visibleSlots.isEmpty {
+                Button("Nessun risultato · Mostra tutto") {
+                    query = ""
+                    occupiedOnly = false
+                }
+                .foregroundStyle(paper)
+                .padding(.vertical, 12)
+            }
+            if !clothingSlots.isEmpty {
+                slotSection(
+                    title: "ABBIGLIAMENTO",
+                    subtitle: "Indumenti della parte superiore",
+                    icon: "tshirt.fill",
+                    slots: clothingSlots
+                )
+            }
+            if !legSlots.isEmpty {
+                slotSection(
+                    title: "GAMBE",
+                    subtitle: "Jeans e calzature",
+                    icon: "figure.walk",
+                    slots: legSlots
+                )
+            }
+            if !handAndEquipmentSlots.isEmpty {
+                slotSection(
+                    title: "MANI E ATTREZZATURA",
+                    subtitle: "Oggetti impugnati e agganciati alla cintura",
+                    icon: "hand.raised.fill",
+                    slots: handAndEquipmentSlots
+                )
+            }
+            if !storageSlots.isEmpty {
+                slotSection(
+                    title: "TASCHE E CAPI CONTENITORE",
+                    subtitle: "Tutti gli scomparti dei capi indossati",
+                    icon: "shippingbox.fill",
+                    slots: storageSlots
+                )
+            }
         }
         .padding(14)
         .background(
@@ -151,7 +197,7 @@ struct TentDressingRoomView: View {
                     .font(.system(size: 15, weight: .black, design: .serif))
                     .tracking(0.7)
                     .foregroundStyle(paper)
-                Text("Trascina un oggetto su uno slot compatibile.")
+                Text("Tocca un oggetto per vedere le azioni disponibili.")
                     .font(.system(size: 11, weight: .medium, design: .serif))
                     .foregroundStyle(paper.opacity(0.72))
             }
@@ -165,7 +211,7 @@ struct TentDressingRoomView: View {
             Image(isFemale ? "TentProtagonistFemale" : "TentProtagonistMale")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 112, height: 148)
+                .frame(width: 80, height: 108)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 8) {
@@ -184,12 +230,12 @@ struct TentDressingRoomView: View {
                     .fill(gold.opacity(0.55))
                     .frame(width: 44, height: 1)
 
-                Text("\(objectCount) oggetti · \(occupiedCount) slot occupati")
+                Text("\(objectCount) oggetti · \(occupiedCount) spazi occupati")
                     .font(.system(size: 11, weight: .medium, design: .serif))
                     .foregroundStyle(paper.opacity(0.8))
 
-                Label("Tocca uno slot o trascina un oggetto", systemImage: "hand.draw")
-                    .font(.system(size: 10, weight: .medium, design: .serif))
+                Label("Trascina dalle mani o dalle tasche per spostare un oggetto.", systemImage: "hand.draw")
+                    .font(.system(size: 13, weight: .medium, design: .serif))
                     .foregroundStyle(gold)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -264,7 +310,7 @@ struct TentDressingRoomView: View {
     private func slotCard(_ slot: TentDressingSlot) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Button {
-                onSelect(slot.id)
+                if slot.objectID != nil { onSelect(slot.id) }
             } label: {
                 HStack(spacing: 9) {
                     Image(systemName: slot.symbol)
@@ -272,19 +318,23 @@ struct TentDressingRoomView: View {
                         .foregroundStyle(slot.objectName == nil && slot.contents.isEmpty ? gold : paper)
                         .frame(width: 30, height: 30)
                         .background(
-                            slot.objectName == nil && slot.contents.isEmpty ? gold.opacity(0.12) : occupied.opacity(0.8),
+                            slot.objectName == nil && slot.contents.isEmpty
+                                ? gold.opacity(0.12) : occupied.opacity(0.8),
                             in: Circle()
                         )
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(slot.title)
-                            .font(.system(size: 11, weight: .bold, design: .serif))
+                            .font(.system(size: 14, weight: .bold, design: .serif))
                             .foregroundStyle(paper)
                             .lineLimit(2)
 
                         if slot.contents.isEmpty {
                             Text(slot.objectName ?? "Vuoto")
-                                .font(.system(size: 10, weight: slot.objectName == nil ? .regular : .semibold, design: .serif))
+                                .font(
+                                    .system(
+                                        size: 13, weight: slot.objectName == nil ? .regular : .semibold, design: .serif)
+                                )
                                 .foregroundStyle(slot.objectName == nil ? paper.opacity(0.58) : paper.opacity(0.9))
                                 .lineLimit(2)
                         } else {
@@ -303,13 +353,15 @@ struct TentDressingRoomView: View {
                             .overlay(Circle().stroke(paper.opacity(0.8), lineWidth: 0.7))
                     }
 
-                    Image(systemName: "chevron.right")
+                    Image(systemName: slot.objectID == nil ? "arrow.down.to.line" : "chevron.right")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(paper.opacity(0.45))
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(slot.objectID == nil)
 
             if !slot.contents.isEmpty {
                 VStack(spacing: 4) {
@@ -322,7 +374,7 @@ struct TentDressingRoomView: View {
                                     .font(.system(size: 5))
                                     .foregroundStyle(gold)
                                 Text(object.name)
-                                    .font(.system(size: 10, weight: .medium, design: .serif))
+                                    .font(.system(size: 13, weight: .medium, design: .serif))
                                     .foregroundStyle(paper.opacity(0.92))
                                     .lineLimit(1)
                                 Spacer(minLength: 0)
@@ -331,7 +383,7 @@ struct TentDressingRoomView: View {
                                     .foregroundStyle(paper.opacity(0.48))
                             }
                             .padding(.horizontal, 9)
-                            .padding(.vertical, 6)
+                            .frame(minHeight: 44)
                             .background(ink.opacity(0.32), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                             .contentShape(Rectangle())
                         }
@@ -345,10 +397,14 @@ struct TentDressingRoomView: View {
         }
         .padding(9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(red: 0.30, green: 0.23, blue: 0.16), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+        .background(
+            Color(red: 0.30, green: 0.23, blue: 0.16), in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+        )
         .overlay {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .stroke(slot.objectName != nil || !slot.contents.isEmpty ? gold.opacity(0.65) : gold.opacity(0.26), lineWidth: 1)
+                .stroke(
+                    slot.objectName != nil || !slot.contents.isEmpty ? gold.opacity(0.65) : gold.opacity(0.26),
+                    lineWidth: 1)
         }
         .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         .dropDestination(for: String.self) { values, _ in
@@ -364,8 +420,9 @@ struct TentDressingRoomView: View {
             return false
         }
         .draggable(slot.draggableObjectID?.uuidString ?? "")
-        .accessibilityHint(slot.containerID != nil
-            ? "Trascina qui per riporre un oggetto in questo scomparto. Tocca un contenuto per i dettagli."
-            : "Trascina qui un oggetto compatibile o tocca per selezionare.")
+        .accessibilityHint(
+            slot.containerID != nil
+                ? "Trascina qui per riporre un oggetto in questo scomparto. Tocca un contenuto per i dettagli."
+                : "Trascina qui un oggetto compatibile o tocca per selezionare.")
     }
 }

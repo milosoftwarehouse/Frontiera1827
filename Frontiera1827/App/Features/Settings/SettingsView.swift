@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Permette di modificare le preferenze condivise dalle schermate del gioco.
 struct SettingsView: View {
     @Environment(GameSettings.self) private var settings
     let onBack: () -> Void
@@ -119,4 +120,3 @@ struct SettingsView: View {
         .opacity(enabled ? 1 : 0.45)
     }
 }
-

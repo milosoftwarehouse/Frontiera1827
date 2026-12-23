@@ -1,4 +1,3 @@
-
 import Foundation
 
 struct WorldTimeUpdate {
@@ -22,6 +21,7 @@ struct WorldTimeUpdate {
     }
 }
 
+/// Rileva gli eventi del calendario attraversati durante un avanzamento del tempo.
 final class WorldTimeSimulation {
 
     private(set) var clock: WorldClock
@@ -41,7 +41,7 @@ final class WorldTimeSimulation {
         self.calendar = calendar
     }
 
-    // MARK: - Time Advancement
+    // MARK: - Avanzamento del tempo
 
     @discardableResult
     func advanceMinutes(_ minutes: Double) -> WorldTimeUpdate? {
@@ -73,8 +73,9 @@ final class WorldTimeSimulation {
     @discardableResult
     func advanceSeconds(_ seconds: Double) -> WorldTimeUpdate? {
         guard !clock.isPaused,
-              seconds.isFinite,
-              seconds > 0 else {
+            seconds.isFinite,
+            seconds > 0
+        else {
             return nil
         }
 
@@ -99,11 +100,12 @@ final class WorldTimeSimulation {
         let previousDay = gregorianCalendar.startOfDay(for: previousDate)
         let currentDay = gregorianCalendar.startOfDay(for: currentDate)
 
-        let daysPassed = gregorianCalendar.dateComponents(
-            [.day],
-            from: previousDay,
-            to: currentDay
-        ).day ?? 0
+        let daysPassed =
+            gregorianCalendar.dateComponents(
+                [.day],
+                from: previousDay,
+                to: currentDay
+            ).day ?? 0
 
         let triggeredEvents = eventsBetween(
             previousDate,
@@ -129,7 +131,7 @@ final class WorldTimeSimulation {
         )
     }
 
-    // MARK: - Clock Control
+    // MARK: - Controllo dell’orologio
 
     func pause() {
         clock.pause()
@@ -143,7 +145,7 @@ final class WorldTimeSimulation {
         clock.setTimeScale(scale)
     }
 
-    // MARK: - Calendar Access
+    // MARK: - Accesso al calendario
 
     func addEvent(_ event: WorldCalendarEvent) {
         calendar.addEvent(event)
@@ -157,7 +159,7 @@ final class WorldTimeSimulation {
         calendar.currentSeason(using: clock)
     }
 
-    // MARK: - Event Detection
+    // MARK: - Rilevamento degli eventi
 
     private func eventsBetween(
         _ startDate: Date,
@@ -173,8 +175,7 @@ final class WorldTimeSimulation {
                 )
             }
 
-            return event.date > startDate &&
-                   event.date <= endDate
+            return event.date > startDate && event.date <= endDate
         }
     }
 
@@ -190,7 +191,8 @@ final class WorldTimeSimulation {
         )
 
         guard let month = components.month,
-              let day = components.day else {
+            let day = components.day
+        else {
             return false
         }
 
@@ -203,9 +205,11 @@ final class WorldTimeSimulation {
             occurrenceComponents.month = month
             occurrenceComponents.day = day
 
-            guard let occurrence = gregorianCalendar.date(
-                from: occurrenceComponents
-            ) else {
+            guard
+                let occurrence = gregorianCalendar.date(
+                    from: occurrenceComponents
+                )
+            else {
                 continue
             }
 
@@ -217,7 +221,7 @@ final class WorldTimeSimulation {
         return false
     }
 
-    // MARK: - Birthday Detection
+    // MARK: - Rilevamento dei compleanni
 
     private func birthdaysBetween(
         _ startDate: Date,
@@ -245,7 +249,8 @@ final class WorldTimeSimulation {
         )
 
         guard let month = components.month,
-              let day = components.day else {
+            let day = components.day
+        else {
             return false
         }
 
@@ -258,9 +263,11 @@ final class WorldTimeSimulation {
             occurrenceComponents.month = month
             occurrenceComponents.day = day
 
-            guard let occurrence = gregorianCalendar.date(
-                from: occurrenceComponents
-            ) else {
+            guard
+                let occurrence = gregorianCalendar.date(
+                    from: occurrenceComponents
+                )
+            else {
                 continue
             }
 
@@ -272,4 +279,3 @@ final class WorldTimeSimulation {
         return false
     }
 }
-

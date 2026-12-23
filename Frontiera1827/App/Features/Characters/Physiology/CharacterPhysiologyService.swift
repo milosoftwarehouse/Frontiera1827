@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum CharacterPhysiologyServiceError: LocalizedError {
@@ -15,6 +14,7 @@ enum CharacterPhysiologyServiceError: LocalizedError {
     }
 }
 
+/// Coordina gli aggiornamenti fisiologici dei personaggi registrati.
 final class CharacterPhysiologyService {
 
     private var controllers: [UUID: CharacterPhysiologyController]
@@ -25,7 +25,7 @@ final class CharacterPhysiologyService {
         self.controllers = [:]
     }
 
-    // MARK: - Registration
+    // MARK: - Registrazione
 
     @discardableResult
     func register(
@@ -51,7 +51,7 @@ final class CharacterPhysiologyService {
         return controller
     }
 
-    // MARK: - Access
+    // MARK: - Accesso
 
     func controller(
         for characterID: UUID
@@ -72,7 +72,7 @@ final class CharacterPhysiologyService {
         controllers.count
     }
 
-    // MARK: - Simulation
+    // MARK: - Simulazione
 
     func updateCharacter(
         characterID: UUID,
@@ -107,7 +107,7 @@ final class CharacterPhysiologyService {
         }
     }
 
-    // MARK: - Persistence
+    // MARK: - Persistenza
 
     func saveCharacter(characterID: UUID) throws {
         let controller = try self.controller(for: characterID)
@@ -127,7 +127,7 @@ final class CharacterPhysiologyService {
         }
     }
 
-    // MARK: - Removal
+    // MARK: - Rimozione
 
     func unregister(
         characterID: UUID,
@@ -145,4 +145,3 @@ final class CharacterPhysiologyService {
         controllers.removeValue(forKey: characterID)
     }
 }
-

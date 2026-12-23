@@ -1,4 +1,3 @@
-
 import SwiftUI
 
 enum ProtagonistGender {
@@ -6,6 +5,7 @@ enum ProtagonistGender {
     case female
 }
 
+/// Avvia la creazione del protagonista con la scelta del genere.
 struct CharacterCreationView: View {
     let onContinue: (ProtagonistGender) -> Void
 
@@ -104,10 +104,12 @@ struct CharacterCreationView: View {
                 .tracking(2)
                 .foregroundStyle(.white)
 
-            Text("La scelta del personaggio donna sarà una delle possibilità offerte dal prossimo aggiornamento, quando uscirà.")
-                .font(.system(size: 10, weight: .medium, design: .serif))
-                .foregroundStyle(.white.opacity(0.78))
-                .fixedSize(horizontal: false, vertical: true)
+            Text(
+                "La scelta del personaggio donna sarà una delle possibilità offerte dal prossimo aggiornamento, quando uscirà."
+            )
+            .font(.system(size: 10, weight: .medium, design: .serif))
+            .foregroundStyle(.white.opacity(0.78))
+            .fixedSize(horizontal: false, vertical: true)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,18 +169,17 @@ struct CharacterCreationView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 250)
             .clipShape(RoundedRectangle(cornerRadius: 10))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .stroke(
-                            isSelected ? gold : gold.opacity(0.32),
-                            lineWidth: isSelected ? 2.5 : 1
-                        )
-                }
-                .shadow(color: isSelected ? gold.opacity(0.24) : .black.opacity(0.3), radius: 10, y: 5)
+            .overlay {
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(
+                        isSelected ? gold : gold.opacity(0.32),
+                        lineWidth: isSelected ? 2.5 : 1
+                    )
+            }
+            .shadow(color: isSelected ? gold.opacity(0.24) : .black.opacity(0.3), radius: 10, y: 5)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(gender == .male ? "Personaggio uomo" : "Personaggio donna")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
-

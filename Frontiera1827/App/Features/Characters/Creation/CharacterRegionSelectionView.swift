@@ -1,7 +1,6 @@
-
-
 import SwiftUI
 
+/// Restringe la scelta dell’origine alla regione selezionata.
 struct CharacterRegionSelectionView: View {
     let onBack: () -> Void
     let onContinue: (HistoricalRegion) -> Void
@@ -24,11 +23,20 @@ struct CharacterRegionSelectionView: View {
     }
 
     private let regions: [RegionOption] = [
-        RegionOption(region: .southAmerica, symbol: "globe.americas.fill", title: "SUD AMERICA", description: "Le terre del continente meridionale"),
-        RegionOption(region: .africa, symbol: "sun.horizon.fill", title: "AFRICA", description: "Regni, imperi e territori africani"),
-        RegionOption(region: .asia, symbol: "mountain.2.fill", title: "ASIA", description: "Le grandi terre dell'Oriente"),
-        RegionOption(region: .middleEast, symbol: "building.columns.fill", title: "MEDIO ORIENTE", description: "Antichi regni e territori del Levante"),
-        RegionOption(region: .oceania, symbol: "water.waves", title: "OCEANIA", description: "Isole e culture dell'immenso Pacifico")
+        RegionOption(
+            region: .southAmerica, symbol: "globe.americas.fill", title: "SUD AMERICA",
+            description: "Le terre del continente meridionale"),
+        RegionOption(
+            region: .africa, symbol: "sun.horizon.fill", title: "AFRICA",
+            description: "Regni, imperi e territori africani"),
+        RegionOption(
+            region: .asia, symbol: "mountain.2.fill", title: "ASIA", description: "Le grandi terre dell'Oriente"),
+        RegionOption(
+            region: .middleEast, symbol: "building.columns.fill", title: "MEDIO ORIENTE",
+            description: "Antichi regni e territori del Levante"),
+        RegionOption(
+            region: .oceania, symbol: "water.waves", title: "OCEANIA",
+            description: "Isole e culture dell'immenso Pacifico")
     ]
 
     var body: some View {

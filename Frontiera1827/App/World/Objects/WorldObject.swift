@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum WorldObjectCategory: String, Codable, CaseIterable {
@@ -107,6 +106,7 @@ struct WorldObjectLocation: Codable, Equatable {
     }
 }
 
+/// Rappresenta gli oggetti del mondo con posizione, proprietà fisiche e dati di gioco.
 struct WorldObject: Identifiable, Codable, Equatable {
     let id: UUID
     var name: String
@@ -155,7 +155,6 @@ struct WorldObject: Identifiable, Codable, Equatable {
         location.kind == .insideContainer
     }
 }
-
 
 enum WorldObjectCatalogID: String, Codable, CaseIterable {
     // Abbigliamento
@@ -291,7 +290,9 @@ struct WorldObjectCatalogEntry: Identifiable, Codable, Equatable {
         switch iconKey {
         case "rifle", "shotgun": "scope"
         case "revolver", "pistol": "pistol"
-        case "rifle_cartridge", "pistol_cartridge", "shotgun_shell", "revolver_cartridge", "gunpowder", "lead_ball", "lead_shot", "percussion_caps": "circle.grid.2x2.fill"
+        case "rifle_cartridge", "pistol_cartridge", "shotgun_shell", "revolver_cartridge", "gunpowder", "lead_ball",
+            "lead_shot", "percussion_caps":
+            "circle.grid.2x2.fill"
         case "powder_horn", "cartridge_box": "shippingbox.fill"
         case "ramrod", "bullet_mold": "wrench.and.screwdriver.fill"
         case "flint": "sparkle"
@@ -315,7 +316,9 @@ struct WorldObjectCatalogEntry: Identifiable, Codable, Equatable {
         case "lantern": "lamp.table.fill"
         case "compass": "safari.fill"
         case "spyglass": "binoculars.fill"
-        case "oats", "beans", "dried_fruit", "bread", "coffee", "tea", "salt", "sugar", "hardtack", "cornmeal", "salt_pork": "carrot.fill"
+        case "oats", "beans", "dried_fruit", "bread", "coffee", "tea", "salt", "sugar", "hardtack", "cornmeal",
+            "salt_pork":
+            "carrot.fill"
         case "raw_venison", "smoked_meat": "takeoutbag.and.cup.and.straw.fill"
         case "cooked_venison", "cooked_meat", "cooked_hunted_meat": "flame.fill"
         case "axe", "hatchet", "hammer": "hammer.fill"

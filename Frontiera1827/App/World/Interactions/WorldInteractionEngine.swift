@@ -1,4 +1,3 @@
-
 import Foundation
 
 struct WorldInteractionContext {
@@ -49,6 +48,7 @@ enum WorldInteractionError: LocalizedError {
     }
 }
 
+/// Verifica distanza e disponibilità delle mani per le interazioni fisiche.
 final class WorldInteractionEngine {
 
     private let registry: WorldObjectRegistry
@@ -57,7 +57,7 @@ final class WorldInteractionEngine {
         self.registry = registry
     }
 
-    // MARK: - Pick Up
+    // MARK: - Raccolta
 
     @discardableResult
     func pickUp(
@@ -89,7 +89,8 @@ final class WorldInteractionEngine {
         let selectedHand: WorldObjectHand
         if requiredHands == 2 {
             guard context.availableHands.contains(.left),
-                  context.availableHands.contains(.right) else {
+                context.availableHands.contains(.right)
+            else {
                 throw WorldInteractionError.multipleHandsRequired
             }
             selectedHand = .right
@@ -109,7 +110,7 @@ final class WorldInteractionEngine {
         return selectedHand
     }
 
-    // MARK: - Drop
+    // MARK: - Rilascio
 
     func drop(
         objectID: UUID,
@@ -129,8 +130,9 @@ final class WorldInteractionEngine {
         }
 
         guard position.x.isFinite,
-              position.y.isFinite,
-              position.z.isFinite else {
+            position.y.isFinite,
+            position.z.isFinite
+        else {
             throw WorldInteractionError.invalidPosition
         }
 
@@ -140,7 +142,7 @@ final class WorldInteractionEngine {
         )
     }
 
-    // MARK: - Validation
+    // MARK: - Verifica dei dati
 
     func canReach(
         objectID: UUID,
@@ -148,7 +150,8 @@ final class WorldInteractionEngine {
     ) -> Bool {
 
         guard let object = registry.object(withID: objectID),
-              !object.isDestroyed else {
+            !object.isDestroyed
+        else {
             return false
         }
 
@@ -161,4 +164,3 @@ final class WorldInteractionEngine {
         !context.availableHands.isEmpty
     }
 }
-

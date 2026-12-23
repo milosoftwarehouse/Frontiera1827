@@ -1,6 +1,6 @@
-
 import SwiftUI
 
+/// Consente di scegliere il ritratto da associare al personaggio.
 struct CharacterPortraitSelectionView: View {
     @Environment(GameSettings.self) private var settings
 
@@ -175,8 +175,8 @@ struct CharacterPortraitSelectionView: View {
                 .padding(.vertical, 14)
                 .background(
                     secondary
-                    ? darkWood.opacity(0.65)
-                    : darkWood.opacity(0.95)
+                        ? darkWood.opacity(0.65)
+                        : darkWood.opacity(0.95)
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: 4)
@@ -186,4 +186,3 @@ struct CharacterPortraitSelectionView: View {
         .buttonStyle(.plain)
     }
 }
-

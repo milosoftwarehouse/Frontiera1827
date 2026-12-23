@@ -1,6 +1,6 @@
-
 import Foundation
 
+/// Applica allo stato fisiologico gli effetti delle attività e del recupero.
 final class CharacterPhysiologyController {
 
     private(set) var state: CharacterPhysiologyState
@@ -9,7 +9,7 @@ final class CharacterPhysiologyController {
         self.state = state
     }
 
-    // MARK: - Simulation
+    // MARK: - Simulazione
 
     func update(
         to date: Date,
@@ -29,7 +29,7 @@ final class CharacterPhysiologyController {
         )
     }
 
-    // MARK: - Food and Water
+    // MARK: - Cibo e acqua
 
     func eat(calories: Double) {
         state.consumeFood(calories: calories)
@@ -39,7 +39,7 @@ final class CharacterPhysiologyController {
         state.drinkWater(milliliters: milliliters)
     }
 
-    // MARK: - Rest
+    // MARK: - Riposo
 
     func rest(for seconds: Double) {
         state.rest(seconds: seconds, sleeping: false)
@@ -49,7 +49,7 @@ final class CharacterPhysiologyController {
         state.rest(seconds: seconds, sleeping: true)
     }
 
-    // MARK: - Current Condition
+    // MARK: - Condizione attuale
 
     var currentCondition: CharacterPhysiologicalCondition {
         state.condition
@@ -89,4 +89,3 @@ final class CharacterPhysiologyController {
             || state.isHypothermic
     }
 }
-

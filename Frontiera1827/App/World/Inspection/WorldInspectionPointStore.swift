@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum WorldInspectionPointStoreError: LocalizedError {
@@ -15,6 +14,7 @@ enum WorldInspectionPointStoreError: LocalizedError {
     }
 }
 
+/// Salva e ripristina i punti di ispezione del mondo.
 final class WorldInspectionPointStore {
 
     private let fileURL: URL
@@ -30,7 +30,8 @@ final class WorldInspectionPointStore {
                 create: true
             )
 
-            let worldDirectory = directory
+            let worldDirectory =
+                directory
                 .appendingPathComponent("FRONTIERA1827", isDirectory: true)
                 .appendingPathComponent("World", isDirectory: true)
 
@@ -39,12 +40,13 @@ final class WorldInspectionPointStore {
                 withIntermediateDirectories: true
             )
 
-            self.fileURL = worldDirectory
+            self.fileURL =
+                worldDirectory
                 .appendingPathComponent("WorldInspectionPoints.json")
         }
     }
 
-    // MARK: - Save
+    // MARK: - Salvataggio
 
     func save(_ points: [WorldInspectionPoint]) throws {
         let encoder = JSONEncoder()
@@ -62,12 +64,14 @@ final class WorldInspectionPointStore {
         try data.write(to: fileURL, options: .atomic)
     }
 
-    // MARK: - Load
+    // MARK: - Caricamento
 
     func load() throws -> [WorldInspectionPoint] {
-        guard FileManager.default.fileExists(
-            atPath: fileURL.path
-        ) else {
+        guard
+            FileManager.default.fileExists(
+                atPath: fileURL.path
+            )
+        else {
             throw WorldInspectionPointStoreError.saveFileNotFound
         }
 
@@ -87,17 +91,16 @@ final class WorldInspectionPointStore {
         return points
     }
 
-    // MARK: - Availability
+    // MARK: - Disponibilità
 
     var hasSave: Bool {
         FileManager.default.fileExists(atPath: fileURL.path)
     }
 
-    // MARK: - Delete
+    // MARK: - Eliminazione
 
     func deleteSave() throws {
         guard hasSave else { return }
         try FileManager.default.removeItem(at: fileURL)
     }
 }
-

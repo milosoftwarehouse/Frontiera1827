@@ -1,4 +1,3 @@
-
 import SwiftUI
 
 private enum CharacterSkin: String, CaseIterable, Identifiable {
@@ -70,6 +69,7 @@ private enum CharacterHairColor: String, CaseIterable, Identifiable {
     }
 }
 
+/// Mostra in anteprima i colori scelti per il volto del personaggio.
 struct CharacterEyeColorPreviewView: View {
     var onBack: () -> Void = {}
     var onConfirm: () -> Void = {}
@@ -314,8 +314,8 @@ struct CharacterEyeColorPreviewView: View {
                 .padding(.vertical, 14)
                 .background(
                     secondary
-                    ? backgroundColor.opacity(0.65)
-                    : backgroundColor.opacity(0.95)
+                        ? backgroundColor.opacity(0.65)
+                        : backgroundColor.opacity(0.95)
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: 4)

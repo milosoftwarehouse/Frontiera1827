@@ -1,4 +1,3 @@
-
 import Foundation
 
 enum CharacterBodyPosition: String, Codable, CaseIterable, Identifiable {
@@ -40,6 +39,7 @@ struct CharacterEquipmentPlacement: Codable, Equatable, Identifiable {
     }
 }
 
+/// Descrive quali posizioni del corpo sono occupate dall’equipaggiamento.
 struct CharacterEquipmentState: Codable, Equatable {
 
     let characterID: UUID
@@ -49,7 +49,7 @@ struct CharacterEquipmentState: Codable, Equatable {
         self.characterID = characterID
     }
 
-    // MARK: - Wearing
+    // MARK: - Vestizione
 
     mutating func wear(
         objectID: UUID,
@@ -58,9 +58,11 @@ struct CharacterEquipmentState: Codable, Equatable {
         layer: Int
     ) -> Bool {
 
-        guard !wornItems.contains(where: {
-            $0.objectID == objectID
-        }) else {
+        guard
+            !wornItems.contains(where: {
+                $0.objectID == objectID
+            })
+        else {
             return false
         }
 
@@ -82,20 +84,22 @@ struct CharacterEquipmentState: Codable, Equatable {
         return true
     }
 
-    // MARK: - Removing
+    // MARK: - Rimozione
 
     @discardableResult
     mutating func remove(objectID: UUID) -> CharacterEquipmentPlacement? {
-        guard let index = wornItems.firstIndex(where: {
-            $0.objectID == objectID
-        }) else {
+        guard
+            let index = wornItems.firstIndex(where: {
+                $0.objectID == objectID
+            })
+        else {
             return nil
         }
 
         return wornItems.remove(at: index)
     }
 
-    // MARK: - Queries
+    // MARK: - Consultazione
 
     func placement(
         for objectID: UUID
@@ -131,4 +135,3 @@ struct CharacterEquipmentState: Codable, Equatable {
         Set(wornItems.map(\.objectID))
     }
 }
-

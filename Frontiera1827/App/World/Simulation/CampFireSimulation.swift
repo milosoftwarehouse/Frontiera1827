@@ -1,8 +1,7 @@
-
 import Foundation
 import Observation
 
-// MARK: - Campfire State
+// MARK: - Stato del fuoco
 
 struct CampfireState: Codable, Equatable {
 
@@ -41,7 +40,7 @@ struct CampfireState: Codable, Equatable {
     }
 }
 
-// MARK: - Campfire Errors
+// MARK: - Errori del focolare
 
 enum CampfireSimulationError: LocalizedError {
 
@@ -76,8 +75,9 @@ enum CampfireSimulationError: LocalizedError {
     }
 }
 
-// MARK: - Campfire Simulation
+// MARK: - Simulazione del fuoco
 
+/// Gestisce accensione, consumo del combustibile e spegnimento del focolare.
 @Observable
 final class CampfireSimulation {
 
@@ -85,11 +85,11 @@ final class CampfireSimulation {
 
     private let fileURL: URL
 
-    // Durata della combustione in secondi di gioco.
+    // Combustibile residuo espresso in secondi.
 
     private let firewoodBurningSeconds: Double = 90 * 60
 
-    // MARK: - Initialization
+    // MARK: - Inizializzazione
 
     init(fileURL: URL? = nil, characterID: UUID? = nil) throws {
 
@@ -104,7 +104,8 @@ final class CampfireSimulation {
                 create: true
             )
 
-            let worldDirectory = directory
+            let worldDirectory =
+                directory
                 .appendingPathComponent(
                     "FRONTIERA1827",
                     isDirectory: true
@@ -119,9 +120,10 @@ final class CampfireSimulation {
                 withIntermediateDirectories: true
             )
 
-            let fileName = characterID.map {
-                "Campfire-\($0.uuidString).json"
-            } ?? "Campfire.json"
+            let fileName =
+                characterID.map {
+                    "Campfire-\($0.uuidString).json"
+                } ?? "Campfire.json"
             self.fileURL = worldDirectory.appendingPathComponent(fileName)
         }
 
@@ -149,7 +151,7 @@ final class CampfireSimulation {
         }
     }
 
-    // MARK: - Add Fuel
+    // MARK: - Aggiunta di combustibile
 
     func addFuel(
         objectID: UUID,
@@ -159,10 +161,12 @@ final class CampfireSimulation {
             throw CampfireSimulationError.fireIsNotBurning
         }
 
-        guard let object = registry.object(
-            withID: objectID
-        ),
-        !object.isDestroyed else {
+        guard
+            let object = registry.object(
+                withID: objectID
+            ),
+            !object.isDestroyed
+        else {
             throw CampfireSimulationError.objectNotHeld
         }
 
@@ -180,9 +184,11 @@ final class CampfireSimulation {
             throw CampfireSimulationError.objectNotHeld
         }
 
-        guard let objectKey = object.customProperties[
-            "campObjectKey"
-        ] else {
+        guard
+            let objectKey = object.customProperties[
+                "campObjectKey"
+            ]
+        else {
             throw CampfireSimulationError.objectCannotBurn
         }
 
@@ -198,7 +204,8 @@ final class CampfireSimulation {
         }
 
         guard fuelSeconds.isFinite,
-              fuelSeconds > 0 else {
+            fuelSeconds > 0
+        else {
             throw CampfireSimulationError.invalidFuelAmount
         }
 
@@ -226,7 +233,7 @@ final class CampfireSimulation {
         }
     }
 
-    // MARK: - Ignite Fire
+    // MARK: - Accensione
 
     func ignite(
         using tinderID: UUID,
@@ -238,10 +245,11 @@ final class CampfireSimulation {
         }
 
         guard let tinder = registry.object(withID: tinderID),
-              !tinder.isDestroyed,
-              tinder.location.kind == .onGround,
-              tinder.customProperties["depositedAtFireHotspot"] == "true",
-              tinder.customProperties["campObjectKey"] == "dry_leaves" else {
+            !tinder.isDestroyed,
+            tinder.location.kind == .onGround,
+            tinder.customProperties["depositedAtFireHotspot"] == "true",
+            tinder.customProperties["campObjectKey"] == "dry_leaves"
+        else {
             throw CampfireSimulationError.objectNotHeld
         }
 
@@ -255,11 +263,12 @@ final class CampfireSimulation {
 
             fuelObjects = try fuelIDs.map { fuelID in
                 guard let fuel = registry.object(withID: fuelID),
-                      !fuel.isDestroyed,
-                      fuel.location.kind == .onGround,
-                      fuel.customProperties["depositedAtFireHotspot"] == "true",
-                      fuel.customProperties["campObjectKey"] == "chopped_firewood",
-                      fuel.quantity > 0 else {
+                    !fuel.isDestroyed,
+                    fuel.location.kind == .onGround,
+                    fuel.customProperties["depositedAtFireHotspot"] == "true",
+                    fuel.customProperties["campObjectKey"] == "chopped_firewood",
+                    fuel.quantity > 0
+                else {
                     throw CampfireSimulationError.objectCannotBurn
                 }
                 return fuel
@@ -277,8 +286,8 @@ final class CampfireSimulation {
         let consumedObjects = fuelObjects + [tinder]
         let previousState = CampfireState(
             isBurning: state.isBurning,
-            remainingFuelSeconds: state.remainingFuelSeconds -
-                (fuelObjects.reduce(0.0) {
+            remainingFuelSeconds: state.remainingFuelSeconds
+                - (fuelObjects.reduce(0.0) {
                     $0 + firewoodBurningSeconds * Double($1.quantity)
                 })
         )
@@ -298,17 +307,19 @@ final class CampfireSimulation {
         }
     }
 
-    // MARK: - Advance Fire
+    // MARK: - Consumo del combustibile
 
     func advance(seconds: Double) throws {
 
         guard seconds.isFinite,
-              seconds >= 0 else {
+            seconds >= 0
+        else {
             throw CampfireSimulationError.invalidFuelAmount
         }
 
         guard seconds > 0,
-              state.isBurning else {
+            state.isBurning
+        else {
             return
         }
 
@@ -325,7 +336,7 @@ final class CampfireSimulation {
         try save()
     }
 
-    // MARK: - Manual Extinguishing
+    // MARK: - Spegnimento manuale
 
     func extinguish() throws {
         guard state.isBurning else { return }
@@ -333,7 +344,7 @@ final class CampfireSimulation {
         try save()
     }
 
-    // MARK: - Persistence
+    // MARK: - Persistenza
 
     func save() throws {
 
@@ -352,4 +363,3 @@ final class CampfireSimulation {
         )
     }
 }
-

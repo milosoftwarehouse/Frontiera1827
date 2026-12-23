@@ -7,6 +7,7 @@ enum CharacterOrigin: String, CaseIterable {
     case other = "Altre provenienze"
 }
 
+/// Presenta le provenienze disponibili e indirizza alla scelta del territorio.
 struct CharacterOriginView: View {
     let onContinue: (CharacterOrigin) -> Void
 
@@ -210,50 +211,50 @@ private struct NativeOriginPromoCard: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-                GeometryReader { geometry in
-                    Image("NativeOrigins")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
-                        .clipped()
-                }
+            GeometryReader { geometry in
+                Image("NativeOrigins")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
+                    .clipped()
+            }
 
-                LinearGradient(
-                    colors: [.black.opacity(0.16), .black.opacity(0.88)],
-                    startPoint: .topTrailing,
-                    endPoint: .bottomLeading
-                )
+            LinearGradient(
+                colors: [.black.opacity(0.16), .black.opacity(0.88)],
+                startPoint: .topTrailing,
+                endPoint: .bottomLeading
+            )
 
-                HStack(spacing: 12) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 16, weight: .semibold))
+            HStack(spacing: 12) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(gold)
+                    .frame(width: 38, height: 38)
+                    .background(.black.opacity(0.42), in: Circle())
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("POPOLAZIONI INDIGENE")
+                        .font(.system(size: 12, weight: .bold, design: .serif))
+                        .tracking(1.2)
                         .foregroundStyle(gold)
-                        .frame(width: 38, height: 38)
-                        .background(.black.opacity(0.42), in: Circle())
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("POPOLAZIONI INDIGENE")
-                            .font(.system(size: 12, weight: .bold, design: .serif))
-                            .tracking(1.2)
-                            .foregroundStyle(gold)
-                        Text("Le loro storie saranno disponibili in un’espansione.")
-                            .font(.system(size: 11, design: .serif))
-                            .foregroundStyle(.white.opacity(0.88))
-                            .multilineTextAlignment(.leading)
-                    }
-
-                    Spacer(minLength: 0)
+                    Text("Le loro storie saranno disponibili in un’espansione.")
+                        .font(.system(size: 11, design: .serif))
+                        .foregroundStyle(.white.opacity(0.88))
+                        .multilineTextAlignment(.leading)
                 }
-                .padding(14)
+
+                Spacer(minLength: 0)
             }
-            .frame(height: 92)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay {
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(gold.opacity(0.44), lineWidth: 1)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Popolazioni indigene, bloccate fino a un'espansione")
+            .padding(14)
+        }
+        .frame(height: 92)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(gold.opacity(0.44), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Popolazioni indigene, bloccate fino a un'espansione")
     }
 }
 
@@ -281,16 +282,20 @@ private struct OriginContinueBar: View {
                 RoundedRectangle(cornerRadius: 11)
                     .fill(
                         isEnabled
-                        ? LinearGradient(
-                            colors: [Color(red: 0.96, green: 0.82, blue: 0.57), Color(red: 0.82, green: 0.62, blue: 0.34)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                        : LinearGradient(
-                            colors: [Color(red: 0.40, green: 0.31, blue: 0.22), Color(red: 0.31, green: 0.24, blue: 0.17)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
+                            ? LinearGradient(
+                                colors: [
+                                    Color(red: 0.96, green: 0.82, blue: 0.57), Color(red: 0.82, green: 0.62, blue: 0.34)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                            : LinearGradient(
+                                colors: [
+                                    Color(red: 0.40, green: 0.31, blue: 0.22), Color(red: 0.31, green: 0.24, blue: 0.17)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
                     )
             }
             .overlay {
@@ -347,11 +352,13 @@ struct NativeOriginInformationDialog: View {
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white)
 
-                Text("Le antiche nazioni di queste terre attendono il momento di raccontare la propria storia. Il manuale GDR dedicato ai Popoli Nativi Americani ne custodisce le vicende.")
-                    .font(.system(size: 12, design: .serif))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "Le antiche nazioni di queste terre attendono il momento di raccontare la propria storia. Il manuale GDR dedicato ai Popoli Nativi Americani ne custodisce le vicende."
+                )
+                .font(.system(size: 12, design: .serif))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.white.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
 
                 Text("CONTENUTO DELL'ESPANSIONE")
                     .font(.system(size: 9, weight: .bold, design: .serif))

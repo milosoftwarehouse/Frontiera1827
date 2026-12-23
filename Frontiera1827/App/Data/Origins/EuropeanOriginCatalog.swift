@@ -1,6 +1,6 @@
-
 import Foundation
 
+/// Organizza le origini europee secondo le suddivisioni territoriali dell’epoca.
 enum EuropeanOriginCatalog {
 
     static let referenceDate = "31 dicembre 1827"
@@ -490,5 +490,3 @@ enum EuropeanOriginCatalog {
         )
     }
 }
-
-

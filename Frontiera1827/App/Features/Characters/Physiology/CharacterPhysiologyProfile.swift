@@ -1,6 +1,6 @@
-
 import Foundation
 
+/// Descrive i parametri biologici che influenzano il fabbisogno del personaggio.
 struct CharacterPhysiologyProfile: Codable {
 
     var bodyMassKilograms: Double
@@ -69,7 +69,7 @@ struct CharacterPhysiologyProfile: Codable {
         )
     }
 
-    // MARK: - Derived Values
+    // MARK: - Valori derivati
 
     var bodyMassIndex: Double {
         let heightMeters = heightCentimeters / 100
@@ -103,7 +103,7 @@ struct CharacterPhysiologyProfile: Codable {
         }
     }
 
-    // MARK: - Environmental Resistance
+    // MARK: - Resistenza ambientale
 
     func effectiveColdResistance(
         clothingInsulation: Double
@@ -125,7 +125,7 @@ struct CharacterPhysiologyProfile: Codable {
         )
     }
 
-    // MARK: - Utilities
+    // MARK: - Funzioni di supporto
 
     private static func clamp(
         _ value: Double,
@@ -147,4 +147,3 @@ enum CharacterAgeCategory: String, Codable {
     case senior
     case elderly
 }
-

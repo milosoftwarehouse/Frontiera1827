@@ -1,5 +1,3 @@
-
-
 import SwiftUI
 
 private enum FemaleCharacterSkin: String, CaseIterable, Identifiable {
@@ -45,6 +43,7 @@ private enum FemaleCharacterEyeColor: String, CaseIterable, Identifiable {
     }
 }
 
+/// Mostra le varianti del ritratto femminile durante la personalizzazione.
 struct FemaleCharacterCustomizationPreviewView: View {
     var onBack: () -> Void = {}
     var onConfirm: () -> Void = {}
@@ -259,8 +258,8 @@ struct FemaleCharacterCustomizationPreviewView: View {
                 .padding(.vertical, 14)
                 .background(
                     secondary
-                    ? backgroundColor.opacity(0.65)
-                    : backgroundColor.opacity(0.95)
+                        ? backgroundColor.opacity(0.65)
+                        : backgroundColor.opacity(0.95)
                 )
                 .overlay {
                     RoundedRectangle(cornerRadius: 4)
