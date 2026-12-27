@@ -6,7 +6,7 @@ struct PlaceNote {
     let detail: String
 
     static let all: [String: PlaceNote] = [
-        "Radura del bosco": PlaceNote(artIndex: 0, arrival: "L’erba è ancora schiacciata dove stava la tenda. Dal limitare del bosco distingui il sentiero per il lago.", detail: "Fra gli aghi di pino c’è un cerchio di terra asciutta, grande quanto il fondo della tua gavetta."),
+        "Radura del bosco": PlaceNote(artIndex: 0, arrival: "L’atto di proprietà indica proprio questo luogo. Tra i pini si apre una radura ampia, e un vecchio palo segna il confine del terreno.", detail: "La carta combacia con i segni incisi sul palo. È il primo punto fermo del terreno lasciato da tuo padre."),
         "Mount Mercy": PlaceNote(artIndex: 1, arrival: "La salita finisce contro il cielo. Una croce di larice trattiene un mucchio di sassi portati fin quassù dalle valli.", detail: "Una pietra ha dentro una conchiglia. L’hai trovata nel posto più alto della contea."),
         "Silver Falls": PlaceNote(artIndex: 2, arrival: "Il vento spinge la cascata di lato e per un istante lascia scoperta la parete nera.", detail: "Dietro il velo d’acqua distingui i pioli di una scala. I primi tre sono stati tolti."),
         "Mirror Lake": PlaceNote(artIndex: 3, arrival: "La riva è così bassa che il cavallo sembra camminare dentro le nuvole.", detail: "Una sola increspatura attraversa il lago. Al centro affiora il muso di una lontra."),
@@ -60,13 +60,13 @@ struct PlaceView: View {
     let position: CGPoint
     let status: TrailStatus
     let leave: () -> Void
+    let enter: () -> Void
     @State private var inspecting = false
-    @State private var noticeID: UUID?
     private let paper = Color(red: 0.96, green: 0.87, blue: 0.69)
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 18) {
+            VStack(spacing: GameLayout.gap) {
                 Text("CONTEA DI RED STONE").font(.caption.bold()).tracking(3)
                 Text(name).font(.largeTitle.bold()).multilineTextAlignment(.center)
                 Text(status.time + " · " + status.weather).font(.footnote)
@@ -77,21 +77,43 @@ struct PlaceView: View {
                     .inspectPainting(.place(name, closeUp: inspecting),
                                      caption: (inspecting ? PlaceNote.all[name]?.detail : PlaceNote.all[name]?.arrival) ?? name)
                 if let note = PlaceNote.all[name] {
-                    Text(note.arrival).frame(maxWidth: .infinity, alignment: .leading)
-                    if inspecting {
-                        Text(note.detail).italic().frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label("IL LUOGO", systemImage: "mappin.and.ellipse")
+                            .font(.caption.bold()).tracking(1.5)
+                            .foregroundStyle(FrontierPalette.rust)
+                        Text(note.arrival)
+                            .font(.system(.body, design: .serif, weight: .medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if inspecting {
+                            Text(note.detail)
+                                .font(.system(.subheadline, design: .serif))
+                                .italic().fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 2)
+                        }
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.25)) { inspecting.toggle() }
+                        } label: {
+                            Label(inspecting ? "Allarga lo sguardo" : "Osserva da vicino",
+                                  systemImage: inspecting ? "arrow.down.right.and.arrow.up.left" : "scope")
+                                .font(.system(.subheadline, design: .serif, weight: .bold))
+                                .frame(maxWidth: .infinity, minHeight: 50)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(FrontierPalette.ink)
+                        .background(FrontierPalette.gold, in: RoundedRectangle(cornerRadius: GameLayout.corner))
                     }
-                    Button {
-                        inspecting.toggle()
-                    } label: {
-                        Text(inspecting ? "Allarga lo sguardo" : "Osserva da vicino")
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .background(paper, in: RoundedRectangle(cornerRadius: 8)).foregroundStyle(.black)
+                    .padding(GameLayout.inset)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(FrontierPalette.ink)
+                    .background(FrontierPalette.paper, in: RoundedRectangle(cornerRadius: GameLayout.corner + 2))
+                    .overlay(RoundedRectangle(cornerRadius: GameLayout.corner + 2)
+                        .strokeBorder(FrontierPalette.gold.opacity(0.65), lineWidth: 1))
                 }
-                GeometryReader { proxy in
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("SULLA MAPPA", systemImage: "map")
+                        .font(.caption.bold()).tracking(1.5).foregroundStyle(FrontierPalette.gold)
+                    GeometryReader { proxy in
                     let width = proxy.size.width * (inspecting ? 8 : 4)
                     let height = width * 932 / 1320
                     let x = min(0, max(proxy.size.width - width, proxy.size.width / 2 - position.x * width))
@@ -102,19 +124,20 @@ struct PlaceView: View {
                 }
                 .aspectRatio(3.2, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(paper))
-                .allowsHitTesting(false)
-                Button {
-                    noticeID = UUID()
-                } label: {
-                    Text("Entra")
-                        .fontWeight(.bold)
-                        .frame(maxWidth: .infinity, minHeight: 48)
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(paper))
+                    .allowsHitTesting(false)
+                }
+                .padding(GameLayout.inset)
+                .background(FrontierPalette.pineLight.opacity(0.8), in: RoundedRectangle(cornerRadius: GameLayout.corner + 2))
+                Button(action: enter) {
+                    Label("Entra nel luogo", systemImage: "arrow.right.circle.fill")
+                        .font(.system(.headline, design: .serif, weight: .bold))
+                        .frame(maxWidth: .infinity, minHeight: 56)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.black)
-                .background(paper, in: RoundedRectangle(cornerRadius: 8))
+                .foregroundStyle(FrontierPalette.ink)
+                .background(FrontierPalette.gold, in: RoundedRectangle(cornerRadius: GameLayout.corner + 2))
 
                 Button(action: leave) {
                     Text("Torna al viaggio")
@@ -127,28 +150,225 @@ struct PlaceView: View {
             }
             .font(.system(.body, design: .serif))
             .lineSpacing(5).foregroundStyle(paper)
-            .padding(22).frame(maxWidth: 580).frame(maxWidth: .infinity)
-        }
-        .overlay(alignment: .top) {
-            if let noticeID {
-                Text("Le zone devono essere programmate, per il momento non sono disponibili.")
-                    .font(.system(.body, design: .serif))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(paper)
-                    .padding(16)
-                    .frame(maxWidth: 480)
-                    .background(Color(red: 0.16, green: 0.10, blue: 0.06), in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(paper))
-                    .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
-                    .padding()
-                    .allowsHitTesting(false)
-                    .task(id: noticeID) {
-                        do { try await Task.sleep(for: .seconds(4)) } catch { return }
-                        self.noticeID = nil
-                    }
-            }
+            .padding(GameLayout.margin).frame(maxWidth: 580).frame(maxWidth: .infinity)
         }
         .background(LinearGradient(colors: [Color(red: 0.22, green: 0.13, blue: 0.07), .black],
                                    startPoint: .top, endPoint: .bottom).ignoresSafeArea())
     }
+}
+
+struct IllustratedPlaceSceneView: View {
+    let name: String
+    let leave: () -> Void
+    let returnToPlace: () -> Void
+    let visit: () -> Void
+
+    @State private var selectedFocus = 0
+    @State private var remembered = false
+    @State private var visitNotice: String?
+    private var note: PlaceNote? { PlaceNote.all[name] }
+    private var focusTitle: String { ["Panorama", "Dettaglio", "Ricordo"][selectedFocus] }
+    private var focusText: String {
+        switch selectedFocus {
+        case 0: note?.arrival ?? name
+        case 1: note?.detail ?? "Un particolare della scena attira la tua attenzione."
+        default: remembered
+            ? "Hai fissato nel taccuino il dettaglio di \(name). Puoi tornare a osservarlo finché resti qui."
+            : "Raccogli in un pensiero il particolare che rende \(name) diverso da ogni altra tappa."
+        }
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: GameLayout.inset) {
+                    VStack(spacing: 5) {
+                        Text("CONTEA DI RED STONE")
+                            .font(.caption.bold()).tracking(2.5)
+                            .foregroundStyle(FrontierPalette.gold)
+                        Text(name)
+                            .font(.system(.largeTitle, design: .serif, weight: .bold))
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    HStack(spacing: 8) {
+                        ForEach(Array(["Panorama", "Dettaglio", "Ricordo"].enumerated()), id: \.offset) { index, title in
+                            Button { withAnimation(.easeInOut(duration: 0.22)) { selectedFocus = index } } label: {
+                                Label(title, systemImage: ["mountain.2.fill", "scope", "sparkles"][index])
+                                    .font(.system(.subheadline, design: .serif, weight: .semibold))
+                                    .frame(maxWidth: .infinity, minHeight: 46)
+                                    .foregroundStyle(selectedFocus == index ? FrontierPalette.ink : FrontierPalette.paper)
+                                    .background(selectedFocus == index ? FrontierPalette.gold : FrontierPalette.pineLight,
+                                                in: RoundedRectangle(cornerRadius: 10))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(selectedFocus == index ? .isSelected : [])
+                        }
+                    }
+
+                    TravelPainting(art: .place(name, closeUp: selectedFocus != 0), ratio: 1.12)
+                        .id(selectedFocus)
+                        .clipShape(RoundedRectangle(cornerRadius: 22))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 22)
+                                .strokeBorder(FrontierPalette.gold.opacity(0.7), lineWidth: 1)
+                                .allowsHitTesting(false)
+                        }
+                        .shadow(color: .black.opacity(0.38), radius: 18, y: 8)
+                        .accessibilityLabel("Scena illustrata di \(name)")
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label(focusTitle.uppercased(), systemImage: ["mountain.2.fill", "scope", "sparkles"][selectedFocus])
+                            .font(.caption.bold()).tracking(1.2)
+                            .foregroundStyle(FrontierPalette.rust)
+                        Text(focusText)
+                            .font(.system(.body, design: .serif, weight: .medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if selectedFocus == 1 {
+                            Label("Un indizio visivo proprio di questa tappa.", systemImage: "checkmark.seal")
+                                .font(.footnote.weight(.semibold)).foregroundStyle(FrontierPalette.pine)
+                        }
+                        if selectedFocus == 2 {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) { remembered = true }
+                            } label: {
+                                Label(remembered ? "Impressione segnata" : "Segna impressione",
+                                      systemImage: remembered ? "checkmark.circle.fill" : "book.closed")
+                                    .font(.system(.subheadline, design: .serif, weight: .bold))
+                                    .frame(maxWidth: .infinity, minHeight: 46)
+                                    .foregroundStyle(FrontierPalette.ink)
+                                    .background(FrontierPalette.gold, in: RoundedRectangle(cornerRadius: 9))
+                            }
+                            .buttonStyle(.plain).disabled(remembered)
+                        }
+                    }
+                    .padding(GameLayout.inset)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(FrontierPalette.ink)
+                    .background(FrontierPalette.paper, in: RoundedRectangle(cornerRadius: GameLayout.corner + 2))
+
+                    Button {
+                        if name == WidowLakeState.location || PlaceNote.all[name] != nil {
+                            visit()
+                        } else {
+                            visitNotice = "Al momento non è presente una zona illustrata per questa meta. Frontiera continua ogni giorno il suo percorso di sviluppo."
+                        }
+                    } label: {
+                        Label("Visita \(name)", systemImage: "figure.walk")
+                            .font(.system(.headline, design: .serif, weight: .bold))
+                            .frame(maxWidth: .infinity, minHeight: 54)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(FrontierPalette.ink)
+                    .background(FrontierPalette.gold, in: RoundedRectangle(cornerRadius: GameLayout.corner + 2))
+
+                    Button(action: returnToPlace) {
+                        Label("Torna alla località", systemImage: "arrow.uturn.backward")
+                            .font(.system(.headline, design: .serif, weight: .bold))
+                            .frame(maxWidth: .infinity, minHeight: 54)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(FrontierPalette.ink)
+                    .background(FrontierPalette.gold, in: RoundedRectangle(cornerRadius: GameLayout.corner + 2))
+
+                    Button(action: leave) {
+                        Text("Torna al viaggio")
+                            .font(.system(.subheadline, design: .serif, weight: .semibold))
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(FrontierPalette.paper)
+                    .background(FrontierPalette.pineLight, in: RoundedRectangle(cornerRadius: GameLayout.corner + 2))
+                    .overlay(RoundedRectangle(cornerRadius: GameLayout.corner + 2)
+                        .strokeBorder(FrontierPalette.gold.opacity(0.5), lineWidth: 1))
+                }
+                .padding(GameLayout.inset)
+                .frame(maxWidth: 620)
+                .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .top)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+                .overlay(alignment: .bottom) {
+                    if let visitNotice {
+                        Text(visitNotice)
+                            .font(.system(.callout, design: .serif, weight: .semibold))
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(FrontierPalette.paper)
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 13)
+                            .background(FrontierPalette.pine.opacity(0.97), in: RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(FrontierPalette.gold.opacity(0.8)))
+                            .shadow(color: .black.opacity(0.35), radius: 12, y: 5)
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 24)
+                            .allowsHitTesting(false)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+        }
+        .task(id: visitNotice) {
+            guard let notice = visitNotice else { return }
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            if visitNotice == notice { visitNotice = nil }
+        }
+        .fontDesign(.serif)
+        .background(
+            LinearGradient(colors: [FrontierPalette.pine, FrontierPalette.ink],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+                .ignoresSafeArea()
+        )
+        .preferredColorScheme(.dark)
+    }
+}
+
+struct VisitedPlaceSceneView: View {
+    let name: String
+    let returnToPlace: () -> Void
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .bottom) {
+                TravelPainting(art: .place(name), ratio: geometry.size.width / max(1, geometry.size.height))
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+                    .ignoresSafeArea()
+
+                LinearGradient(
+                    colors: [.clear, .black.opacity(0.15), .black.opacity(0.88)],
+                    startPoint: .center,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
+
+                VStack(spacing: 12) {
+                    Text("VISITA")
+                        .font(.caption.bold())
+                        .tracking(3)
+                        .foregroundStyle(FrontierPalette.gold)
+                    Text(name)
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .multilineTextAlignment(.center)
+                    Button(action: returnToPlace) {
+                        Label("Torna alla località", systemImage: "arrow.uturn.backward")
+                            .font(.system(.headline, design: .serif, weight: .bold))
+                            .frame(maxWidth: 420, minHeight: 52)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(FrontierPalette.ink)
+                    .background(FrontierPalette.gold, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .foregroundStyle(FrontierPalette.paper)
+                .padding(.horizontal, 22)
+                .padding(.bottom, max(geometry.safeAreaInsets.bottom, 24) + 18)
+                .frame(maxWidth: .infinity)
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+        }
+        .background(FrontierPalette.ink.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+    }
+}
+
+#Preview("Scena illustrata della località") {
+    IllustratedPlaceSceneView(name: "Silver Falls", leave: {}, returnToPlace: {}, visit: {})
 }

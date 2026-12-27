@@ -6,6 +6,9 @@ struct CharacterInventoryView: View {
     let canDepositInSupplies: Bool
     var tentCharacter: PlayerCharacter? = nil
 
+    var transferLesson: TutorialStep?
+    var onLessonUnavailable: () -> Void = {}
+    var onTentTransfer: () -> Void = {}
     var onRequestGroundPlacement: (WorldObject) -> Void = { _ in }
     var onRequestSuppliesDeposit: (WorldObject) -> Void = { _ in }
     var onEat: (WorldObject) -> Void = { _ in }
@@ -31,7 +34,7 @@ struct CharacterInventoryView: View {
     private let parchmentLight = Color(red: 0.94, green: 0.86, blue: 0.70)
     private let darkInk = Color(red: 0.19, green: 0.12, blue: 0.07)
     private let fadedInk = Color(red: 0.39, green: 0.29, blue: 0.19)
-    private let gold = Color(red: 0.66, green: 0.45, blue: 0.21)
+    private let gold = FrontierPalette.gold
 
     private var twoHandedObject: WorldObject? {
         heldObjects.first { $0.physicalProperties.requiredHands >= 2 }
@@ -91,7 +94,7 @@ struct CharacterInventoryView: View {
                 return false
             }
 
-            return object.category == .container
+            return object.category == .container || InventoryStorageSlots.magazine(for: object) != nil
                 || [
                     "holster",
                     "shirtPocket",
@@ -131,26 +134,73 @@ struct CharacterInventoryView: View {
             ("rightHand", "Mano DX", "hand.raised.fill", .equipment)
         ]
 
-        let bodySlots = definitions.map { definition in
-            let object = handObject(for: definition.id) ?? objectForBodySlot(definition.id)
+        let bothHandsOccupied = twoHandedObject != nil
+        let bodySlots = definitions.filter { !bothHandsOccupied || $0.id != "rightHand" }.map { definition in
+            let isHand = definition.id == "leftHand" || definition.id == "rightHand"
+            let layers = wornObjects.filter { $0.location.bodyPosition == definition.id }
+                .sorted { ($0.customProperties["equipmentLayer"] ?? "") < ($1.customProperties["equipmentLayer"] ?? "") }
+            let object = handObject(for: definition.id) ?? layers.first ?? objectForBodySlot(definition.id)
             return TentDressingSlot(
                 id: definition.id,
-                title: definition.title,
+                title: isHand && bothHandsOccupied ? "Entrambe le mani" : definition.title,
                 symbol: definition.symbol,
                 objectName: object?.name,
                 group: definition.group,
                 bodySlotID: definition.id,
                 objectID: object?.id,
-                draggableObjectID: definition.id == "leftHand" || definition.id == "rightHand" ? object?.id : nil
+                draggableObjectID: layers.count > 1 ? nil : object?.id,
+                contents: !isHand && layers.count > 1 ? layers : []
             )
         }
 
-        return bodySlots + wearableContainerSlots
+        // Mantieni i colpi accanto all’arma anche quando cambia mano o passa alla spalla.
+        var remaining = wearableContainerSlots
+        var result: [TentDressingSlot] = []
+        for body in bodySlots {
+            result.append(body)
+            guard let id = body.objectID else { continue }
+            let rounds = remaining.filter { $0.containerID == id && $0.compartmentID?.hasPrefix("round_") == true }
+            for var round in rounds {
+                round.group = body.group
+                result.append(round)
+            }
+            if !rounds.isEmpty { remaining.removeAll { $0.containerID == id } }
+        }
+        return result + remaining
+    }
+
+    // Le prove usano gli stessi oggetti e gli stessi alloggiamenti della partita.
+    private var lessonSlots: [TentDressingSlot] {
+        let slots = tentDressingSlots
+        guard let transferLesson, transferLesson.inventoryLesson else { return slots }
+        switch transferLesson {
+        case .scarf, .wear:
+            guard let source = slots.first(where: { slot in
+                let correctPosition = transferLesson == .wear
+                    ? slot.bodySlotID == "leftHand" || slot.bodySlotID == "rightHand"
+                    : slot.bodySlotID == "neck"
+                guard correctPosition, let id = slot.draggableObjectID else { return false }
+                return inventoryObjects.contains { $0.id == id && WorldObjectCatalog.entry(for: $0)?.id == .scarf }
+            }),
+                let target = slots.first(where: {
+                    let hand = $0.bodySlotID == "leftHand" || $0.bodySlotID == "rightHand"
+                    return $0.objectID == nil && (transferLesson == .wear ? $0.bodySlotID == "neck" : hand)
+                }) else { return [] }
+            return [source, target]
+        case .reload:
+            guard let pistol = inventoryObjects.first(where: { WorldObjectCatalog.entry(for: $0)?.id == .pistol }),
+                let target = slots.first(where: { $0.containerID == pistol.id && $0.contents.isEmpty }),
+                let source = slots.first(where: { slot in
+                    guard slot.compartmentID == "munizioni", let round = slot.contents.first else { return false }
+                    return InventoryStorageSlots.canStore(round, in: pistol)
+                }) else { return [] }
+            return [source, target]
+        default: return slots
+        }
     }
 
     private var wearableContainerSlots: [TentDressingSlot] {
         storageContainers
-            .filter(isAttachedToWornBody)
             .flatMap { container in
                 let storageClass =
                     container.customProperties["storageClass"] ?? container.customProperties["containerType"] ?? ""
@@ -169,9 +219,6 @@ struct CharacterInventoryView: View {
                                 return false
                             }
 
-                            if let savedCompartment = object.customProperties["storageCompartment"] {
-                                return savedCompartment == compartment.id
-                            }
                             return InventoryStorageSlots.compartment(of: object, in: container) == compartment.id
                         }
                         .sorted {
@@ -197,28 +244,10 @@ struct CharacterInventoryView: View {
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
 
-    private func isAttachedToWornBody(_ object: WorldObject) -> Bool {
-        let objectsByID = Dictionary(uniqueKeysWithValues: inventoryObjects.map { ($0.id, $0) })
-        var current = object
-        var visited = Set<UUID>()
-
-        while current.location.kind == .insideContainer {
-            guard visited.insert(current.id).inserted,
-                let parentID = current.location.parentObjectID,
-                let parent = objectsByID[parentID]
-            else {
-                return false
-            }
-            current = parent
-        }
-
-        return current.location.kind == .onBody
-    }
-
     private func handObject(for slotID: String) -> WorldObject? {
         guard slotID == "leftHand" || slotID == "rightHand" else { return nil }
         let hand: WorldObjectHand = slotID == "leftHand" ? .left : .right
-        return heldObjects.first { $0.location.hand == hand }
+        return twoHandedObject ?? heldObjects.first { $0.location.hand == hand }
     }
 
     private func storageSymbol(for storageClass: String) -> String {
@@ -234,18 +263,30 @@ struct CharacterInventoryView: View {
 
     // MARK: - Trasferimenti nella tenda
 
-    private func moveObjectToTentSlot(_ objectID: UUID, slot: String) {
-        guard let object = inventoryObjects.first(where: { $0.id == objectID }) else { return }
-
-        switch slot {
-        case "leftHand":
-            onMoveToHand(object, .left)
-        case "rightHand":
-            onMoveToHand(object, .right)
-        default:
-            onMoveToBodySlot(object, slot)
+    private func moveObjectToTentSlot(_ objectID: UUID, slot: String) -> Bool {
+        performTentTransfer(objectID) { service in
+            switch slot {
+            case "leftHand", "rightHand":
+                try service.moveObjectToHand(objectID: objectID, hand: slot == "leftHand" ? .left : .right)
+            default:
+                try service.moveToBodySlot(objectID: objectID, slot: slot)
+            }
         }
-        refreshInventory()
+    }
+
+    private func performTentTransfer(
+        _ objectID: UUID, move: (CampWorldInteractionService) throws -> Void
+    ) -> Bool {
+        guard let campService, inventoryObjects.contains(where: { $0.id == objectID }) else { return false }
+        do {
+            try move(campService)
+            refreshInventory()
+            onTentTransfer()
+            return true
+        } catch {
+            actionMessage = error.localizedDescription
+            return false
+        }
     }
 
     private func selectTentSlotObject(_ slotID: String) {
@@ -265,22 +306,20 @@ struct CharacterInventoryView: View {
             inventoryObjects.first(where: { $0.id == objectID }) ?? heldObjects.first(where: { $0.id == objectID })
     }
 
-    private func storeObjectInTentCompartment(_ objectID: UUID, containerID: UUID, compartmentID: String) {
-        guard let object = inventoryObjects.first(where: { $0.id == objectID }),
-            let container = inventoryObjects.first(where: { $0.id == containerID })
-        else {
-            return
+    private func storeObjectInTentCompartment(_ objectID: UUID, containerID: UUID, compartmentID: String) -> Bool {
+        performTentTransfer(objectID) { service in
+            try service.storeInContainer(objectID: objectID, containerID: containerID, compartment: compartmentID)
         }
-        onStoreInContainer(object, container, compartmentID)
-        refreshInventory()
     }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: GameLayout.gap) {
             if let tentCharacter {
                 TentDressingRoomView(
                     character: tentCharacter,
-                    slots: tentDressingSlots,
+                    slots: lessonSlots,
+                    lesson: transferLesson,
+                    onLessonUnavailable: onLessonUnavailable,
                     onDrop: moveObjectToTentSlot,
                     onDropToStorage: storeObjectInTentCompartment,
                     onSelect: selectTentSlotObject,
@@ -499,6 +538,12 @@ struct CharacterInventoryView: View {
                         icon: "hand.point.right.fill",
                         hand: .right
                     )
+                }
+            }
+
+            ForEach(heldObjects) { weapon in
+                if InventoryStorageSlots.magazine(for: weapon) != nil {
+                    wornStorageSlots(for: weapon)
                 }
             }
 
@@ -1656,7 +1701,7 @@ struct CharacterInventoryView: View {
 
         return VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text(compartment == "unico" ? "SPAZIO UNICO" : compartment.uppercased())
+                Text(compartment == "unico" ? "SPAZIO UNICO" : InventoryStorageSlots.title(for: compartment, in: container).uppercased())
                     .font(.system(size: 11, weight: .bold, design: .serif))
                     .tracking(0.7)
                     .foregroundStyle(darkInk)
@@ -2125,20 +2170,7 @@ struct CharacterInventoryView: View {
     private func refreshInventory() {
         heldObjects = campService?.heldObjects() ?? []
 
-        let allObjects = campService?.inventoryObjects() ?? []
-        let byID = Dictionary(uniqueKeysWithValues: allObjects.map { ($0.id, $0) })
-        inventoryObjects = allObjects.filter { object in
-            var root = object
-            var visited = Set<UUID>()
-            while root.location.kind == .insideContainer {
-                guard visited.insert(root.id).inserted,
-                    let parentID = root.location.parentObjectID,
-                    let parent = byID[parentID]
-                else { return false }
-                root = parent
-            }
-            return root.location.kind == .held || root.location.kind == .onBody
-        }
+        inventoryObjects = campService?.inventoryObjects() ?? []
     }
 
     // MARK: - Componenti grafici

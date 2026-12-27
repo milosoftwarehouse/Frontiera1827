@@ -15,7 +15,7 @@ struct WoodcuttingGameView: View {
 
     private let paper = Color(red: 0.96, green: 0.87, blue: 0.69)
     private let ink = Color(red: 0.19, green: 0.10, blue: 0.05)
-    private let gold = Color(red: 0.94, green: 0.73, blue: 0.41)
+    private let gold = FrontierPalette.gold
 
     init(mode: WoodcuttingGame.Mode, portrait: String,
          complete: @escaping (WoodcuttingGame.Mode) throws -> Bool, close: @escaping () -> Void) {
@@ -26,6 +26,9 @@ struct WoodcuttingGameView: View {
     }
 
     private var forest: Bool { game.mode == .forest }
+    private var scenePortrait: String {
+        portrait == "FemaleCharacterBase" ? "FemaleCharacterSkin1" : "MaleCharacterSkin1"
+    }
     private var title: String {
         switch game.phase {
         case .loading: forest ? "Verso il bosco" : "Alla catasta"
@@ -40,7 +43,7 @@ struct WoodcuttingGameView: View {
         GeometryReader { proxy in
             let side = min(490, proxy.size.width - 32, max(240, proxy.size.height - 310))
             ScrollView {
-                VStack(spacing: 14) {
+                VStack(spacing: GameLayout.gap) {
                     if game.phase == .loading || game.phase == .summary {
                         illustratedCard
                             .frame(maxWidth: min(335, max(180, (proxy.size.height - 250) * 0.75)))
@@ -82,12 +85,12 @@ struct WoodcuttingGameView: View {
                     if game.phase != .loading && game.phase != .reward {
                         Button(action: close) {
                             Label("Rientra al campo", systemImage: "tent.fill")
-                                .padding(.horizontal, 18).frame(minHeight: 44)
+                                .padding(.horizontal, GameLayout.inset).frame(minHeight: 44)
                                 .background(.black.opacity(0.55), in: Capsule())
                         }
                     }
                 }
-                .frame(maxWidth: 520).padding(16)
+                .frame(maxWidth: 520).padding(GameLayout.margin)
                 .frame(maxWidth: .infinity, minHeight: proxy.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -138,7 +141,7 @@ struct WoodcuttingGameView: View {
     private var illustratedCard: some View {
         VStack(spacing: 0) {
             GeometryReader { proxy in
-                Image("WoodJourney" + portrait)
+                Image("WoodJourney" + scenePortrait)
                     .resizable().frame(width: proxy.size.width * 2, height: proxy.size.height)
                     .offset(x: forest ? 0 : -proxy.size.width)
             }
@@ -202,6 +205,6 @@ struct WoodcuttingGameView: View {
 }
 
 #Preview("Bosco") {
-    WoodcuttingGameView(mode: .forest, portrait: "FemaleCharacterSkin1", complete: { _ in false }) {}
+    WoodcuttingGameView(mode: .forest, portrait: "FemaleCharacterBase", complete: { _ in false }) {}
         .environment(GameSettings())
 }

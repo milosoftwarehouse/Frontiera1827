@@ -4,6 +4,12 @@ import Foundation
 enum PlayerCharacterStore {
     private static let storageKey = "FRONTIERA1827_PlayerCharacter"
 
+    static func startNewGame(with character: PlayerCharacter) throws {
+        let data = try JSONEncoder().encode(character)
+        try GameSaveManager.clearWorld()
+        UserDefaults.standard.set(data, forKey: storageKey)
+    }
+
     static func save(_ character: PlayerCharacter) throws {
         let encoder = JSONEncoder()
         let data = try encoder.encode(character)

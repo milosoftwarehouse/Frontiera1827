@@ -54,36 +54,32 @@ final class WorldObjectRegistry {
     // MARK: - Registrazione
 
     func register(_ object: WorldObject) throws {
-        guard objects[object.id] == nil else {
-            throw WorldObjectRegistryError.objectAlreadyExists
-        }
-
-        let units = individualUnits(from: object)
-        var updatedObjects = objects
-        for unit in units {
-            guard updatedObjects[unit.id] == nil else {
-                throw WorldObjectRegistryError.objectAlreadyExists
-            }
-            updatedObjects[unit.id] = unit
-        }
-        try persist(updatedObjects)
-        objects = updatedObjects
+        try commit(adding: [object])
     }
 
-    // MARK: - Aggiornamento
-
     func update(_ object: WorldObject) throws {
-        guard objects[object.id] != nil else {
-            throw WorldObjectRegistryError.objectNotFound
-        }
+        try commit(adding: [], updating: [object])
+    }
 
-        let units = individualUnits(from: object)
+    // Convalida l’intera operazione prima di scrivere ricompense e consumi insieme.
+    func commit(adding additions: [WorldObject], updating changes: [WorldObject] = []) throws {
         var updatedObjects = objects
-        for unit in units {
-            guard unit.id == object.id || updatedObjects[unit.id] == nil else {
+        var processed = Set<UUID>()
+        for object in changes + additions {
+            guard processed.insert(object.id).inserted else {
                 throw WorldObjectRegistryError.objectAlreadyExists
             }
-            updatedObjects[unit.id] = unit
+        }
+        for object in changes where objects[object.id] == nil {
+            throw WorldObjectRegistryError.objectNotFound
+        }
+        for object in additions where objects[object.id] != nil {
+            throw WorldObjectRegistryError.objectAlreadyExists
+        }
+        for object in changes + additions {
+            for unit in individualUnits(from: object) {
+                updatedObjects[unit.id] = unit
+            }
         }
         try persist(updatedObjects)
         objects = updatedObjects
@@ -199,12 +195,15 @@ final class WorldObjectRegistry {
             from: data
         )
 
-        let normalizedObjects = decodedObjects.flatMap(individualUnits(from:))
-        objects = Dictionary(
-            uniqueKeysWithValues: normalizedObjects.map {
-                ($0.id, $0)
+        var restored: [UUID: WorldObject] = [:]
+        for object in decodedObjects {
+            for unit in individualUnits(from: object) {
+                guard restored.updateValue(unit, forKey: unit.id) == nil else {
+                    throw WorldObjectRegistryError.objectAlreadyExists
+                }
             }
-        )
+        }
+        objects = restored
 
         if decodedObjects.contains(where: { $0.quantity > 1 }) {
             try persist(objects)

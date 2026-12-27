@@ -9,10 +9,9 @@ struct CharacterCountryView: View {
     @Environment(GameSettings.self) private var settings
 
     @State private var selectedOriginID: String?
-    @State private var awaitingConfirmation = false
     @State private var showingHistoricalMessage = false
 
-    private let gold = Color(red: 0.88, green: 0.73, blue: 0.48)
+    private let gold = FrontierPalette.gold
 
     private var origins: [HistoricalOrigin] {
         switch region {
@@ -64,16 +63,15 @@ struct CharacterCountryView: View {
                                 ) {
                                     HapticManager.shared.buttonTap(settings: settings)
                                     selectedOriginID = origin.id
-                                    awaitingConfirmation = false
                                     withAnimation(.easeInOut(duration: 0.22)) {
                                         showingHistoricalMessage = true
                                     }
                                 }
                             }
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.top, 14)
-                        .padding(.bottom, 18)
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.top, GameLayout.gap)
+                        .padding(.bottom, GameLayout.margin)
                         .frame(maxWidth: 620)
                         .frame(maxWidth: .infinity)
                     }
@@ -83,7 +81,7 @@ struct CharacterCountryView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HistoricalOriginContinueBar(
                 selectedOrigin: selectedOrigin,
-                title: awaitingConfirmation ? "CONFERMA NASCITA" : "CONTINUA",
+                title: "CONTINUA",
                 gold: gold,
                 isEnabled: selectedOrigin != nil && !showingHistoricalMessage,
                 onBack: {
@@ -93,11 +91,7 @@ struct CharacterCountryView: View {
             ) {
                 guard let selectedOrigin else { return }
                 HapticManager.shared.buttonTap(settings: settings)
-                if awaitingConfirmation {
-                    onContinue(selectedOrigin)
-                } else {
-                    awaitingConfirmation = true
-                }
+                onContinue(selectedOrigin)
             }
         }
         .overlay {
@@ -120,7 +114,6 @@ struct CharacterCountryView: View {
         }
         .onChange(of: region) {
             selectedOriginID = origins.first?.id
-            awaitingConfirmation = false
             showingHistoricalMessage = false
         }
     }
@@ -154,8 +147,8 @@ struct CharacterCountryView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 18)
+        .padding(.horizontal, GameLayout.inset)
+        .padding(.top, GameLayout.gap)
         .padding(.bottom, 14)
         .frame(maxWidth: 620)
         .frame(maxWidth: .infinity)

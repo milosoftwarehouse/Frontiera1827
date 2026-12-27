@@ -1,6 +1,6 @@
 # Frontiera 1827 · Linee guida per le scene interattive
 
-Questa guida si applica alla creazione e alla revisione di ogni luogo giocabile di Frontiera 1827. Il riferimento per il comportamento è l’accampamento. Il luogo, i suoi abitanti e ciò che vi si può fare determinano il contenuto della scena.
+Questa guida si applica alla creazione e alla revisione di ogni luogo giocabile di Frontiera 1827. La scena dell’accampamento è il modello canonico e vincolante per struttura visiva, interfacce, hotspot e modalità d’uso di tutte le scene illustrate. Il luogo, i suoi abitanti e le sue attività cambiano il contenuto e gli artwork; non cambiano l’identità dell’interfaccia.
 
 **Regola fondamentale** — Il giocatore deve poter dedurre dal dipinto che cosa è presente e che cosa può fare. Dopo ogni azione, dipinto, hotspot, pannelli, inventario e mondo salvato devono raccontare lo stesso fatto.
 
@@ -10,9 +10,9 @@ Quando ricevi «Realizza [luogo] seguendo le linee guida delle scene», realizza
 
 1. **Osserva il progetto.** Parti dai riferimenti in fondo alla guida. Apri gli artwork reali, segui un’interazione analoga fino al salvataggio e verifica come viene ripristinata. Cerca eventuali risorse e regole già dedicate al luogo richiesto.
 2. **Progetta il luogo.** Compila la scheda del § 2 come strumento di lavoro. Definisci ingresso, punto di vista, attività distintiva, risorse, pericoli pertinenti, collegamenti e uscita. Evita di introdurre meccaniche estranee alla richiesta.
-3. **Progetta gli stati prima dei dipinti.** Elenca ciò che può cambiare, le combinazioni raggiungibili e la fonte di ciascun dato. Stabilisci che cosa cambia visivamente e che cosa richiede solo un aggiornamento del pannello.
-4. **Crea gli artwork.** Fissa il dipinto principale, ricava le varianti da quello stesso originale e confrontale. Posiziona gli hotspot sul risultato definitivo.
-5. **Collega la scena.** Integra accesso, interazioni, minigiochi, conseguenze, salvataggio e uscita. Riusa i sistemi di Frontiera. Mantieni inalterate le altre scene salvo i collegamenti necessari.
+3. **Progetta gli stati e il percorso d’esplorazione.** Elenca stati, attività, combinazioni raggiungibili e fonte di ciascun dato. Prevedi una gamma di interazioni adeguata al ruolo del luogo: azioni pratiche, osservazioni, eventuali minigiochi e conseguenze. Distingui ciò che cambia nel mondo da ciò che aggiorna solo l’interfaccia.
+4. **Crea gli artwork.** Fissa il dipinto principale, ricava le varianti da quello stesso originale e confrontale. Posiziona gli hotspot sul risultato definitivo e prepara riscontri visivi per gli esiti rilevanti.
+5. **Collega la scena.** Integra arrivo, osservazione ravvicinata, ingresso, interazioni, minigiochi, feedback, salvataggio, ritorno al luogo e uscita verso il viaggio. Riusa i sistemi di Frontiera. Mantieni inalterate le altre scene salvo i collegamenti necessari.
 6. **Gioca il percorso.** Esegui le prove del § 12. Distingui sempre le prove effettivamente svolte da quelle rimaste aperte.
 
 ## 2. Scheda di progetto riutilizzabile
@@ -48,7 +48,7 @@ Prima di aggiungere un’interazione, verifica che il giocatore possa rispondere
 - **Storia e geografia.** Rispetta l’ambientazione del 1827, la regione, la stagione e la cultura materiale del luogo. Controlla architetture, attrezzi, abiti, mezzi di trasporto, fauna, vegetazione e fonti di luce. Per dettagli storici incerti consulta fonti attendibili.
 - **Funzione.** Ogni attività deve avere un motivo concreto e un bersaglio riconoscibile. Una porta deve condurre a una destinazione o spiegare perché è chiusa. Un recipiente deve avere regole di contenuto. Un animale deve essere quello presente nel mondo della partita.
 - **Continuità.** Conserva posizione reciproca di edifici, sentieri, rive e oggetti fra vedute collegate. Entrando in un interno, fai corrispondere accesso, luce e uscita all’esterno. Le azioni già compiute restano valide al ritorno.
-- **Densità.** Dai priorità ai punti di interesse leggibili. Raggruppa oggetti vicini in un pannello quando appartengono alla stessa attività. Lascia spazio al paesaggio. Nessuna quota fissa di hotspot o minigiochi.
+- **Densità.** Dai priorità ai punti di interesse leggibili. Raggruppa oggetti vicini in un pannello quando appartengono alla stessa attività. Lascia spazio al paesaggio. Mantieni la ricchezza d’interazione dell’accampamento: ogni luogo principale offre diversi hotspot e attività coerenti, più minigiochi distinti quando la funzione del luogo li giustifica. Prevedi azioni pratiche anche oltre la storia. Collega gli esiti ai sistemi reali del gioco oppure fornisci un riscontro narrativo e visivo concreto. Le sole descrizioni e i pulsanti che fanno avanzare il racconto non contano come attività giocabili.
 
 Esempi di progettazione, da adattare alle meccaniche disponibili.
 
@@ -131,12 +131,23 @@ ySchermo = offsetY + yNormalizzata × H × scala
 
 ### Comportamento
 
-- Riprendi i pulsanti circolari del campo, con fondo scuro, simbolo chiaro, bordo oro e selezione evidente. Il campo usa un disco di 37 punti dentro un’area di 48 × 48 punti. Mantieni bersagli comodi, separati e raggiungibili.
-- Al tocco apri il pannello corrispondente. Un secondo tocco sullo stesso punto lo chiude. Passando a un altro punto sostituisci il pannello, azzera le selezioni locali obsolete e riparti dall’inizio del contenuto.
-- Mostra titolo, osservazione breve legata allo stato attuale, oggetti o condizioni pertinenti, azioni esplicite e chiusura sempre raggiungibile. Per liste lunghe usa sezioni e scorrimento. Conserva una via di uscita anche se il tutorial cambia fase.
+- Riusa il sistema grafico e d’interazione del campo: stessi marcatori circolari, fondo scuro, simbolo chiaro, bordo oro, selezione evidente, dimensioni minime e bersagli comodi. Non inventare una seconda famiglia di hotspot per i luoghi. Il campo usa un disco di 37 punti dentro un’area di 48 × 48 punti.
+- Mantieni il comportamento del campo: al tocco seleziona un hotspot e apre il pannello contestuale; un secondo tocco sullo stesso punto lo chiude; toccando un altro punto il pannello mostra quel nuovo bersaglio. Azzera le selezioni locali obsolete e riparti dall’inizio del contenuto.
+- Usa il pannello osservazione del campo come modello: titolo riconoscibile, descrizione breve legata allo stato, oggetti e condizioni pertinenti, azioni esplicite, feedback dell’esito e chiusura sempre raggiungibile. Conserva gerarchia tipografica, palette, superfici, bordi, spaziatura e pulsanti del campo. Per liste lunghe usa sezioni e scorrimento. Conserva una via di uscita anche se il tutorial cambia fase.
 - Distingui punto assente, punto visibile ma temporaneamente bloccato e punto utilizzabile. Per un requisito raggiungibile spiega l’impedimento e il rimedio, per esempio «Ti serve una mano libera. Riponi prima un oggetto».
 - Durante il posizionamento di un oggetto sospendi i tocchi sugli altri hotspot. Offri annullamento senza spostare l’oggetto. Un pannello modale blocca i tocchi sottostanti. Un elemento ornamentale non intercetta i gesti.
 - Etichetta i controlli per VoiceOver, comunica selezione e disponibilità anche senza colore, rispetta testo ingrandito e movimento ridotto. Fornisci un’alternativa accessibile ai gesti di precisione.
+
+### Ciclo d’interazione delle scene illustrate
+
+- Mantieni chiara la progressione: la scheda della meta permette di osservare da vicino e offre **Entra nel luogo**; la scena illustrata interna o dedicata presenta le attività del luogo. Da lì il giocatore può tornare alla scheda della località o riprendere il viaggio, con etichette diverse e senza ambiguità.
+- Ogni scena illustrata adotta la composizione dell’accampamento: artwork principale come fulcro, titolo e contesto nella stessa gerarchia, marcatori sovrapposti nelle coordinate dell’immagine, controlli di sessione coerenti e pannello contestuale nello stesso linguaggio visivo. Adatta il posizionamento per orientamento e dimensione dello schermo, ma non sostituire questa struttura con una pagina autonoma a schede, un menu diverso o un nuovo stile. Un comando per nascondere i marcatori è ammesso solo se usa lo stesso trattamento grafico dei controlli del campo.
+- Il tocco su un hotspot apre una scheda di osservazione pertinente al punto e allo stato corrente. La scheda include un titolo, dettaglio narrativo o di stato, feedback dell’azione, eventuali requisiti e pulsanti espliciti. Deve restare facile da chiudere, raggiungere e leggere senza coprire i comandi di ritorno.
+- Dopo ogni azione narrativa o esplorativa usa il pannello e il feedback del campo, con una risposta percepibile e coerente: dettaglio illustrato, oggetto effettivamente aggiunto, annotazione persistente, cambiamento nello stato del mondo, suono o messaggio legato all’azione. Se il risultato vive soltanto nella schermata corrente, dichiaralo e non presentarlo come inventario o progresso salvato. Non confermare un ritrovamento che il mondo non registra.
+- I punti solo narrativi sono ammessi quando arricchiscono davvero il luogo. Devono rivelare un particolare specifico, cambiare l’inquadratura o lasciare un altro riscontro concreto; non usare un pulsante che mostra soltanto una seconda copia della stessa descrizione.
+- Offri più modi significativi di esplorare, scelti in base al luogo: per esempio panorama, dettaglio, ascolto, ricerca, cura, attraversamento, riposo o attività. Non copiare meccanicamente il set del campo o del lago e non gonfiare il numero con azioni ridondanti. Quando un luogo principale lo consente, includi azioni pratiche e attività rigiocabili oltre ai passaggi di trama.
+- Aggiorna azioni e descrizioni dopo il risultato. Una ricerca già completata deve indicarlo; un’attività esaurita non deve sembrare ancora disponibile. Gli stati permanenti appartengono al modello e al salvataggio; selezione, scheda aperta e feedback temporaneo appartengono alla vista.
+- Mantieni il percorso leggibile come nel campo: passaggio contestuale fra esterno e interno, ritorno alla scena d’origine e uscita complessiva al viaggio. Usa le stesse gerarchie e gli stessi trattamenti dei pulsanti del campo; cambia il testo secondo la destinazione. Ogni uscita resta visibile o raggiungibile.
 
 ## 7. Azioni e conseguenze
 
@@ -157,7 +168,7 @@ Per ogni azione definisci **chi agisce, su che cosa, con quali requisiti, che co
 
 ## 8. Minigiochi e interni
 
-Per **ogni minigioco** applica integralmente [LINEE_GUIDA_MINIGIOCHI.md](Camp/Minigames/LINEE_GUIDA_MINIGIOCHI.md). La presente guida disciplina il collegamento con la scena. La guida dedicata disciplina artwork, identità del protagonista, percorso e prove dell’attività.
+Per **ogni minigioco** applica integralmente [LINEE_GUIDA_MINIGIOCHI.md](LINEE_GUIDA_MINIGIOCHI.md). La presente guida disciplina il collegamento con la scena. La guida dedicata disciplina artwork, identità del protagonista, percorso e prove dell’attività.
 
 - Usa un’azione diretta per un gesto semplice come raccogliere un oggetto. Scegli un minigioco quando abilità, tempismo, osservazione o sequenza di gesti rendono significativa l’attività.
 - Prima dell’apertura registra origine, bersaglio e risorse coinvolte. Specifica quando si pagano i costi, se il tempo avanza e che cosa accade in caso di annullamento, fallimento o sospensione.
@@ -202,14 +213,19 @@ Percorsi relativi a `Frontiera1827/App`. Verifica il codice corrente prima di ad
 | Tempo, meteo e simulazione | `World/Time/`, `World/Weather/`, `World/Simulation/` |
 | Salvataggio e sessione | `Core/Persistence/GameSaveManager.swift` e `Core/State/GameState.swift` |
 | Audio e feedback aptico | `Core/Audio/AudioManager.swift` e `Core/Haptics/HapticManager.swift` |
+| Scene di luogo e osservazione ravvicinata | `Features/Gameplay/Session/PlaceView.swift` |
+| Widow’s Lake: stanze, punti, stati e attività | `Features/Gameplay/WidowsLake/` |
 | Direzione artistica | `Resources/Assets.xcassets/SessionArt/CampSceneArtworks/` |
 
-Organizza la nuova scena nella cartella della relativa funzionalità. Mantieni distinte la vista SwiftUI, le definizioni dei punti, la scelta dell’artwork e le regole del mondo. Riusa i servizi comuni. Evita di riversare ogni nuova destinazione nella vista dell’accampamento. Non ricaricare immagini o ricostruire l’intera scena a ogni secondo dell’orologio.
+Organizza la nuova scena nella cartella della relativa funzionalità. Mantieni distinte la vista SwiftUI, le definizioni dei punti, la scelta dell’artwork e le regole del mondo. Riusa componenti, palette, tipografia, pannelli e servizi comuni del campo: le scene devono sembrare parti dello stesso gioco. Se un componente del campo non è riutilizzabile, ricreane la struttura e il trattamento in modo coerente, senza introdurre un sistema grafico alternativo. Evita di riversare ogni nuova destinazione nella vista dell’accampamento. Non ricaricare immagini o ricostruire l’intera scena a ogni secondo dell’orologio.
 
 ## 12. Prove di accettazione
 
 ### Percorso giocabile
 
+- [ ] Come al campo, il luogo offre una varietà di interazioni proporzionata alla sua funzione, con attività pratiche e minigiochi distinti quando sono pertinenti. Dopo la storia restano attività utili e ripetibili dove il luogo lo consente.
+- [ ] La scheda della meta mostra l’osservazione da vicino e il comando Entra. La scena illustrata usa lo stesso impianto e la stessa identità visiva dell’accampamento; esterno, interno e ritorno al viaggio restano coerenti e corretti.
+- [ ] Ogni hotspot presenta feedback coerente. I ritrovamenti e gli aggiornamenti dichiarati corrispondono ai dati effettivamente modificati; nessuna schermata promette persistenza inesistente.
 - [ ] Si entra dal percorso previsto, si riconosce il luogo e si può tornare indietro.
 - [ ] Ogni hotspot apre il pannello giusto. Chiusura, cambio di bersaglio, tutorial e annullamento funzionano anche dopo un cambio di stato.
 - [ ] Ogni azione è stata provata con requisiti soddisfatti e mancanti. Mani occupate, contenitore pieno, oggetto assente e doppio tocco sono gestiti dove pertinenti.
@@ -227,7 +243,7 @@ Organizza la nuova scena nella cartella della relativa funzionalità. Mantieni d
 
 ### Interfaccia e consegna
 
-- [ ] Verifica la scena su formati piccoli e grandi supportati. Controlla ritaglio, bordi, aree sicure, sovrapposizioni, testi ingranditi, VoiceOver e comandi senza audio.
+- [ ] Verifica la scena su formati piccoli e grandi supportati e negli orientamenti usati dal progetto. Confronta direttamente l’interfaccia con l’accampamento: controlla artwork, titolo, marcatori, pannello, pulsanti, palette e tipografia, oltre a ritaglio, aree sicure, sovrapposizioni, testi che vanno a capo, scorrimento, testo ingrandito e VoiceOver.
 - [ ] Compila il progetto in Xcode. Esegui le prove logiche disponibili e verifica visivamente il percorso su simulatore o dispositivo. Una compilazione riuscita da sola non verifica il gameplay.
 - [ ] Nella consegna indica come raggiungere la scena, cosa si può fare, quali artwork e varianti sono stati aggiunti, i cambiamenti persistenti, le scelte effettuate e i limiti delle verifiche.
 

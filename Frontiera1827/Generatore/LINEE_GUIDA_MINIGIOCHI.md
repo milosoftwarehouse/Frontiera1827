@@ -36,6 +36,8 @@ Applica questa guida a ogni minigioco nuovo o da rifare, anche fuori dall’acca
 
 Scegli gesti che riproducano l’azione rappresentata. Il numero di fasi e di gesti dipende dall’attività. Per la strigliatura, ad esempio, le passate seguono il verso del pelo sulla spalla, sul fianco e sulla groppa.
 
+Evita sequenze composte soltanto da tocchi ripetuti su un pulsante generico. Ogni fase deve chiedere un gesto o una decisione legati all’attività, produrre un riscontro visivo immediato e poter essere ripetuta o corretta dopo un errore. Un pulsante può essere un’alternativa accessibile a un gesto, ma non deve sostituire l’interazione principale quando il dipinto permette di rappresentarla direttamente.
+
 ## 4. Integrazione nel progetto
 
 - Consulta `CampActivityViews.swift` per le carte introduttive e i gesti guidati, `WoodcuttingGameView.swift` per il percorso completo e `HorseGroomingView.swift` per le tracce sul dipinto. Per un’attività articolata consulta anche `HuntingGameView.swift`. Riusa i componenti compatibili.

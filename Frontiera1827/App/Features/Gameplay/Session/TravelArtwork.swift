@@ -15,6 +15,10 @@ struct TravelArtwork: Codable, Equatable {
     }
 
     static func place(_ name: String, closeUp: Bool = false) -> Self {
+        if name == WidowLakeState.location {
+            // Il dettaglio riguarda il sughero alla riva, non l’interno della casa.
+            return Self("WidowShore", 0, columns: 1, rows: 1)
+        }
         guard let id = PlaceNote.all[name]?.artIndex else { return moment(14) }
         return Self("TrailPlaces\(id / 16 + (closeUp ? 3 : 0))", id % 16)
     }
@@ -28,17 +32,20 @@ struct TravelArtwork: Codable, Equatable {
     }
 
     static func finding(_ id: Int) -> Self {
-        switch id {
+        if id >= 60 { return event(id) }
+        let artworkID = id
+        return switch artworkID {
         case 11: closeUp(0)
         case 23: closeUp(1)
         case 30: closeUp(3)
-        default: Self("TrailFindings\(id / 12)", id % 12, columns: 3)
+        default: Self("TrailFindings\(artworkID / 12)", artworkID % 12, columns: 3)
         }
     }
 
     static func event(_ id: Int) -> Self {
-        if id >= 48 { return Self("TrailEvent8", id - 48, columns: 3) }
-        return Self("TrailEvent\(id / 6)", id % 6, columns: 2, rows: 3)
+        let artworkID = TrailGeneratedStoryCatalog.artworkID(for: id) ?? id % 60
+        if artworkID >= 48 { return Self("TrailEvent8", artworkID - 48, columns: 3) }
+        return Self("TrailEvent\(artworkID / 6)", artworkID % 6, columns: 2, rows: 3)
     }
 
     static func passage(_ landscape: TrailLandscape, _ line: Int) -> Self {
@@ -55,14 +62,15 @@ struct TravelPainting: View {
             .overlay {
                 GeometryReader { proxy in
                     let size = proxy.size
-                    let side = max(size.width, size.height) * 1.055
+                    let aspect: CGFloat = art.sheet == "WidowHouse" || art.sheet == "WidowShore" || art.sheet == "WidowShoreLit" || art.sheet == "WidowHouseLit" ? 1.5 : 1
+                    let side = max(size.width, size.height / aspect) * 1.055
                     let x = CGFloat(art.index % art.columns)
                     let y = CGFloat(art.index / art.columns)
                     Image(art.sheet)
                         .resizable()
-                        .frame(width: side * CGFloat(art.columns), height: side * CGFloat(art.rows))
+                        .frame(width: side * CGFloat(art.columns), height: side * aspect * CGFloat(art.rows))
                         .offset(x: (size.width - side) / 2 - x * side,
-                                y: (size.height - side) / 2 - y * side)
+                                y: (size.height - side * aspect) / 2 - y * side * aspect)
                 }
             }
             .clipped()

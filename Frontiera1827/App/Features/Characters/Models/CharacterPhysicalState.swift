@@ -82,6 +82,7 @@ struct CharacterPhysicalState: Codable, Equatable {
         in hand: WorldObjectHand
     ) -> Bool {
 
+        guard !heldObjectIDs.contains(objectID) else { return false }
         switch hand {
         case .left:
             guard leftHand.isFree else {

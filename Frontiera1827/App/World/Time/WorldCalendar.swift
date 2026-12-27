@@ -67,7 +67,7 @@ struct WorldCalendar: Codable {
 
     private var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)
-        value.timeZone = TimeZone(secondsFromGMT: 0)!
+        value.timeZone = .gmt
         return value
     }
 
@@ -115,22 +115,33 @@ struct WorldCalendar: Codable {
         events.removeAll { $0.id == id }
     }
 
+    // Restituisce la prossima ricorrenza senza modificare la data originale.
+    func occurrence(of event: WorldCalendarEvent, from date: Date, inclusive: Bool = true) -> WorldCalendarEvent? {
+        if event.date > date || (inclusive && event.date == date) { return event }
+        guard event.repeatsAnnually else { return nil }
+        let components = calendar.dateComponents([.month, .day, .hour, .minute, .second], from: event.date)
+        let start = inclusive ? Date(timeIntervalSinceReferenceDate: date.timeIntervalSinceReferenceDate.nextDown) : date
+        guard let next = calendar.nextDate(after: start,
+                                          matching: components, matchingPolicy: .strict) else { return nil }
+        var result = event
+        result.date = next
+        return result
+    }
+
     func upcomingEvents(
         from date: Date,
         limit: Int = 20
     ) -> [WorldCalendarEvent] {
-        Array(
-            events
-                .filter { $0.date >= date }
-                .sorted { $0.date < $1.date }
-                .prefix(max(0, limit))
-        )
+        Array(events.compactMap { occurrence(of: $0, from: date) }
+            .sorted { $0.date < $1.date }
+            .prefix(max(0, limit)))
     }
 
     func events(on date: Date) -> [WorldCalendarEvent] {
-        events.filter {
-            calendar.isDate($0.date, inSameDayAs: date)
-        }
+        let start = calendar.startOfDay(for: date)
+        return events.compactMap { occurrence(of: $0, from: start) }
+            .filter { calendar.isDate($0.date, inSameDayAs: date) }
+            .sorted { $0.date < $1.date }
     }
 
     // MARK: - Compleanni
@@ -184,7 +195,8 @@ struct WorldCalendar: Codable {
 
     func birthdays(on date: Date) -> [WorldBirthday] {
         birthdays.filter {
-            calendar.component(.month, from: $0.birthDate) == calendar.component(.month, from: date)
+            calendar.startOfDay(for: $0.birthDate) <= date
+                && calendar.component(.month, from: $0.birthDate) == calendar.component(.month, from: date)
                 && calendar.component(.day, from: $0.birthDate) == calendar.component(.day, from: date)
         }
     }

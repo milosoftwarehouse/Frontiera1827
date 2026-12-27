@@ -11,7 +11,6 @@ struct CharacterIdentityView: View {
 
     @State private var firstName = ""
     @State private var lastName = ""
-    @State private var awaitingConfirmation = false
 
     @FocusState private var focusedField: IdentityField?
 
@@ -20,7 +19,7 @@ struct CharacterIdentityView: View {
         case lastName
     }
 
-    private let gold = Color(red: 0.88, green: 0.73, blue: 0.48)
+    private let gold = FrontierPalette.gold
     private let darkWood = Color(red: 0.10, green: 0.075, blue: 0.045)
 
     private var isIdentityValid: Bool {
@@ -31,141 +30,134 @@ struct CharacterIdentityView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                Image("MainMenuBackground")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
+                MenuBackdrop()
+                Color.black.opacity(0.74).ignoresSafeArea()
 
-                Color.black.opacity(0.82)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Spacer()
 
-                VStack(spacing: 0) {
-                    Spacer()
-
-                    Text("FRONTIERA 1827")
-                        .font(.system(size: 30, weight: .bold, design: .serif))
-                        .tracking(3)
-                        .foregroundStyle(gold)
-
-                    Text("IDENTITÀ DEL PROTAGONISTA")
-                        .font(.system(size: 13, weight: .bold, design: .serif))
-                        .tracking(2)
-                        .foregroundStyle(gold.opacity(0.8))
-                        .padding(.top, 12)
-
-                    Text("Come ti chiami?")
-                        .font(.system(size: 25, weight: .semibold, design: .serif))
-                        .foregroundStyle(.white)
-                        .padding(.top, 35)
-
-                    Text("Origine: \(origin.name)")
-                        .font(.system(size: 14, design: .serif))
-                        .foregroundStyle(.white.opacity(0.75))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 28)
-                        .padding(.top, 8)
-
-                    Button(action: generateIdentity) {
-                        Label("GENERA NOME E COGNOME", systemImage: "dice.fill")
-                            .font(.system(size: 12, weight: .bold, design: .serif))
-                            .tracking(1.1)
+                        Text("FRONTIERA 1827")
+                            .font(.system(size: 30, weight: .bold, design: .serif))
+                            .tracking(3)
                             .foregroundStyle(gold)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                            .background(darkWood.opacity(0.92))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 4)
-                                    .stroke(gold.opacity(0.65), lineWidth: 1)
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 35)
-                    .padding(.top, 24)
-                    .accessibilityHint(
-                        "Genera un nome e un cognome coerenti con il sesso e la provenienza selezionati.")
 
-                    VStack(alignment: .leading, spacing: 22) {
-                        identityField(
-                            title: "NOME",
-                            placeholder: "Inserisci il tuo nome",
-                            text: $firstName,
-                            field: .firstName,
-                            nextField: .lastName
-                        )
+                        Text("IDENTITÀ DEL PROTAGONISTA")
+                            .font(.system(size: 13, weight: .bold, design: .serif))
+                            .tracking(2)
+                            .foregroundStyle(gold.opacity(0.8))
+                            .padding(.top, 12)
 
-                        identityField(
-                            title: "COGNOME",
-                            placeholder: "Inserisci il tuo cognome",
-                            text: $lastName,
-                            field: .lastName,
-                            nextField: nil
-                        )
-                    }
-                    .padding(.horizontal, 35)
-                    .padding(.top, 45)
+                        Text("Come ti chiami?")
+                            .font(.system(size: 25, weight: .semibold, design: .serif))
+                            .foregroundStyle(.white)
+                            .padding(.top, GameLayout.inset)
 
-                    Spacer()
+                        Text("Origine: \(origin.name)")
+                            .font(.system(size: 14, design: .serif))
+                            .foregroundStyle(.white.opacity(0.75))
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, GameLayout.inset)
+                            .padding(.top, 8)
 
-                    HStack(spacing: 10) {
-                        Button {
-                            HapticManager.shared.buttonTap(settings: settings)
-                            focusedField = nil
-                            onBack()
-                        } label: {
-                            Label("INDIETRO", systemImage: "arrow.uturn.backward")
-                                .font(.system(size: 11, weight: .bold, design: .serif))
-                                .tracking(0.8)
+                        Button(action: generateIdentity) {
+                            Label("GENERA NOME E COGNOME", systemImage: "dice.fill")
+                                .font(.system(size: 12, weight: .bold, design: .serif))
+                                .tracking(1.1)
                                 .foregroundStyle(gold)
-                                .frame(width: 112)
-                                .frame(height: 52)
-                                .background(darkWood.opacity(0.88))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                                .background(darkWood.opacity(0.92))
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 5)
-                                        .stroke(gold.opacity(0.6), lineWidth: 1.2)
+                                    RoundedRectangle(cornerRadius: 4)
+                                        .stroke(gold.opacity(0.65), lineWidth: 1)
                                 }
                         }
                         .buttonStyle(.plain)
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.top, GameLayout.inset)
+                        .accessibilityHint(
+                            "Genera un nome e un cognome coerenti con il sesso e la provenienza selezionati.")
 
-                        Button {
-                            guard isIdentityValid else { return }
-                            HapticManager.shared.buttonTap(settings: settings)
+                        VStack(alignment: .leading, spacing: GameLayout.inset) {
+                            identityField(
+                                title: "NOME",
+                                placeholder: "Inserisci il tuo nome",
+                                text: $firstName,
+                                field: .firstName,
+                                nextField: .lastName
+                            )
 
-                            if awaitingConfirmation {
+                            identityField(
+                                title: "COGNOME",
+                                placeholder: "Inserisci il tuo cognome",
+                                text: $lastName,
+                                field: .lastName,
+                                nextField: nil
+                            )
+                        }
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.top, GameLayout.inset)
+
+                        Spacer()
+
+                        HStack(spacing: 10) {
+                            Button {
+                                HapticManager.shared.buttonTap(settings: settings)
+                                focusedField = nil
+                                onBack()
+                            } label: {
+                                Label("INDIETRO", systemImage: "arrow.uturn.backward")
+                                    .font(.system(size: 11, weight: .bold, design: .serif))
+                                    .tracking(0.8)
+                                    .foregroundStyle(gold)
+                                    .frame(width: 112)
+                                    .frame(height: 52)
+                                    .background(darkWood.opacity(0.88))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 5)
+                                            .stroke(gold.opacity(0.6), lineWidth: 1.2)
+                                    }
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                guard isIdentityValid else { return }
+                                HapticManager.shared.buttonTap(settings: settings)
+
                                 focusedField = nil
                                 onContinue(
                                     firstName.trimmingCharacters(in: .whitespacesAndNewlines),
                                     lastName.trimmingCharacters(in: .whitespacesAndNewlines)
                                 )
-                            } else {
-                                awaitingConfirmation = true
-                                focusedField = nil
+                            } label: {
+                                Text("CONTINUA")
+                                    .font(.system(size: 12, weight: .bold, design: .serif))
+                                    .tracking(1.2)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                    .foregroundStyle(gold)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 52)
+                                    .background(darkWood)
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 5)
+                                            .stroke(gold.opacity(0.8), lineWidth: 1.5)
+                                    }
                             }
-                        } label: {
-                            Text(awaitingConfirmation ? "CONFERMA IDENTITÀ" : "CONTINUA")
-                                .font(.system(size: 12, weight: .bold, design: .serif))
-                                .tracking(1.2)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .foregroundStyle(gold)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 52)
-                                .background(darkWood)
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 5)
-                                        .stroke(gold.opacity(0.8), lineWidth: 1.5)
-                                }
+                            .buttonStyle(.plain)
+                            .disabled(!isIdentityValid)
+                            .opacity(isIdentityValid ? 1 : 0.4)
                         }
-                        .buttonStyle(.plain)
-                        .disabled(!isIdentityValid)
-                        .opacity(isIdentityValid ? 1 : 0.4)
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.bottom, GameLayout.margin)
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, 45)
+                    .frame(maxWidth: 620, minHeight: geometry.size.height)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-            .ignoresSafeArea()
             .onTapGesture {
                 focusedField = nil
             }
@@ -178,7 +170,6 @@ struct CharacterIdentityView: View {
         let generatedName = CharacterNameGenerator.generate(gender: gender, origin: origin)
         firstName = generatedName.firstName
         lastName = generatedName.lastName
-        awaitingConfirmation = false
         focusedField = nil
     }
 
@@ -218,7 +209,6 @@ struct CharacterIdentityView: View {
                         .stroke(gold.opacity(0.55), lineWidth: 1)
                 }
                 .onChange(of: text.wrappedValue) {
-                    awaitingConfirmation = false
                 }
         }
     }

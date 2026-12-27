@@ -12,13 +12,24 @@ struct TentDressingSlot: Identifiable {
     let title: String
     let symbol: String
     let objectName: String?
-    let group: TentDressingSlotGroup
+    var group: TentDressingSlotGroup
     let bodySlotID: String?
     let objectID: UUID?
     let draggableObjectID: UUID?
     let contents: [WorldObject]
     let containerID: UUID?
     let compartmentID: String?
+
+    // Nelle scatole monocalibro basta una riga trascinabile per prelevare un colpo.
+    var displayedContents: [WorldObject] {
+        guard compartmentID == "munizioni", let first = contents.first,
+            contents.allSatisfy({
+                $0.name == first.name && $0.condition == first.condition
+                    && $0.customProperties == first.customProperties && $0.physicalProperties == first.physicalProperties
+            })
+        else { return contents }
+        return [first]
+    }
 
     init(
         id: String,
@@ -51,13 +62,15 @@ struct TentDressingSlot: Identifiable {
 struct TentDressingRoomView: View {
     let character: PlayerCharacter
     let slots: [TentDressingSlot]
-    let onDrop: (UUID, String) -> Void
-    let onDropToStorage: (UUID, UUID, String) -> Void
+    let lesson: TutorialStep?
+    let onLessonUnavailable: () -> Void
+    let onDrop: (UUID, String) -> Bool
+    let onDropToStorage: (UUID, UUID, String) -> Bool
     let onSelect: (String) -> Void
     let onSelectObject: (UUID) -> Void
 
     private let ink = Color(red: 0.19, green: 0.12, blue: 0.07)
-    private let gold = Color(red: 0.66, green: 0.45, blue: 0.21)
+    private let gold = FrontierPalette.gold
     private let paper = Color(red: 0.94, green: 0.86, blue: 0.70)
     private let occupied = Color(red: 0.34, green: 0.48, blue: 0.29)
 
@@ -109,63 +122,11 @@ struct TentDressingRoomView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            header
-            characterCard
-            HStack {
-                Image(systemName: "magnifyingglass")
-                TextField("Cerca un capo, una tasca o un oggetto", text: $query)
-                    .autocorrectionDisabled()
-                if !query.isEmpty {
-                    Button("Cancella", systemImage: "xmark.circle.fill") { query = "" }
-                        .labelStyle(.iconOnly)
-                }
-            }
-            .padding(12)
-            .background(paper, in: RoundedRectangle(cornerRadius: 10))
-            .foregroundStyle(ink)
-            Toggle("Solo spazi occupati", isOn: $occupiedOnly)
-                .foregroundStyle(paper)
-                .tint(occupied)
-            if visibleSlots.isEmpty {
-                Button("Nessun risultato · Mostra tutto") {
-                    query = ""
-                    occupiedOnly = false
-                }
-                .foregroundStyle(paper)
-                .padding(.vertical, 12)
-            }
-            if !clothingSlots.isEmpty {
-                slotSection(
-                    title: "ABBIGLIAMENTO",
-                    subtitle: "Indumenti della parte superiore",
-                    icon: "tshirt.fill",
-                    slots: clothingSlots
-                )
-            }
-            if !legSlots.isEmpty {
-                slotSection(
-                    title: "GAMBE",
-                    subtitle: "Jeans e calzature",
-                    icon: "figure.walk",
-                    slots: legSlots
-                )
-            }
-            if !handAndEquipmentSlots.isEmpty {
-                slotSection(
-                    title: "MANI E ATTREZZATURA",
-                    subtitle: "Oggetti impugnati e agganciati alla cintura",
-                    icon: "hand.raised.fill",
-                    slots: handAndEquipmentSlots
-                )
-            }
-            if !storageSlots.isEmpty {
-                slotSection(
-                    title: "TASCHE E CAPI CONTENITORE",
-                    subtitle: "Tutti gli scomparti dei capi indossati",
-                    icon: "shippingbox.fill",
-                    slots: storageSlots
-                )
+        VStack(alignment: .leading, spacing: GameLayout.gap) {
+            if let lesson, lesson.inventoryLesson {
+                transferLesson(lesson)
+            } else {
+                wardrobe
             }
         }
         .padding(14)
@@ -182,6 +143,112 @@ struct TentDressingRoomView: View {
                 .stroke(gold.opacity(0.55), lineWidth: 1)
         }
         .shadow(color: .black.opacity(0.2), radius: 12, y: 5)
+    }
+
+    @ViewBuilder
+    private var wardrobe: some View {
+        header
+        characterCard
+        HStack {
+            Image(systemName: "magnifyingglass")
+            TextField("Cerca un capo, una tasca o un oggetto", text: $query)
+                .autocorrectionDisabled()
+            if !query.isEmpty {
+                Button("Cancella", systemImage: "xmark.circle.fill") { query = "" }
+                    .labelStyle(.iconOnly)
+            }
+        }
+        .padding(12)
+        .background(paper, in: RoundedRectangle(cornerRadius: 10))
+        .foregroundStyle(ink)
+        Toggle("Solo spazi occupati", isOn: $occupiedOnly)
+            .foregroundStyle(paper)
+            .tint(occupied)
+        if visibleSlots.isEmpty {
+            Button("Nessun risultato · Mostra tutto") {
+                query = ""
+                occupiedOnly = false
+            }
+            .foregroundStyle(paper)
+            .padding(.vertical, 12)
+        }
+        if !clothingSlots.isEmpty {
+            slotSection(
+                title: "ABBIGLIAMENTO",
+                subtitle: "Indumenti della parte superiore",
+                icon: "tshirt.fill",
+                slots: clothingSlots
+            )
+        }
+        if !legSlots.isEmpty {
+            slotSection(
+                title: "GAMBE",
+                subtitle: "Jeans e calzature",
+                icon: "figure.walk",
+                slots: legSlots
+            )
+        }
+        if !handAndEquipmentSlots.isEmpty {
+            slotSection(
+                title: "MANI E ATTREZZATURA",
+                subtitle: "Oggetti impugnati e agganciati alla cintura",
+                icon: "hand.raised.fill",
+                slots: handAndEquipmentSlots
+            )
+        }
+        if !storageSlots.isEmpty {
+            slotSection(
+                title: "TASCHE E CAPI CONTENITORE",
+                subtitle: "Scomparti, scatole e armi trasportate",
+                icon: "shippingbox.fill",
+                slots: storageSlots
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func transferLesson(_ step: TutorialStep) -> some View {
+        let instruction = switch step {
+        case .scarf: "Trascina il foulard dal collo alla mano libera."
+        case .wear: "Ora trascina il foulard sul collo per indossarlo di nuovo."
+        default: "Trascina un colpo dalla scatola nella pistola. Ogni alloggiamento accetta una sola cartuccia."
+        }
+        Text("EQUIPAGGIAMENTO · \(step.number)/\(TutorialStep.count)")
+            .font(.caption.bold()).foregroundStyle(paper)
+        if slots.count == 2, let source = slots.first, let target = slots.last,
+            let objectID = source.draggableObjectID ?? source.contents.first?.id {
+            Text(instruction).font(.headline).multilineTextAlignment(.center).foregroundStyle(paper)
+            Label(source.contents.first?.name ?? source.objectName ?? source.title, systemImage: source.symbol)
+                .font(.headline).padding().frame(maxWidth: .infinity)
+                .background(paper, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(ink)
+                .draggable(objectID.uuidString)
+            Image(systemName: "arrow.down").foregroundStyle(paper).accessibilityHidden(true)
+            Button {
+                _ = transfer(objectID, to: target)
+            } label: {
+                Label(target.title, systemImage: target.symbol)
+                    .padding().frame(maxWidth: .infinity, minHeight: 72)
+                    .foregroundStyle(paper)
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(paper, style: StrokeStyle(lineWidth: 2, dash: [6])))
+            }
+            .accessibilityHint("Tocca due volte per trasferire l’oggetto.")
+            .dropDestination(for: String.self) { ids, _ in
+                guard ids.first == objectID.uuidString else { return false }
+                return transfer(objectID, to: target)
+            }
+            Text("Puoi anche toccare la destinazione tratteggiata.")
+                .font(.footnote).foregroundStyle(paper)
+        } else {
+            Text("Oggetto o spazio libero non disponibile. Puoi proseguire senza questa prova.")
+                .foregroundStyle(paper)
+            Button("Prosegui", action: onLessonUnavailable).buttonStyle(.borderedProminent)
+        }
+    }
+
+    private func transfer(_ id: UUID, to target: TentDressingSlot) -> Bool {
+        if let position = target.bodySlotID { return onDrop(id, position) }
+        guard let container = target.containerID, let slot = target.compartmentID else { return false }
+        return onDropToStorage(id, container, slot)
     }
 
     private var header: some View {
@@ -365,7 +432,12 @@ struct TentDressingRoomView: View {
 
             if !slot.contents.isEmpty {
                 VStack(spacing: 4) {
-                    ForEach(slot.contents) { object in
+                    if slot.displayedContents.count < slot.contents.count {
+                        Text("Trascina la riga per spostare un colpo alla volta.")
+                            .font(.footnote)
+                            .foregroundStyle(paper)
+                    }
+                    ForEach(slot.displayedContents) { object in
                         Button {
                             onSelectObject(object.id)
                         } label: {
@@ -374,9 +446,9 @@ struct TentDressingRoomView: View {
                                     .font(.system(size: 5))
                                     .foregroundStyle(gold)
                                 Text(object.name)
-                                    .font(.system(size: 13, weight: .medium, design: .serif))
+                                    .font(.system(.footnote, design: .serif, weight: .medium))
                                     .foregroundStyle(paper.opacity(0.92))
-                                    .lineLimit(1)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
                                 Image(systemName: "arrow.up.right")
                                     .font(.system(size: 8, weight: .semibold))
@@ -410,12 +482,10 @@ struct TentDressingRoomView: View {
         .dropDestination(for: String.self) { values, _ in
             guard let rawID = values.first, let id = UUID(uuidString: rawID) else { return false }
             if let bodySlotID = slot.bodySlotID {
-                onDrop(id, bodySlotID)
-                return true
+                return onDrop(id, bodySlotID)
             }
             if let containerID = slot.containerID, let compartmentID = slot.compartmentID {
-                onDropToStorage(id, containerID, compartmentID)
-                return true
+                return onDropToStorage(id, containerID, compartmentID)
             }
             return false
         }

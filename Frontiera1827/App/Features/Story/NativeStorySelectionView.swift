@@ -53,8 +53,8 @@ struct NativeStorySelectionView: View {
     @State private var showingStoryNotice = false
     @State private var showingNativeStoryReader = false
 
-    private let gold = Color(red: 0.88, green: 0.73, blue: 0.48)
-    private let darkWood = Color(red: 0.10, green: 0.075, blue: 0.045)
+    private let gold = FrontierPalette.gold
+    private let darkWood = FrontierPalette.ink
 
     var body: some View {
         GeometryReader { geometry in
@@ -73,7 +73,7 @@ struct NativeStorySelectionView: View {
 
                 VStack(spacing: 0) {
                     ScrollView(showsIndicators: false) {
-                        VStack(spacing: 18) {
+                        VStack(spacing: GameLayout.gap) {
                             HStack(alignment: .center, spacing: 15) {
                                 Image("NativeManualCover")
                                     .resizable()
@@ -127,9 +127,9 @@ struct NativeStorySelectionView: View {
                                 }
                             }
                         }
-                        .padding(.horizontal, 20)
-                        .padding(.top, 22)
-                        .padding(.bottom, 16)
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.top, GameLayout.gap)
+                        .padding(.bottom, GameLayout.margin)
                         .frame(maxWidth: 620)
                         .frame(maxWidth: .infinity)
                     }
@@ -148,9 +148,9 @@ struct NativeStorySelectionView: View {
                             .overlay(RoundedRectangle(cornerRadius: 5).stroke(gold.opacity(0.8), lineWidth: 1.2))
                     }
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, GameLayout.inset)
                     .padding(.top, 10)
-                    .padding(.bottom, 18)
+                    .padding(.bottom, GameLayout.margin)
                     .background(.black.opacity(0.88))
                     .overlay(alignment: .top) { Rectangle().fill(gold.opacity(0.45)).frame(height: 1) }
                 }

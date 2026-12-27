@@ -139,7 +139,7 @@ struct GroundDepositPanel: View {
                 radius: 20,
                 y: 8
             )
-            .padding(16)
+            .padding(GameLayout.margin)
         }
     }
 

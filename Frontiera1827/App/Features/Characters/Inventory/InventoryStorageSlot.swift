@@ -7,6 +7,25 @@ struct InventoryStorageSlot: Identifiable, Hashable {
 
 /// Definisce gli alloggiamenti e le regole di compatibilità per ciascun contenitore.
 enum InventoryStorageSlots {
+    static func magazine(for object: WorldObject) -> (cartridge: WorldObjectCatalogID, capacity: Int)? {
+        guard object.category == .weapon else { return nil }
+        switch WorldObjectCatalog.entry(for: object)?.id {
+        case .pistol: return (.pistolCartridge, 6)
+        case .rifle: return (.rifleCartridge, 5)
+        default: return nil
+        }
+    }
+
+    static func equipmentDestination(for object: WorldObject) -> String? {
+        if let slot = bodySlot(for: object) { return slot }
+        switch WorldObjectCatalog.entry(for: object)?.id {
+        case .rifle, .shotgun: return "shoulderSling"
+        case .pistol, .revolver: return "holster"
+        case .holster, .knife, .huntingKnife, .waterskin, .canteen, .lantern: return "belt"
+        default: return nil
+        }
+    }
+
     static func bodySlot(for object: WorldObject) -> String? {
         switch object.customProperties["campObjectKey"] {
         case "starter_backpack", "starter_satchel": return "torso"
@@ -14,7 +33,7 @@ enum InventoryStorageSlots {
         }
         switch WorldObjectCatalog.entry(for: object)?.id {
         case .scarf: return "neck"
-        case .shirt, .coat, .rainCape, .underwear: return "torso"
+        case .shirt, .coat, .rainCape, .underwear, .backpack, .satchel: return "torso"
         case .belt, .jeans: return "waist"
         case .boots: return "leftFoot"
         case .hat: return "head"
@@ -47,6 +66,13 @@ enum InventoryStorageSlots {
         let mass = item.physicalProperties.massInGrams ?? 0
         let catalogID = WorldObjectCatalog.entry(for: item)?.id
 
+        if let magazine = magazine(for: container) {
+            return catalogID == magazine.cartridge && item.quantity == 1
+        }
+        if let cartridge = container.customProperties["cartridgeType"] {
+            return catalogID?.rawValue == cartridge
+        }
+
         switch storageClass {
         case "horseSaddle":
             return catalogID == .tent
@@ -55,8 +81,9 @@ enum InventoryStorageSlots {
         case "waterskin":
             return item.category == .drink && volume <= 1_200
         case "tentChest":
-            return item.category != .furniture && item.category != .food
-                && WorldObjectCatalog.entry(for: item)?.category != .food
+            let category = WorldObjectCatalog.entry(for: item)?.category
+            return item.category != .furniture && item.category != .food && item.category != .drink
+                && category != .food && category != .drink
         case "backpack", "saddlebag", "satchel":
             return item.category != .furniture
         case "holster":
@@ -90,6 +117,9 @@ enum InventoryStorageSlots {
         compartment: String
     ) -> Bool {
         guard canStore(item, in: container) else { return false }
+        if let magazine = magazine(for: container) {
+            return (1...magazine.capacity).contains { compartment == "round_\($0)" }
+        }
         guard (container.customProperties["storageClass"] ?? container.customProperties["containerType"]) == "belt"
         else {
             return true
@@ -109,6 +139,11 @@ enum InventoryStorageSlots {
     }
 
     static func slots(for object: WorldObject) -> [InventoryStorageSlot] {
+        if let magazine = magazine(for: object) {
+            return (1...magazine.capacity).map {
+                InventoryStorageSlot(id: "round_\($0)", title: "Colpo \($0) di \(magazine.capacity)")
+            }
+        }
         switch object.customProperties["storageClass"] ?? object.customProperties["containerType"] {
         case "tentChest":
             return [InventoryStorageSlot(id: "unico", title: "Baule della tenda")]

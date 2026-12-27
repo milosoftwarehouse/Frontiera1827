@@ -36,14 +36,7 @@ struct IntroductionView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                Image("MainMenuBackground")
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(
-                        width: geometry.size.width,
-                        height: geometry.size.height
-                    )
-                    .clipped()
+                MenuBackdrop()
 
                 LinearGradient(
                     colors: [.black.opacity(0.82), .black.opacity(0.52), .black.opacity(0.88)],
@@ -51,7 +44,7 @@ struct IntroductionView: View {
                     endPoint: .bottomTrailing
                 )
 
-                VStack(spacing: 18) {
+                VStack(spacing: GameLayout.gap) {
                     VStack(spacing: 8) {
                         Text("PROLOGO")
                             .font(.system(size: 13, weight: .bold, design: .serif))
@@ -65,7 +58,7 @@ struct IntroductionView: View {
                             .tracking(2.5)
                             .foregroundStyle(.white.opacity(0.72))
                     }
-                    .padding(.top, 12)
+                    .padding(.top, GameLayout.gap)
 
                     ScrollViewReader { proxy in
                         ScrollView(showsIndicators: false) {
@@ -74,8 +67,8 @@ struct IntroductionView: View {
                                 .foregroundStyle(Color(red: 0.96, green: 0.92, blue: 0.84))
                                 .lineSpacing(9)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 24)
-                                .padding(.vertical, 26)
+                                .padding(.horizontal, GameLayout.inset)
+                                .padding(.vertical, GameLayout.inset)
                                 .id("introductionText")
                         }
                         .onChange(of: visibleText) {
@@ -99,7 +92,7 @@ struct IntroductionView: View {
                     }
                     .shadow(color: .black.opacity(0.5), radius: 18, y: 8)
 
-                    if isComplete {
+                    if Task.isCancelled || isComplete {
                         MenuButton(title: "ENTRA NELLA FRONTIERA") {
                             AudioManager.shared.stopAllAudio()
                             onContinue()
@@ -119,9 +112,9 @@ struct IntroductionView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(.horizontal, 28)
-                .padding(.top, 55)
-                .padding(.bottom, 35)
+                .padding(.horizontal, GameLayout.inset)
+                .padding(.top, GameLayout.gap)
+                .padding(.bottom, GameLayout.margin)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(
@@ -129,7 +122,6 @@ struct IntroductionView: View {
                 height: geometry.size.height
             )
         }
-        .ignoresSafeArea()
         .preferredColorScheme(.dark)
         .onAppear {
             AudioManager.shared.beginIntroduction(settings: settings)
@@ -142,7 +134,7 @@ struct IntroductionView: View {
     @MainActor
     private func typeIntroduction() async {
         for character in introductionText {
-            if isComplete {
+            if Task.isCancelled || isComplete {
                 return
             }
 
@@ -153,7 +145,7 @@ struct IntroductionView: View {
                 ? 350_000_000
                 : 32_000_000
 
-            try? await Task.sleep(nanoseconds: delay)
+            do { try await Task.sleep(nanoseconds: delay) } catch { return }
         }
 
         finishIntroduction()

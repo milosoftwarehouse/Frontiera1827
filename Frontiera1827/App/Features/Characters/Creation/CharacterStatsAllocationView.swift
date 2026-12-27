@@ -18,7 +18,7 @@ struct CharacterStatsAllocationView: View {
 
     private let availableAttributeValues = [2, 3, 4]
     private let requiredAttributeValues = [2, 2, 3, 3, 4]
-    private let gold = Color(red: 0.88, green: 0.73, blue: 0.48)
+    private let gold = FrontierPalette.gold
 
     private var attributesAreValid: Bool {
         attributeValues.values.sorted() == requiredAttributeValues
@@ -42,21 +42,16 @@ struct CharacterStatsAllocationView: View {
 
     var body: some View {
         ZStack {
-            Image("MainMenuBackground")
-                .resizable()
-                .scaledToFill()
-                .ignoresSafeArea()
-                .overlay {
-                    LinearGradient(
-                        colors: [.black.opacity(0.82), .black.opacity(0.62), .black.opacity(0.90)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .ignoresSafeArea()
-                }
+            MenuBackdrop()
+            LinearGradient(
+                colors: [.black.opacity(0.82), .black.opacity(0.62), .black.opacity(0.90)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 18) {
+                VStack(spacing: GameLayout.gap) {
                     AllocationHeader(gold: gold)
 
                     AllocationPanel(
@@ -175,10 +170,10 @@ struct CharacterStatsAllocationView: View {
                     .buttonStyle(.plain)
                     .disabled(!canConfirm)
                     .padding(.top, 2)
-                    .padding(.bottom, 20)
+                    .padding(.bottom, GameLayout.margin)
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 26)
+                .padding(.horizontal, GameLayout.inset)
+                .padding(.top, GameLayout.gap)
                 .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity)
             }

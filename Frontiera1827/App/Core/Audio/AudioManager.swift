@@ -10,6 +10,7 @@ final class AudioManager {
         case menu
         case introduction
         case nativeStory
+        case horseMemory
         case gameplay
         case silent
     }
@@ -189,6 +190,80 @@ final class AudioManager {
         )
     }
 
+    // MARK: - Ricordi del cavallo
+
+    func beginHorseMemory(settings: GameSettings) {
+        beginMemorySequence(named: "DeanMartin-MyRifleMyPonyAndMe", settings: settings)
+    }
+
+    @discardableResult
+    func beginMemorySequence(
+        named resourceName: String,
+        settings: GameSettings,
+        fallbackDuration: TimeInterval = 168.515917
+    ) -> TimeInterval {
+        currentMode = .horseMemory
+        stopMusic()
+        guard let url = Bundle.main.url(forResource: resourceName, withExtension: "mp3") else {
+            print("AUDIO ERRORE ricordi del cavallo: traccia \(resourceName).mp3 non trovata")
+            return fallbackDuration
+        }
+        do {
+            configureAudioSession()
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.numberOfLoops = 0
+            player.volume = settings.musicEnabled ? Float(settings.musicVolume) * 0.85 : 0
+            player.prepareToPlay()
+            if settings.musicEnabled { player.play() }
+            audioPlayer = player
+            return player.duration
+        } catch {
+            print("AUDIO ERRORE ricordi del cavallo: \(error.localizedDescription)")
+            return fallbackDuration
+        }
+    }
+
+    var horseMemoryPlaybackTime: TimeInterval {
+        audioPlayer?.currentTime ?? 0
+    }
+
+    var hasHorseMemoryPlayer: Bool {
+        audioPlayer != nil
+    }
+
+    var horseMemoryIsPlaying: Bool {
+        audioPlayer?.isPlaying == true
+    }
+
+    var horseMemoryDuration: TimeInterval {
+        audioPlayer?.duration ?? 168.515917
+    }
+
+    func pauseHorseMemory() {
+        guard currentMode == .horseMemory else { return }
+        audioPlayer?.pause()
+    }
+
+    func resumeHorseMemory(at time: TimeInterval? = nil) {
+        guard currentMode == .horseMemory else { return }
+        if let time, let audioPlayer {
+            audioPlayer.currentTime = min(max(0, time), audioPlayer.duration)
+        }
+        audioPlayer?.play()
+    }
+
+    func stopHorseMemoryForSelection() {
+        guard currentMode == .horseMemory else { return }
+        stopMusic()
+        currentMode = .silent
+    }
+
+    func endHorseMemory(settings: GameSettings) {
+        guard currentMode == .horseMemory else { return }
+        stopMusic()
+        beginGameplay(settings: settings)
+    }
+
     func endGameplay() {
         guard currentMode == .gameplay else { return }
         audioPlayer?.setVolume(0, fadeDuration: 0.8)
@@ -214,7 +289,7 @@ final class AudioManager {
             player.play()
             audioPlayer = player
         } catch {
-            print("AUDIO ERRORE \(name): \\(error.localizedDescription)")
+            print("AUDIO ERRORE \(name): \(error.localizedDescription)")
         }
     }
 
@@ -222,6 +297,15 @@ final class AudioManager {
 
     func updateMusic(settings: GameSettings) {
         guard currentMode != .silent else { return }
+
+        if currentMode == .horseMemory {
+            if settings.musicEnabled {
+                audioPlayer?.volume = Float(settings.musicVolume) * 0.85
+            } else {
+                audioPlayer?.pause()
+            }
+            return
+        }
 
         guard settings.musicEnabled else {
             stopMusic()

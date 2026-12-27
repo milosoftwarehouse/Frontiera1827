@@ -62,7 +62,7 @@ enum CampfireSimulationError: LocalizedError {
             return "Il fuoco è già acceso."
 
         case .objectNotHeld:
-            return "Per accendere il fuoco, tieni le foglie in mano o riponile nello zaino equipaggiato."
+            return "Controlla che il materiale sia disponibile. Per accendere il fuoco, deposita le foglie nel focolare."
 
         case .objectCannotBurn:
             return "Questo oggetto non può essere utilizzato come combustibile."
@@ -253,6 +253,7 @@ final class CampfireSimulation {
             throw CampfireSimulationError.objectNotHeld
         }
 
+        let previousState = state
         let fuelObjects: [WorldObject]
         if state.remainingFuelSeconds > 0 {
             fuelObjects = []
@@ -261,6 +262,9 @@ final class CampfireSimulation {
                 throw CampfireSimulationError.noFuelToIgnite
             }
 
+            guard Set(fuelIDs).count == fuelIDs.count else {
+                throw CampfireSimulationError.invalidFuelAmount
+            }
             fuelObjects = try fuelIDs.map { fuelID in
                 guard let fuel = registry.object(withID: fuelID),
                     !fuel.isDestroyed,
@@ -283,26 +287,18 @@ final class CampfireSimulation {
             state.remainingFuelSeconds += fuelSeconds
         }
 
-        let consumedObjects = fuelObjects + [tinder]
-        let previousState = CampfireState(
-            isBurning: state.isBurning,
-            remainingFuelSeconds: state.remainingFuelSeconds
-                - (fuelObjects.reduce(0.0) {
-                    $0 + firewoodBurningSeconds * Double($1.quantity)
-                })
-        )
+        var consumed = fuelObjects + [tinder]
+        for index in consumed.indices {
+            consumed[index].isDestroyed = true
+            consumed[index].condition = 0
+        }
+        state.isBurning = true
         do {
-            for object in consumedObjects {
-                try registry.markAsDestroyed(object.id)
-            }
-            state.isBurning = true
             try save()
+            try registry.commit(adding: [], updating: consumed)
         } catch {
             state = previousState
             try? save()
-            for object in consumedObjects {
-                try? registry.update(object)
-            }
             throw error
         }
     }

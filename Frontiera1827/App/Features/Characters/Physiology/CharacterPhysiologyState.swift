@@ -50,6 +50,19 @@ enum CharacterPhysiologicalCondition: String, Codable {
     case exhausted
     case overheated
     case hypothermia
+
+    var italianName: String {
+        switch self {
+        case .normal: "Normale"
+        case .hungry: "Fame"
+        case .starving: "Fame intensa"
+        case .thirsty: "Sete"
+        case .dehydrated: "Disidratazione"
+        case .exhausted: "Sfinimento"
+        case .overheated: "Surriscaldamento"
+        case .hypothermia: "Ipotermia"
+        }
+    }
 }
 
 // MARK: - Stato fisiologico

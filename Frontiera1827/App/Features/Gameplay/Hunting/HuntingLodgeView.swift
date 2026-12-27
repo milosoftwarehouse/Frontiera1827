@@ -1,5 +1,9 @@
 import SwiftUI
 
+private func huntingPortraitVariant(for portrait: String) -> String {
+    portrait == "FemaleCharacterBase" ? "FemaleCharacterSkin1" : "MaleCharacterSkin1"
+}
+
 /// Mantiene leggibili i titoli anche quando il lucchetto segnala una caccia bloccata.
 private struct HuntingCardStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -15,7 +19,7 @@ private struct HuntingIllustration: View {
     var body: some View {
         GeometryReader { proxy in
             if let quarry {
-                Image("Hunt" + portrait)
+                Image("Hunt" + huntingPortraitVariant(for: portrait))
                     .resizable()
                     .frame(width: proxy.size.width * 2, height: proxy.size.height)
                     .offset(x: quarry == .hare ? -proxy.size.width : 0)
@@ -36,10 +40,11 @@ private struct HuntingIllustration: View {
 struct HuntingLodgeView: View {
     @Binding var hunt: HuntingExpedition
     let portrait: String
+    let depart: (HuntingExpedition.Quarry) -> Void
     let leave: () -> Void
     private let paper = Color(red: 0.94, green: 0.85, blue: 0.68)
     private let ink = Color(red: 0.19, green: 0.10, blue: 0.055)
-    private let gold = Color(red: 0.87, green: 0.68, blue: 0.37)
+    private let gold = FrontierPalette.gold
 
     var body: some View {
         ZStack {
@@ -51,7 +56,7 @@ struct HuntingLodgeView: View {
                 .clipped().ignoresSafeArea()
             GeometryReader { proxy in
                 ScrollView {
-                    VStack(spacing: 16) {
+                    VStack(spacing: GameLayout.gap) {
                         if hunt.phase == .loading {
                             loading
                                 .frame(maxWidth: min(330, max(180, (proxy.size.height - 175) * 2 / 3)))
@@ -75,13 +80,13 @@ struct HuntingLodgeView: View {
                             }
                             Button(action: leave) {
                                 Label("Rientra al campo", systemImage: "tent.fill")
-                                    .padding(.horizontal, 16).frame(minHeight: 44)
+                                    .padding(.horizontal, GameLayout.inset).frame(minHeight: 44)
                                     .background(.black.opacity(0.55), in: Capsule())
                             }
                         }
                     }
                     .frame(maxWidth: 650)
-                    .padding(16)
+                    .padding(GameLayout.margin)
                     .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -96,7 +101,7 @@ struct HuntingLodgeView: View {
 
     private var loading: some View {
         VStack(spacing: 0) {
-            Image("HuntDeparture" + portrait)
+            Image("HuntDeparture" + huntingPortraitVariant(for: portrait))
                 .resizable()
                 .scaledToFit()
                 .accessibilityLabel("Il personaggio si incammina nel bosco con il fucile in spalla.")
@@ -139,7 +144,7 @@ struct HuntingLodgeView: View {
         let locked = quarry != nil && !hunt.prepared
         let done = quarry == nil && hunt.prepared
         return Button {
-            if let quarry { hunt.depart(for: quarry) } else { hunt.prepare() }
+            if let quarry { depart(quarry) } else { hunt.prepare() }
         } label: {
             VStack(spacing: 0) {
                 HuntingIllustration(portrait: portrait, quarry: quarry)
@@ -223,6 +228,6 @@ struct HuntingLodgeView: View {
 
 
 #Preview("Scelta della caccia") {
-    HuntingLodgeView(hunt: .constant(HuntingExpedition(phase: .lodge)), portrait: "MaleCharacterSkin1") {}
+    HuntingLodgeView(hunt: .constant(HuntingExpedition(phase: .lodge)), portrait: "MaleCharacterBase", depart: { _ in }) {}
 }
 

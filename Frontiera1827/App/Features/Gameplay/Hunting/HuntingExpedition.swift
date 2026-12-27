@@ -49,7 +49,8 @@ struct HuntingExpedition {
     enum Quarry { case deer, hare }
 
     var attempts: Int { quarry == .hare ? 3 : 1 }
-    var finished: Bool { phase == .result && completed >= attempts }
+    var outOfRounds = false
+    var finished: Bool { phase == .result && (outOfRounds || completed >= attempts) }
 
     mutating func prepare() {
         guard phase == .lodge, !prepared else { return }
@@ -202,6 +203,13 @@ struct HuntingExpedition {
             y: cursor.y * size.height + 8 * cos(time * 2.3) * sway)
     }
 
+    func shotDistance(in size: CGSize) -> Double {
+        guard size.width > 0, size.height > 0 else { return .infinity }
+        let aim = sight(in: size)
+        let prey = target(in: size)
+        return hypot(aim.x - prey.x, (aim.y - prey.y) * 1.4) / radius(in: size)
+    }
+
     mutating func fire(in size: CGSize) {
         guard phase == .aim, size.width > 0, size.height > 0 else { return }
         fired = true
@@ -209,7 +217,7 @@ struct HuntingExpedition {
         let prey = target(in: size)
         let dx = aim.x - prey.x
         let dy = aim.y - prey.y
-        let distance = hypot(dx, dy * 1.4) / radius(in: size)
+        let distance = shotDistance(in: size)
         let miss =
             abs(dx) > abs(dy)
             ? (dx > 0 ? "Troppo a destra" : "Troppo a sinistra")

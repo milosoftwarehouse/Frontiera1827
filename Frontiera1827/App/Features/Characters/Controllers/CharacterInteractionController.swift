@@ -34,7 +34,8 @@ final class CharacterInteractionController {
 
     init(
         physicalState: CharacterPhysicalState,
-        registry: WorldObjectRegistry
+        registry: WorldObjectRegistry,
+        store: CharacterPhysicalStateStore? = try? CharacterPhysicalStateStore()
     ) {
         self.registry = registry
 
@@ -42,7 +43,6 @@ final class CharacterInteractionController {
             registry: registry
         )
 
-        let store = try? CharacterPhysicalStateStore()
         physicalStateStore = store
 
         // Ripristina la posizione salvata, se appartiene al personaggio.
@@ -235,6 +235,13 @@ final class CharacterInteractionController {
         object.customProperties["storageCompartment"] = compartment
         try registry.update(object)
         physicalState = updatedState
+        savePhysicalState()
+    }
+
+    // Aggiorna le mani solo dopo la conferma del consumo nel registro.
+    func releaseConsumedObject(_ id: UUID) {
+        guard registry.object(withID: id)?.isDestroyed == true,
+            physicalState.release(objectID: id) else { return }
         savePhysicalState()
     }
 

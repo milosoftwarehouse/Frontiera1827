@@ -29,7 +29,7 @@ final class WorldTimeSimulation {
 
     private var gregorianCalendar: Calendar {
         var value = Calendar(identifier: .gregorian)
-        value.timeZone = TimeZone(secondsFromGMT: 0)!
+        value.timeZone = .gmt
         return value
     }
 
@@ -122,7 +122,7 @@ final class WorldTimeSimulation {
             currentDate: currentDate,
             elapsedGameSeconds: currentDate.timeIntervalSince(previousDate),
             daysPassed: max(0, daysPassed),
-            monthChanged: previousComponents.month != currentComponents.month,
+            monthChanged: previousComponents.month != currentComponents.month || previousComponents.year != currentComponents.year,
             yearChanged: previousComponents.year != currentComponents.year,
             previousSeason: previousSeason,
             currentSeason: currentSeason,
@@ -166,59 +166,9 @@ final class WorldTimeSimulation {
         and endDate: Date
     ) -> [WorldCalendarEvent] {
 
-        calendar.events.filter { event in
-            if event.repeatsAnnually {
-                return annualEventOccurs(
-                    event,
-                    between: startDate,
-                    and: endDate
-                )
-            }
-
-            return event.date > startDate && event.date <= endDate
-        }
-    }
-
-    private func annualEventOccurs(
-        _ event: WorldCalendarEvent,
-        between startDate: Date,
-        and endDate: Date
-    ) -> Bool {
-
-        let components = gregorianCalendar.dateComponents(
-            [.month, .day],
-            from: event.date
-        )
-
-        guard let month = components.month,
-            let day = components.day
-        else {
-            return false
-        }
-
-        let startYear = gregorianCalendar.component(.year, from: startDate)
-        let endYear = gregorianCalendar.component(.year, from: endDate)
-
-        for year in startYear...endYear {
-            var occurrenceComponents = DateComponents()
-            occurrenceComponents.year = year
-            occurrenceComponents.month = month
-            occurrenceComponents.day = day
-
-            guard
-                let occurrence = gregorianCalendar.date(
-                    from: occurrenceComponents
-                )
-            else {
-                continue
-            }
-
-            if occurrence > startDate && occurrence <= endDate {
-                return true
-            }
-        }
-
-        return false
+        calendar.events.compactMap { calendar.occurrence(of: $0, from: startDate, inclusive: false) }
+            .filter { $0.date <= endDate }
+            .sorted { $0.date < $1.date }
     }
 
     // MARK: - Rilevamento dei compleanni
@@ -243,39 +193,14 @@ final class WorldTimeSimulation {
         and endDate: Date
     ) -> Bool {
 
-        let components = gregorianCalendar.dateComponents(
-            [.month, .day],
-            from: birthday.birthDate
-        )
-
-        guard let month = components.month,
-            let day = components.day
-        else {
-            return false
-        }
-
-        let startYear = gregorianCalendar.component(.year, from: startDate)
-        let endYear = gregorianCalendar.component(.year, from: endDate)
-
-        for year in startYear...endYear {
-            var occurrenceComponents = DateComponents()
-            occurrenceComponents.year = year
-            occurrenceComponents.month = month
-            occurrenceComponents.day = day
-
-            guard
-                let occurrence = gregorianCalendar.date(
-                    from: occurrenceComponents
-                )
-            else {
-                continue
-            }
-
-            if occurrence > startDate && occurrence <= endDate {
-                return true
-            }
-        }
-
-        return false
+        let birthDay = gregorianCalendar.startOfDay(for: birthday.birthDate)
+        if birthDay > startDate { return birthDay <= endDate }
+        var components = gregorianCalendar.dateComponents([.month, .day], from: birthDay)
+        components.hour = 0
+        components.minute = 0
+        components.second = 0
+        guard let next = gregorianCalendar.nextDate(after: startDate, matching: components,
+                                                    matchingPolicy: .strict) else { return false }
+        return next <= endDate
     }
 }

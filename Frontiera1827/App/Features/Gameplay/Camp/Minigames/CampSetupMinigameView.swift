@@ -59,10 +59,11 @@ struct CampSetupMinigameView: View {
     }
 
     private var currentArtworkName: String {
+        let female = portrait == "FemaleCharacterBase"
         switch currentTask {
-        case .raiseTent: "SetupTentScene"
-        case .prepareFire: "SetupFireScene"
-        case .unloadSupplies: "SetupSuppliesScene"
+        case .raiseTent: return female ? "SetupTentFemale" : "SetupTentScene"
+        case .prepareFire: return female ? "SetupFireFemale" : "SetupFireScene"
+        case .unloadSupplies: return female ? "SetupSuppliesFemale" : "SetupSuppliesScene"
         }
     }
 

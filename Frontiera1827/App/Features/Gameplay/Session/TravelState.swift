@@ -58,17 +58,29 @@ struct TravelMapMarker: Identifiable {
         .init(id: "Terre Occidentali", coordinate: CountyRoads.point(99, 500), isExpansionLocked: true),
         .init(id: "Riverport Landing", coordinate: CountyRoads.point(335, 779)),
         .init(id: "The Last Mile", coordinate: CountyRoads.point(553, 798)),
-        .init(id: "High Prairie Reserve", coordinate: CountyRoads.point(775, 805))
+        .init(id: "High Prairie Reserve", coordinate: CountyRoads.point(775, 805)),
+        .init(id: "Radura del bosco", coordinate: CountyRoads.point(660, 485))
     ]
 }
 
 struct TravelState: Codable, Equatable {
-    private(set) var position = CGPoint(x: 0.50, y: 0.52)
+    private(set) var position = CountyRoads.point(660, 485)
     private(set) var destinationID: String?
     private(set) var locationID: String? = "Radura del bosco"
     private(set) var journal: Journey?
     private(set) var recentStories: [Int]?
     private(set) var pastJourneys: [Journey]?
+    private(set) var unlockedMarkerIDs: [String]?
+
+    // I checkpoint precedenti alla prima visita non contengono questa chiave.
+    private(set) var widowLake: WidowLakeState?
+
+    mutating func visitLake(_ action: WidowLakeAction) throws {
+        guard locationID == WidowLakeState.location else { throw WidowLakeState.LakeError.unavailable }
+        var state = widowLake ?? WidowLakeState()
+        try state.apply(action)
+        widowLake = state
+    }
 
     var books: [Journey] {
         let current = [journal].compactMap { $0 }.filter { $0.chapter > 0 }
@@ -80,10 +92,40 @@ struct TravelState: Codable, Equatable {
         pastJourneys = Array(((pastJourneys ?? []) + [journal]).suffix(20))
     }
 
+    private mutating func revealNextMarker(after markerID: String) {
+        let revealed = unlockedMarkerIDs ?? ["Radura del bosco", WidowLakeState.location]
+        guard let source = TravelMapMarker.all.first(where: { $0.id == markerID }) else { return }
+        let knownIDs = Set(revealed)
+        let next = TravelMapMarker.all
+            .filter { !$0.isExpansionLocked && !knownIDs.contains($0.id) }
+            .min { lhs, rhs in
+                let leftX = lhs.coordinate.x - source.coordinate.x
+                let leftY = lhs.coordinate.y - source.coordinate.y
+                let rightX = rhs.coordinate.x - source.coordinate.x
+                let rightY = rhs.coordinate.y - source.coordinate.y
+                return leftX * leftX + leftY * leftY < rightX * rightX + rightY * rightY
+            }
+        unlockedMarkerIDs = next.map { revealed + [$0.id] } ?? revealed
+    }
+
     static let kilometersPerHour = 8.0
 
+    static func openingJourney() -> TravelState {
+        var state = TravelState()
+        state.position = CountyRoads.point(640, 450)
+        state.locationID = nil
+        state.unlockedMarkerIDs = ["Radura del bosco"]
+        state.plan("Radura del bosco")
+        return state
+    }
+
+    var visibleMarkers: [TravelMapMarker] {
+        let unlocked = Set(unlockedMarkerIDs ?? ["Radura del bosco", WidowLakeState.location])
+        return TravelMapMarker.all.filter { unlocked.contains($0.id) || $0.isExpansionLocked }
+    }
+
     var destination: TravelMapMarker? {
-        TravelMapMarker.all.first { $0.id == destinationID && !$0.isExpansionLocked }
+        visibleMarkers.first { $0.id == destinationID && !$0.isExpansionLocked }
     }
 
     var arrival: String? {
@@ -91,8 +133,16 @@ struct TravelState: Codable, Equatable {
         return locationID
     }
 
+    func route(to point: CGPoint) -> [CGPoint] {
+        if let journal, !journal.finished, journal.goal == destinationID, journal.path.last == point {
+            // Una rotta già in corso conserva i tempi e il tracciato scelti alla partenza.
+            return CountyRoads.route(from: position, to: point, ferry: CountyRoads.usesFerry(journal.path))
+        }
+        return CountyRoads.route(from: position, to: point)
+    }
+
     func kilometers(to point: CGPoint) -> Double {
-        CountyRoads.length(CountyRoads.route(from: position, to: point))
+        CountyRoads.length(route(to: point))
     }
 
     func minutes(to point: CGPoint) -> Int {
@@ -115,10 +165,10 @@ struct TravelState: Codable, Equatable {
             journal = nil
             return
         }
-        guard let marker = TravelMapMarker.all.first(where: { $0.id == id }),
+        guard let marker = visibleMarkers.first(where: { $0.id == id }),
             !marker.isExpansionLocked, marker.coordinate != position else { return }
         if destinationID == id, journal != nil { return }
-        let path = CountyRoads.route(from: position, to: marker.coordinate)
+        let path = route(to: marker.coordinate)
         guard path.count > 1 else { return }
         archive()
         journal = Journey(goal: id, path: path, recent: recentStories ?? [])
@@ -130,10 +180,41 @@ struct TravelState: Codable, Equatable {
         if let locationID, let marker = TravelMapMarker.all.first(where: { $0.id == locationID }) {
             position = marker.coordinate
         }
+        if unlockedMarkerIDs == nil {
+            var restored = [WidowLakeState.location]
+            if let locationID, TravelMapMarker.all.contains(where: { $0.id == locationID && !$0.isExpansionLocked }) {
+                restored.append(locationID)
+            }
+            if let destinationID, journal != nil,
+                TravelMapMarker.all.contains(where: { $0.id == destinationID && !$0.isExpansionLocked }) {
+                restored.append(destinationID)
+            }
+            unlockedMarkerIDs = Array(Set(restored))
+        }
+        if var book = journal {
+            var seen = Set(recentStories ?? [])
+            var currentEncounter: [Int: Int] = [:]
+            if book.waitingForChoice, let id = book.eventID(at: book.chapter) {
+                seen.insert(id)
+                if book.events == nil { currentEncounter[book.chapter] = id }
+            }
+            if book.events == nil {
+                book.scheduleUnseenEvents(avoiding: seen, keeping: currentEncounter)
+                journal = book
+            }
+            recentStories = Array(seen)
+        }
         if journal == nil, let destinationID {
             self.destinationID = nil
             plan(destinationID)
         }
+    }
+
+    private mutating func rememberStory(_ id: Int) {
+        var seen = recentStories ?? []
+        guard !seen.contains(id) else { return }
+        seen.append(id)
+        recentStories = seen
     }
 
     mutating func appendPage(_ page: String, illustration: TravelArtwork) {
@@ -158,14 +239,19 @@ struct TravelState: Codable, Equatable {
         let previous = book.elapsed
         let linger: Bool
         switch step {
-        case .minute:
-            guard !book.waitingForChoice else { return nil }
-            book.minutesInChapter = (book.minutesInChapter ?? 0) + 1
+        case .advance(let count):
+            guard !book.waitingForChoice, count > 0 else { return nil }
+            // Anche il viaggio rapido si ferma prima di ogni scelta.
+            let delta = min(count, book.chapterEnd - book.elapsed)
+            book.minutesInChapter = (book.minutesInChapter ?? 0) + delta
             if book.elapsed < book.chapterEnd || book.isEncounter {
+                if book.waitingForChoice, let id = book.eventID(at: book.chapter) {
+                    next.rememberStory(id)
+                }
                 next.journal = book
                 next.position = CountyRoads.position(on: book.path, fraction: book.progress)
                 next.locationID = nil
-                return (next, 1)
+                return (next, delta)
             }
             linger = false
         case .choice(let explore):
@@ -175,7 +261,7 @@ struct TravelState: Codable, Equatable {
         book.minutesInChapter = nil
         if book.isEncounter {
             let id = book.storyID
-            next.recentStories = ((recentStories ?? []).filter { $0 != id }) + [id]
+            next.rememberStory(id)
             book.lingered = linger || book.lingered == true
             if linger {
                 book.followed = (book.followed ?? []) + [id]
@@ -188,6 +274,7 @@ struct TravelState: Codable, Equatable {
         if book.finished {
             next.position = book.path.last ?? next.position
             next.destinationID = nil
+            next.revealNextMarker(after: book.goal)
         }
         return (next, book.elapsed - previous + (linger && journal?.isEncounter == true ? 15 : 0))
     }
@@ -219,35 +306,85 @@ struct Journey: Codable, Equatable, Identifiable {
         self.goal = goal
         self.path = path
         minutes = max(1, Int(ceil(CountyRoads.length(path) * 60 / TravelState.kilometersPerHour)))
-        chapters = min(minutes, max(3, (minutes + 14) / 15))
-        var history = recent
+        chapters = min(minutes, max(1, (minutes + 29) / 30))
+        var history = Set(recent)
         var schedule: [Int: Int] = [:]
         if chapters >= 3 {
-            let count = max(1, chapters / 3)
+            let count = min(4, max(1, (minutes + 119) / 120))
             for segment in 0..<count {
                 let lower = max(1, segment * chapters / count + 1)
                 let upper = min(chapters - 2, (segment + 1) * chapters / count - 1)
-                let index = Int.random(in: lower...max(lower, upper))
-                let point = CountyRoads.position(on: path, fraction: (Double(index) + 0.5) / Double(chapters))
-                let terrain = TrailLandscape(at: point)
-                let base = terrain.rawValue * 6
-                let pool = Array(base..<(base + 6)) + terrain.additionalStories
-                let unseen = pool.filter { !history.contains($0) }
-                let selected = unseen.randomElement() ?? history.first(where: { pool.contains($0) }) ?? base
+                let crossing = CountyRoads.crossing(on: path)
+                let total = chapters
+                let candidates = (lower...max(lower, upper)).filter { i in
+                    crossing?.contains((Double(i) + 0.5) / Double(total)) != true
+                        && crossing?.contains(Double(i + 1) / Double(total)) != true
+                }
+                let options = candidates.compactMap { index -> (Int, Int)? in
+                    let point = CountyRoads.position(on: path, fraction: Double(index + 1) / Double(chapters))
+                    let terrain = TrailLandscape(at: point)
+                    let base = terrain.rawValue * 6
+                    let pool = Array(base..<(base + 6)) + terrain.additionalStories
+                    guard let storyID = pool.filter({ !history.contains($0) }).randomElement() else { return nil }
+                    return (index, storyID)
+                }
+                guard let (index, selected) = options.randomElement() else { continue }
                 schedule[index] = selected
-                history.removeAll { $0 == selected }
-                history.append(selected)
+                history.insert(selected)
             }
         }
         events = schedule
     }
 
-    // La durata prevista a cavallo è proporzionale alla distanza iniziale.
-    // Mantieni almeno 20 secondi di lettura per capitolo, salvo le tratte brevissime.
-    var travelRate: Double {
-        let distanceRate = WorldClock.standardRate + min(30, Double(minutes) / 12)
-        let chapterMinutes = chapterEnd - minutes * chapter / chapters
-        return min(distanceRate, max(WorldClock.standardRate, Double(chapterMinutes) * 3))
+    mutating func scheduleUnseenEvents(avoiding previous: Set<Int>, keeping existing: [Int: Int] = [:]) {
+        var seen = previous
+        var schedule = existing
+        for id in existing.values { seen.insert(id) }
+        guard chapters >= 3 else {
+            events = schedule
+            return
+        }
+
+        let count = min(4, max(1, (minutes + 119) / 120))
+        for segment in 0..<count {
+            let lower = max(chapter, max(1, segment * chapters / count + 1))
+            let upper = min(chapters - 2, (segment + 1) * chapters / count - 1)
+            guard lower <= upper else { continue }
+            let crossing = CountyRoads.crossing(on: path)
+            let candidates = (lower...upper).filter { index in
+                schedule[index] == nil
+                    && crossing?.contains((Double(index) + 0.5) / Double(chapters)) != true
+                    && crossing?.contains(Double(index + 1) / Double(chapters)) != true
+            }
+            let options = candidates.compactMap { index -> (Int, Int)? in
+                let point = CountyRoads.position(on: path, fraction: Double(index + 1) / Double(chapters))
+                let terrain = TrailLandscape(at: point)
+                let pool = Array((terrain.rawValue * 6)..<(terrain.rawValue * 6 + 6)) + terrain.additionalStories
+                guard let storyID = pool.filter({ !seen.contains($0) }).randomElement() else { return nil }
+                return (index, storyID)
+            }
+            guard let (index, selected) = options.randomElement() else { continue }
+            schedule[index] = selected
+            seen.insert(selected)
+        }
+        events = schedule
+    }
+
+    var minutesToBoundary: Int { finished ? 0 : max(0, chapterEnd - elapsed) }
+
+    var nextEncounter: Int? {
+        guard !finished else { return nil }
+        return (chapter..<chapters).first { eventID(at: $0) != nil }
+    }
+
+    var minutesToDecision: Int {
+        let end = nextEncounter.map { minutes * ($0 + 1) / chapters } ?? minutes
+        return max(0, end - elapsed)
+    }
+
+    // Ogni tappa dura sette secondi reali; distanze e ore di gioco restano invariate.
+    var minutesPerSecond: Double {
+        max(0.1, Double(chapterEnd - minutes * chapter / chapters) / 7)
     }
 
     var finished: Bool { chapter >= chapters }
@@ -255,7 +392,19 @@ struct Journey: Codable, Equatable, Identifiable {
     var elapsed: Int { minutes * chapter / chapters + (minutesInChapter ?? 0) }
     var chapterEnd: Int { minutes * (chapter + 1) / chapters }
     var waitingForChoice: Bool { isEncounter && elapsed >= chapterEnd }
+    func ferryStage(at index: Int) -> Int? {
+        guard index < chapters, let crossing = CountyRoads.crossing(on: path) else { return nil }
+        let midpoint = (Double(index) + 0.5) / Double(chapters)
+        guard crossing.contains(midpoint) else { return nil }
+        return min(4, Int(5 * (midpoint - crossing.lowerBound) / (crossing.upperBound - crossing.lowerBound)))
+    }
+
+    var travelMode: String { CountyRoads.usesFerry(path) ? "a cavallo e in traghetto" : "a cavallo" }
+
+    var aboardFerry: Bool { ferryStage(at: chapter) != nil }
+
     func eventID(at index: Int) -> Int? {
+        if ferryStage(at: index) != nil { return nil }
         if let events { return events[index] }
         guard chapters >= 3, index == chapters / 2 else { return nil }
         return TrailLandscape(at: encounterPoint).rawValue * 6
@@ -274,11 +423,12 @@ struct Journey: Codable, Equatable, Identifiable {
 }
 
 enum JourneyStep {
-    case minute
+    case advance(Int)
     case choice(Bool)
 }
 
 enum TravelAction {
+    case lake(WidowLakeAction)
     case plan(String?)
     case pause(JourneyResumePoint)
     case ride(Int, JourneyStep)

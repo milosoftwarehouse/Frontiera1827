@@ -15,11 +15,7 @@ struct ManualPageView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                Image("MainMenuBackground")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
+                MenuBackdrop()
                     .overlay(Color.black.opacity(0.78))
 
                 LinearGradient(
@@ -32,7 +28,7 @@ struct ManualPageView: View {
                     ManualPageTopBar(onBack: onBack, gold: gold)
 
                     ScrollView(showsIndicators: false) {
-                        VStack(spacing: 22) {
+                        VStack(spacing: GameLayout.gap) {
                             ManualCatalogHero(gold: gold)
 
                             HStack(spacing: 12) {
@@ -82,9 +78,9 @@ struct ManualPageView: View {
                                 .foregroundStyle(.white.opacity(0.58))
                                 .padding(.top, 2)
                         }
-                        .padding(.horizontal, 22)
-                        .padding(.top, 24)
-                        .padding(.bottom, 34)
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.top, GameLayout.gap)
+                        .padding(.bottom, GameLayout.margin)
                         .frame(maxWidth: 600)
                         .frame(maxWidth: .infinity)
                     }
@@ -96,7 +92,7 @@ struct ManualPageView: View {
                             .font(.system(size: 13, weight: .bold, design: .serif))
                             .tracking(1)
                             .foregroundStyle(gold)
-                            .padding(.horizontal, 22)
+                            .padding(.horizontal, GameLayout.inset)
                             .padding(.vertical, 14)
                             .background(Color.black.opacity(0.95))
                             .overlay(RoundedRectangle(cornerRadius: 4).stroke(gold.opacity(0.8), lineWidth: 1))
@@ -104,14 +100,13 @@ struct ManualPageView: View {
 
                         Spacer()
                     }
-                    .padding(.top, 65)
+                    .padding(.top, GameLayout.gap)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .zIndex(1)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
-        .ignoresSafeArea()
         .preferredColorScheme(.dark)
     }
 }

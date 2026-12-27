@@ -3,16 +3,19 @@ import SwiftUI
 /// Presenta il contenuto della cassa e le operazioni disponibili nella tenda.
 struct TentChestPanel: View {
     let chest: WorldObject
+    let feedback: String?
+    let dressingLesson: Bool
     let storedObjects: [WorldObject]
     let carriedObjects: [WorldObject]
     let onStore: (WorldObject) -> Void
     let onRetrieve: (WorldObject) -> Void
+    let onEquip: (WorldObject, String) -> Void
     let onClose: () -> Void
 
     private let parchment = Color(red: 0.91, green: 0.82, blue: 0.64)
     private let ink = Color(red: 0.16, green: 0.11, blue: 0.07)
-    private let gold = Color(red: 0.66, green: 0.45, blue: 0.21)
-    @State private var isStoredObjectsExpanded = false
+    private let gold = FrontierPalette.gold
+    @State private var isStoredObjectsExpanded = true
     @State private var isCarriedObjectsExpanded = false
 
     var body: some View {
@@ -48,6 +51,10 @@ struct TentChestPanel: View {
 
                         Rectangle().fill(gold).frame(height: 1)
 
+                        if let feedback {
+                            Text(feedback).font(.callout).foregroundStyle(ink)
+                        }
+
                         sectionHeader("NEL BAULE · \(storedObjects.count)", isExpanded: isStoredObjectsExpanded) {
                             isStoredObjectsExpanded.toggle()
                         }
@@ -59,7 +66,7 @@ struct TentChestPanel: View {
                                     .foregroundStyle(ink)
                             } else {
                                 ForEach(storedObjects) { item in
-                                    objectRow(item, buttonTitle: "PRENDI") {
+                                    objectRow(item, buttonTitle: "PRENDI", fromChest: true) {
                                         onRetrieve(item)
                                     }
                                 }
@@ -73,21 +80,23 @@ struct TentChestPanel: View {
                         }
                         .padding(.top, 3)
 
-                        if isCarriedObjectsExpanded {
+                        if isCarriedObjectsExpanded || (dressingLesson && !carriedObjects.isEmpty) {
                             if carriedObjects.isEmpty {
                                 Text("Non hai abiti, armi o attrezzatura da riporre.")
                                     .font(.system(size: 12, design: .serif))
                                     .foregroundStyle(ink)
                             } else {
                                 ForEach(carriedObjects) { item in
-                                    objectRow(item, buttonTitle: "RIPONI") {
-                                        onStore(item)
+                                    if dressingLesson, let slot = InventoryStorageSlots.bodySlot(for: item) {
+                                        objectRow(item, buttonTitle: "INDOSSA") { onEquip(item, slot) }
+                                    } else {
+                                        objectRow(item, buttonTitle: "RIPONI") { onStore(item) }
                                     }
                                 }
                             }
                         }
                     }
-                    .padding(18)
+                    .padding(GameLayout.margin)
                     .frame(maxWidth: 520, alignment: .leading)
                     .background(
                         LinearGradient(
@@ -104,14 +113,14 @@ struct TentChestPanel: View {
                         RoundedRectangle(cornerRadius: 7)
                             .stroke(gold, lineWidth: 1.5)
                     }
-                    .padding(18)
+                    .padding(GameLayout.margin)
                     .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .center)
                 }
                 .scrollIndicators(.hidden)
             }
         }
         .onAppear {
-            isStoredObjectsExpanded = false
+            isStoredObjectsExpanded = true
             isCarriedObjectsExpanded = false
         }
     }
@@ -119,6 +128,7 @@ struct TentChestPanel: View {
     private func sectionHeader(
         _ title: String,
         isExpanded: Bool,
+        fromChest: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -142,27 +152,28 @@ struct TentChestPanel: View {
     private func objectRow(
         _ item: WorldObject,
         buttonTitle: String,
+        fromChest: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: symbol(for: item.category))
-                .foregroundStyle(gold)
-                .frame(width: 20)
-
-            Text(item.name)
-                .font(.system(size: 12, weight: .semibold, design: .serif))
+        VStack(alignment: .leading, spacing: 6) {
+            Label(item.name, systemImage: symbol(for: item.category))
+                .font(.system(.subheadline, design: .serif).weight(.semibold))
                 .foregroundStyle(ink)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: 6)
-
-            Button(buttonTitle, action: action)
-                .font(.system(size: 9, weight: .bold, design: .serif))
-                .foregroundStyle(parchment)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(ink, in: RoundedRectangle(cornerRadius: 4))
+            HStack {
+                Button(buttonTitle, action: action)
+                    .accessibilityLabel("\(buttonTitle) \(item.name)")
+                if fromChest, let slot = InventoryStorageSlots.equipmentDestination(for: item) {
+                    let title = InventoryStorageSlots.bodySlot(for: item) == nil ? "EQUIPAGGIA" : "INDOSSA"
+                    Button(title) { onEquip(item, slot) }
+                        .accessibilityLabel("\(title) \(item.name)")
+                }
+            }
+            .font(.system(.footnote, design: .serif).bold())
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .tint(ink)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(8)
         .background(parchment.opacity(0.65), in: RoundedRectangle(cornerRadius: 4))
     }

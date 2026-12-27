@@ -8,9 +8,8 @@ struct CharacterRegionSelectionView: View {
     @Environment(GameSettings.self) private var settings
 
     @State private var selectedRegion: HistoricalRegion = .southAmerica
-    @State private var awaitingConfirmation = false
 
-    private let gold = Color(red: 0.88, green: 0.73, blue: 0.48)
+    private let gold = FrontierPalette.gold
     private let darkWood = Color(red: 0.10, green: 0.075, blue: 0.045)
 
     private struct RegionOption: Identifiable {
@@ -42,16 +41,11 @@ struct CharacterRegionSelectionView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                Image("MainMenuBackground")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
-
-                Color.black.opacity(0.84)
+                MenuBackdrop()
+                Color.black.opacity(0.74).ignoresSafeArea()
 
                 VStack(spacing: 0) {
-                    Spacer(minLength: 35)
+                    Color.clear.frame(height: 10)
 
                     Text("FRONTIERA 1827")
                         .font(.system(size: 28, weight: .bold, design: .serif))
@@ -67,13 +61,13 @@ struct CharacterRegionSelectionView: View {
                     Text("Scegli la tua terra.")
                         .font(.system(size: 24, weight: .semibold, design: .serif))
                         .foregroundStyle(.white)
-                        .padding(.top, 24)
+                        .padding(.top, GameLayout.inset)
 
                     Text("Seleziona la macroarea geografica da cui provieni.")
                         .font(.system(size: 13, design: .serif))
                         .foregroundStyle(.white.opacity(0.75))
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 25)
+                        .padding(.horizontal, GameLayout.inset)
                         .padding(.top, 8)
 
                     Button {
@@ -87,7 +81,7 @@ struct CharacterRegionSelectionView: View {
                         .font(.system(size: 12, weight: .bold, design: .serif))
                         .tracking(1.2)
                         .foregroundStyle(gold)
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, GameLayout.inset)
                         .padding(.vertical, 11)
                         .background(darkWood)
                         .overlay {
@@ -104,20 +98,16 @@ struct CharacterRegionSelectionView: View {
                                 regionCard(option)
                             }
                         }
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 22)
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.vertical, GameLayout.margin)
                     }
 
                     Button {
                         HapticManager.shared.buttonTap(settings: settings)
 
-                        if awaitingConfirmation {
-                            onContinue(selectedRegion)
-                        } else {
-                            awaitingConfirmation = true
-                        }
+                        onContinue(selectedRegion)
                     } label: {
-                        Text(awaitingConfirmation ? "CONFERMA MACRO-AREA" : "CONTINUA")
+                        Text("CONTINUA")
                             .font(.system(size: 14, weight: .bold, design: .serif))
                             .tracking(1.5)
                             .foregroundStyle(gold)
@@ -130,13 +120,12 @@ struct CharacterRegionSelectionView: View {
                             }
                     }
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 40)
-                    .padding(.bottom, 30)
+                    .padding(.horizontal, GameLayout.inset)
+                    .padding(.bottom, GameLayout.margin)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: 620, maxHeight: .infinity)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-            .ignoresSafeArea()
         }
         .preferredColorScheme(.dark)
     }
@@ -147,7 +136,6 @@ struct CharacterRegionSelectionView: View {
         return Button {
             HapticManager.shared.buttonTap(settings: settings)
             selectedRegion = option.region
-            awaitingConfirmation = false
         } label: {
             HStack(spacing: 15) {
                 Image(systemName: option.symbol)

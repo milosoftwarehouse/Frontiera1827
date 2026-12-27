@@ -2,7 +2,11 @@ import SwiftUI
 
 /// Raccoglie i comandi del giocatore e presenta l’esito della battuta di caccia.
 struct HuntingGameView: View {
-    var portrait = "MaleCharacterSkin1"
+    var portrait = "MaleCharacterBase"
+    var initialRounds = 5
+    var tutorial = false
+    var onDepart: () throws -> Void = {}
+    var onFire: () throws -> Int = { 5 }
     let onReturn: (Int) throws -> Void
     @Environment(GameSettings.self) private var settings
     @Environment(\.scenePhase) private var scenePhase
@@ -12,11 +16,13 @@ struct HuntingGameView: View {
     @State private var paused = false
     @State private var dragStart: CGPoint?
     @State private var message: String?
+    @State private var remaining: Int?
+    @State private var rifleError: String?
     @State private var returned = false
     @AppStorage("huntingPersonalBest") private var record = 0
 
     private let ink = Color(red: 0.15, green: 0.085, blue: 0.045)
-    private let gold = Color(red: 0.98, green: 0.78, blue: 0.43)
+    private let gold = FrontierPalette.gold
     private let ivory = Color(red: 1, green: 0.94, blue: 0.81)
 
     var body: some View {
@@ -24,13 +30,25 @@ struct HuntingGameView: View {
             if hunt.active || hunt.phase == .result {
                 huntContent
             } else {
-                HuntingLodgeView(hunt: $hunt, portrait: portrait) { leave(quantity: 0) }
+                HuntingLodgeView(hunt: $hunt, portrait: portrait, depart: { quarry in
+                    do {
+                        try onDepart()
+                        hunt.depart(for: quarry)
+                    } catch {
+                        rifleError = error.localizedDescription
+                    }
+                }) { leave(quantity: 0) }
             }
         }
-        .task(id: hunt.finished) {
-            guard hunt.finished else { return }
+        .alert("Fucile", isPresented: Binding(
+            get: { rifleError != nil }, set: { if !$0 { rifleError = nil } }
+        )) {
+            Button("Rientra al campo") { leave(quantity: hunt.meat) }
+        } message: { Text(rifleError ?? "") }
+        .task(id: hunt.finished && scenePhase == .active) {
+            guard hunt.finished, scenePhase == .active else { return }
             do { try await Task.sleep(for: .seconds(5)) } catch { return }
-            guard !returned, message == nil else { return }
+            guard scenePhase == .active, !returned, message == nil else { return }
             leave(quantity: hunt.meat)
         }
         .background(ink.ignoresSafeArea())
@@ -91,10 +109,10 @@ struct HuntingGameView: View {
                 field(size)
                     .frame(width: size.width, height: size.height)
                 ScrollView {
-                    VStack(spacing: 13) {
+                    VStack(spacing: GameLayout.gap) {
                         controls(size)
                     }
-                    .padding(18)
+                    .padding(GameLayout.margin)
                     .frame(maxWidth: 560)
                     .frame(maxWidth: .infinity)
                 }
@@ -111,12 +129,13 @@ struct HuntingGameView: View {
                 startPoint: .top, endPoint: .bottom)
             if hunt.phase == .aim && !paused {
                 let aim = hunt.sight(in: size)
+                let aligned = tutorial && hunt.shotDistance(in: size) <= 1
                 ZStack {
                     Circle().stroke(.black.opacity(0.7), lineWidth: 3)
-                    Circle().stroke(ivory, lineWidth: 1.4)
+                    Circle().stroke(aligned ? gold : ivory, lineWidth: aligned ? 4 : 1.4)
                     Rectangle().frame(width: 62, height: 1)
                     Rectangle().frame(width: 1, height: 62)
-                    Circle().fill(.red).frame(width: 5, height: 5)
+                    Circle().fill(aligned ? gold : Color.red).frame(width: 5, height: 5)
                 }
                 .frame(width: 43, height: 43)
                 .shadow(radius: 2)
@@ -183,6 +202,7 @@ struct HuntingGameView: View {
         .simultaneousGesture(
             DragGesture(minimumDistance: 0).onChanged { value in
                 guard hunt.phase == .aim, !paused else { return }
+                guard size.width > 0, size.height > 0 else { return }
                 let origin = dragStart ?? hunt.cursor
                 dragStart = origin
                 hunt.cursor = CGPoint(
@@ -198,7 +218,7 @@ struct HuntingGameView: View {
     private func controls(_ size: CGSize) -> some View {
         if paused {
             action("Riprendi", "play.fill") { paused = false }
-            action("Rientra · \(hunt.meat) carne", "tent", primary: false) { leave(quantity: hunt.meat) }
+            action("Rientra · Selvaggina × \(hunt.meat)", "tent", primary: false) { leave(quantity: hunt.meat) }
         } else {
             switch hunt.phase {
             case .loading, .lodge, .preparation, .tracking:
@@ -227,7 +247,9 @@ struct HuntingGameView: View {
                 Text(hunt.rabbit ? "Segui la lepre" : "Segui il cervo").font(.title2.bold())
                 challenge
                 Text(
-                    "Trascina sul paesaggio per spostare il mirino. Mira al centro del corpo e scegli il momento del tiro."
+                    tutorial
+                        ? "Trascina il mirino sul corpo della preda. Trattieni il fiato e spara quando il cerchio diventa dorato."
+                        : "Trascina sul paesaggio per spostare il mirino. Mira al centro del corpo e scegli il momento del tiro."
                 )
                 .multilineTextAlignment(.center)
                 meter("Fiato", hunt.usedBreath ? hunt.breath / 3 : 1, gold)
@@ -235,17 +257,30 @@ struct HuntingGameView: View {
                     action("Trattieni", "lungs.fill", primary: false) { hunt.steady() }
                         .disabled(hunt.usedBreath).opacity(hunt.usedBreath ? 0.45 : 1)
                     action("Spara", "scope") {
+                        guard !paused, scenePhase == .active, rifleError == nil, hunt.phase == .aim, size.width > 0, size.height > 0 else { return }
+                        if !tutorial {
+                            do {
+                                remaining = try onFire()
+                                hunt.outOfRounds = remaining == 0
+                            } catch {
+                                pause()
+                                rifleError = error.localizedDescription
+                                return
+                            }
+                        }
                         hunt.fire(in: size)
                         sounds.play(.shot, settings: settings)
                         if settings.vibrationEnabled { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
                     }
                 }
+                Text(tutorial ? "Tutorial · Gli spari non consumano colpi." : "Colpi nel fucile · \(remaining ?? initialRounds)")
                 Text("Un solo colpo · Trattieni il fiato per 3 secondi di mira stabile.")
                     .font(.footnote).foregroundStyle(gold).multilineTextAlignment(.center)
             case .result:
                 Text("+\(hunt.gained) punti").font(.title.bold()).foregroundStyle(gold)
                 Text(hunt.explanation).multilineTextAlignment(.center)
                 statistics
+                if hunt.outOfRounds { Text("Colpi esauriti").foregroundStyle(gold) }
                 if hunt.finished {
                     Text("Record personale · \(record) pt   •   Sfide vinte · \(hunt.challengesWon)")
                         .font(.footnote).foregroundStyle(gold)
@@ -269,7 +304,7 @@ struct HuntingGameView: View {
         HStack {
             Label("\(hunt.hits) su \(hunt.completed)", systemImage: "scope")
             Spacer()
-            Label("\(hunt.meat) carne", systemImage: "bag.fill")
+            Label("Selvaggina × \(hunt.meat)", systemImage: "bag.fill")
         }
         .padding(14).background(ivory.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
     }

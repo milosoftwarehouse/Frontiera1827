@@ -73,15 +73,12 @@ enum GameSaveManager {
         return try decoder.decode(GameSessionCheckpoint.self, from: Data(contentsOf: url))
     }
 
-    static func deleteAllGameData() throws {
+    static func clearWorld() throws {
         let fileManager = FileManager.default
         let directory = try gameDataDirectory()
 
         if fileManager.fileExists(atPath: directory.path) {
             try fileManager.removeItem(at: directory)
         }
-
-        PlayerCharacterStore.delete()
-        print("GAME SAVE MANAGER: tutti i dati della partita sono stati eliminati.")
     }
 }

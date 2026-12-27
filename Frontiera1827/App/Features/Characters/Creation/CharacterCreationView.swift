@@ -12,115 +12,73 @@ struct CharacterCreationView: View {
     @Environment(GameSettings.self) private var settings
 
     @State private var selectedGender: ProtagonistGender = .male
-    @State private var awaitingConfirmation = false
 
-    private let gold = Color(red: 0.88, green: 0.73, blue: 0.48)
-    private let darkWood = Color(red: 0.10, green: 0.075, blue: 0.045)
+    private let gold = FrontierPalette.gold
+    private let darkWood = FrontierPalette.ink
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                Image("MainMenuBackground")
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
+                MenuBackdrop()
+                Color.black.opacity(0.74).ignoresSafeArea()
 
-                LinearGradient(
-                    colors: [.black.opacity(0.84), .black.opacity(0.48), .black.opacity(0.88)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Spacer(minLength: 10)
 
-                VStack(spacing: 0) {
-                    Spacer(minLength: 24)
-
-                    Text("CREAZIONE DEL PERSONAGGIO")
-                        .font(.system(size: 12, weight: .bold, design: .serif))
-                        .tracking(3)
-                        .foregroundStyle(gold)
-
-                    Text("Chi interpreterai?")
-                        .font(.system(size: 29, weight: .semibold, design: .serif))
-                        .foregroundStyle(.white)
-                        .padding(.top, 14)
-
-                    Text("Scegli il protagonista della tua storia.")
-                        .font(.system(size: 15, design: .serif))
-                        .foregroundStyle(.white.opacity(0.78))
-                        .padding(.top, 8)
-
-                    HStack(spacing: 14) {
-                        genderCard(gender: .male)
-                        femaleComingSoonCard
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 28)
-
-                    Spacer()
-
-                    Button {
-                        HapticManager.shared.buttonTap(settings: settings)
-
-                        if awaitingConfirmation {
-                            onContinue(selectedGender)
-                        } else {
-                            awaitingConfirmation = true
-                        }
-                    } label: {
-                        Text(awaitingConfirmation ? "CONFERMA SCELTA" : "CONTINUA")
-                            .font(.system(size: 15, weight: .bold, design: .serif))
-                            .tracking(2)
+                        Text("CREAZIONE DEL PERSONAGGIO")
+                            .font(.system(size: 12, weight: .bold, design: .serif))
+                            .tracking(3)
                             .foregroundStyle(gold)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(darkWood)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 3)
-                                    .stroke(gold.opacity(0.8), lineWidth: 1.5)
-                            }
+
+                        Text("Chi interpreterai?")
+                            .font(.system(size: 29, weight: .semibold, design: .serif))
+                            .foregroundStyle(.white)
+                            .padding(.top, 14)
+
+                        Text("Scegli il protagonista della tua storia.")
+                            .font(.system(size: 15, design: .serif))
+                            .foregroundStyle(.white.opacity(0.78))
+                            .padding(.top, 8)
+
+                        HStack(spacing: 14) {
+                            genderCard(gender: .male)
+                            genderCard(gender: .female)
+                        }
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.top, GameLayout.inset)
+
+                        Spacer()
+
+                        Button {
+                            HapticManager.shared.buttonTap(settings: settings)
+
+                            onContinue(selectedGender)
+                        } label: {
+                            Text("CONTINUA")
+                                .font(.system(size: 15, weight: .bold, design: .serif))
+                                .tracking(2)
+                                .foregroundStyle(gold)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .background(darkWood)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 3)
+                                        .stroke(gold.opacity(0.8), lineWidth: 1.5)
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.bottom, GameLayout.margin)
                     }
-                    .buttonStyle(.plain)
-                    .padding(.horizontal, 40)
-                    .padding(.bottom, 45)
+                    .frame(maxWidth: 620, minHeight: geometry.size.height)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-            .ignoresSafeArea()
         }
         .preferredColorScheme(.dark)
-    }
-
-    private var femaleComingSoonCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: "person.crop.rectangle.stack")
-                .font(.system(size: 48, weight: .light))
-                .foregroundStyle(gold.opacity(0.75))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            Text("DONNA")
-                .font(.system(size: 19, weight: .bold, design: .serif))
-                .tracking(2)
-                .foregroundStyle(.white)
-
-            Text(
-                "La scelta del personaggio donna sarà una delle possibilità offerte dal prossimo aggiornamento, quando uscirà."
-            )
-            .font(.system(size: 10, weight: .medium, design: .serif))
-            .foregroundStyle(.white.opacity(0.78))
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 250)
-        .background(Color(red: 0.12, green: 0.10, blue: 0.085))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(gold.opacity(0.32), lineWidth: 1)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func genderCard(gender: ProtagonistGender) -> some View {
@@ -129,7 +87,6 @@ struct CharacterCreationView: View {
         return Button {
             HapticManager.shared.buttonTap(settings: settings)
             selectedGender = gender
-            awaitingConfirmation = false
         } label: {
             ZStack {
                 LinearGradient(
@@ -139,11 +96,18 @@ struct CharacterCreationView: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-                Text(gender == .male ? "♂" : "♀")
-                    .font(.system(size: 112, weight: .regular, design: .serif))
-                    .foregroundStyle(gold.opacity(isSelected ? 0.95 : 0.68))
+                Image(gender == .male ? "MaleCharacterBase" : "FemaleCharacterBase")
+                    .resizable()
+                    .scaledToFill()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.bottom, 30)
+                    .clipped()
+                    .overlay {
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.78)],
+                            startPoint: .center,
+                            endPoint: .bottom
+                        )
+                    }
                 VStack {
                     HStack {
                         Spacer()

@@ -14,9 +14,8 @@ struct CharacterOriginView: View {
     @Environment(GameSettings.self) private var settings
 
     @State private var selectedOrigin: CharacterOrigin = .northAmerica
-    @State private var awaitingConfirmation = false
 
-    private let gold = Color(red: 0.88, green: 0.73, blue: 0.48)
+    private let gold = FrontierPalette.gold
 
     private let origins: [(CharacterOrigin, String, String, String)] = [
         (.northAmerica, "NorthAmerica", "NORD AMERICA", "Colonie, territori e frontiera"),
@@ -30,7 +29,7 @@ struct CharacterOriginView: View {
             CreationBackground()
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 20) {
+                VStack(spacing: GameLayout.gap) {
                     OriginScreenHeader(
                         step: "TAPPA 2 DI 5",
                         title: "Da dove provieni?",
@@ -52,32 +51,27 @@ struct CharacterOriginView: View {
                             ) {
                                 HapticManager.shared.buttonTap(settings: settings)
                                 selectedOrigin = origin
-                                awaitingConfirmation = false
-                            }
+                                            }
                         }
                     }
 
                     NativeOriginPromoCard(gold: gold)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 24)
-                .padding(.bottom, 18)
+                .padding(.horizontal, GameLayout.inset)
+                .padding(.top, GameLayout.gap)
+                .padding(.bottom, GameLayout.margin)
                 .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             OriginContinueBar(
-                title: awaitingConfirmation ? "CONFERMA PROVENIENZA" : "CONTINUA",
+                title: "CONTINUA",
                 isEnabled: true,
                 gold: gold
             ) {
                 HapticManager.shared.buttonTap(settings: settings)
-                if awaitingConfirmation {
-                    onContinue(selectedOrigin)
-                } else {
-                    awaitingConfirmation = true
-                }
+                onContinue(selectedOrigin)
             }
         }
         .preferredColorScheme(.dark)

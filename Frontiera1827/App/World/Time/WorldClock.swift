@@ -10,7 +10,7 @@ struct WorldClock: Codable {
 
     private var calendar: Calendar {
         var value = Calendar(identifier: .gregorian)
-        value.timeZone = TimeZone(secondsFromGMT: 0)!
+        value.timeZone = .gmt
         return value
     }
 

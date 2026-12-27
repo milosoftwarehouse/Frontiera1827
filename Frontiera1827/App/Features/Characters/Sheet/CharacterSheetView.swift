@@ -49,7 +49,7 @@ struct CharacterSheetView: View {
     private let parchmentLight = Color(red: 0.94, green: 0.86, blue: 0.70)
     private let darkInk = Color(red: 0.19, green: 0.12, blue: 0.07)
     private let fadedInk = Color(red: 0.39, green: 0.29, blue: 0.19)
-    private let gold = Color(red: 0.66, green: 0.45, blue: 0.21)
+    private let gold = FrontierPalette.gold
     private let backgroundBrown = Color(red: 0.10, green: 0.065, blue: 0.035)
 
     private var isFemale: Bool {
@@ -58,41 +58,7 @@ struct CharacterSheetView: View {
     }
 
     private var portraitImage: String {
-        if isFemale {
-            return character.skinColor == "Chiara"
-                ? "FemaleCharacterSkin1"
-                : "FemaleCharacterSkin2"
-        }
-
-        switch character.skinColor {
-        case "Chiara": return "MaleCharacterSkin1"
-        case "Olivastra": return "MaleCharacterSkin3"
-        case "Scura": return "MaleCharacterSkin4"
-        default: return "MaleCharacterSkin2"
-        }
-    }
-
-    private var eyeColor: Color {
-        switch character.eyeColor {
-        case "Marrone scuro": Color(red: 0.25, green: 0.13, blue: 0.07)
-        case "Marrone": Color(red: 0.43, green: 0.25, blue: 0.11)
-        case "Ambra": Color(red: 0.68, green: 0.40, blue: 0.10)
-        case "Azzurro": Color(red: 0.22, green: 0.48, blue: 0.70)
-        case "Verde": Color(red: 0.34, green: 0.48, blue: 0.22)
-        case "Grigio": Color(red: 0.48, green: 0.52, blue: 0.54)
-        default: Color(red: 0.43, green: 0.25, blue: 0.11)
-        }
-    }
-
-    private var hairColor: Color {
-        switch character.hairColor {
-        case "Nero": Color(red: 0.10, green: 0.075, blue: 0.06)
-        case "Castano scuro": Color(red: 0.25, green: 0.14, blue: 0.075)
-        case "Castano": Color(red: 0.43, green: 0.25, blue: 0.13)
-        case "Castano chiaro": Color(red: 0.58, green: 0.37, blue: 0.20)
-        case "Biondo scuro": Color(red: 0.69, green: 0.52, blue: 0.30)
-        default: Color.clear
-        }
+        isFemale ? "FemaleCharacterBase" : "MaleCharacterBase"
     }
 
     private var attributes: [(name: String, value: Int)] {
@@ -117,7 +83,7 @@ struct CharacterSheetView: View {
                 tabBar
 
                 ScrollView {
-                    VStack(spacing: 20) {
+                    VStack(spacing: GameLayout.gap) {
                         switch selectedTab {
                         case .identity:
                             identityContent
@@ -131,7 +97,7 @@ struct CharacterSheetView: View {
 
                         footer
                     }
-                    .padding(16)
+                    .padding(GameLayout.margin)
                     .frame(maxWidth: 620)
                     .frame(maxWidth: .infinity)
                 }
@@ -139,7 +105,7 @@ struct CharacterSheetView: View {
 
                 bottomBar
             }
-            .frame(maxWidth: 620, maxHeight: 760)
+            .frame(maxWidth: 620, maxHeight: .infinity)
             .background {
                 LinearGradient(
                     colors: [
@@ -157,7 +123,7 @@ struct CharacterSheetView: View {
                     .stroke(gold.opacity(0.82), lineWidth: 1.5)
             }
             .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
-            .padding(16)
+            .padding(GameLayout.margin)
         }
         .sheet(isPresented: $showingNewJournalEntry) {
             newJournalEntrySheet
@@ -221,7 +187,7 @@ struct CharacterSheetView: View {
                 .stroke(gold.opacity(0.48), lineWidth: 1)
         }
         .padding(.horizontal, 14)
-        .padding(.top, 14)
+        .padding(.top, GameLayout.gap)
         .padding(.bottom, 12)
     }
 
@@ -341,20 +307,6 @@ struct CharacterSheetView: View {
                 .resizable()
                 .scaledToFit()
 
-            if isFemale {
-                eyeOverlay(mask: "FemaleCharacterBase_EyeMask")
-            } else {
-                eyeOverlay(mask: "MaleCharacterBase_EyeMask")
-
-                hairColor
-                    .mask {
-                        Image("MaleCharacterBase_HairMask")
-                            .resizable()
-                            .scaledToFit()
-                    }
-                    .blendMode(.color)
-            }
-
             RoundedRectangle(cornerRadius: 5)
                 .stroke(gold, lineWidth: 2)
 
@@ -381,16 +333,6 @@ struct CharacterSheetView: View {
                 .stroke(gold.opacity(0.7), lineWidth: 1)
                 .padding(4)
         }
-    }
-
-    private func eyeOverlay(mask: String) -> some View {
-        eyeColor
-            .mask {
-                Image(mask)
-                    .resizable()
-                    .scaledToFit()
-            }
-            .blendMode(.color)
     }
 
     // MARK: - Statistiche

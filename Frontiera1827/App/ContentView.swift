@@ -3,6 +3,8 @@ import SwiftUI
 /// Coordina il menu principale, la creazione del personaggio e la ripresa della partita.
 struct ContentView: View {
 
+    @State private var checkpoint = GameSessionCheckpoint.initial
+    @State private var saveError: String?
     @State private var showingSettings = false
     @State private var showingManual = false
     @State private var showingPlayMenu = false
@@ -25,10 +27,6 @@ struct ContentView: View {
     @State private var selectedAdditionalRegion: HistoricalRegion?
     @State private var selectedHistoricalOrigin: HistoricalOrigin?
 
-    @State private var selectedSkinColor = "Medio-chiara"
-    @State private var selectedEyeColor = "Marrone"
-    @State private var selectedHairColor: String? = "Castano scuro"
-
     @State private var playerCharacter: PlayerCharacter?
     @State private var hasSavedGame = PlayerCharacterStore.hasSavedCharacter
 
@@ -48,11 +46,7 @@ struct ContentView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                Image("MainMenuBackground")
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
+                Color.black.ignoresSafeArea()
 
                 if showingSettings {
                     SettingsView {
@@ -65,15 +59,22 @@ struct ContentView: View {
                     }
 
                 } else if showingNewGameStory {
-                    NewGameStoryReaderView {
-                        showingNewGameStory = false
-                        showingGameSession = true
+                    if let character = playerCharacter {
+                        NewGameStoryReaderView(character: character) {
+                            var openingCheckpoint = GameSessionCheckpoint.initial
+                            openingCheckpoint.location = .idle
+                            openingCheckpoint.travel = TravelState.openingJourney()
+                            checkpoint = openingCheckpoint
+                            showingNewGameStory = false
+                            showingGameSession = true
+                        }
                     }
 
                 } else if showingGameSession, let character = playerCharacter {
                     GameSessionView(
                         character: character,
-                        showsWelcomeMessage: isStartingNewGame
+                        checkpoint: checkpoint,
+                        showsWelcomeMessage: false
                     ) {
                         exitGameSession()
                     }
@@ -170,9 +171,6 @@ struct ContentView: View {
                 } else if showingCharacterCreation {
                     CharacterCreationView { gender in
                         selectedGender = gender
-                        selectedSkinColor = gender == .male ? "Medio-chiara" : "Chiara"
-                        selectedEyeColor = "Marrone"
-                        selectedHairColor = gender == .male ? "Castano scuro" : nil
                         showingCharacterCreation = false
                         showingCharacterOrigin = true
                     }
@@ -195,17 +193,14 @@ struct ContentView: View {
                         onBack: {
                             showingPlayMenu = false
                         },
-                        onDeleteSave: {
-                            deleteSavedCharacter()
-                        },
                         hasSavedGame: hasSavedGame
                     )
 
                 } else {
+                    MenuBackdrop()
                     VStack(spacing: 0) {
-                        Spacer()
-                        Spacer()
-                        VStack(spacing: 12) {
+                        Spacer(minLength: 0)
+                        VStack(spacing: GameLayout.gap) {
                             MenuButton(title: "GIOCA") {
                                 refreshSavedCharacterStatus()
                                 showingPlayMenu = true
@@ -217,23 +212,30 @@ struct ContentView: View {
                                 showingManual = true
                             }
                         }
-                        .frame(maxWidth: 420)
-                        .padding(18)
-                        .background(.black.opacity(0.58), in: RoundedRectangle(cornerRadius: 10))
+                        .frame(maxWidth: 360)
+                        .padding(GameLayout.margin)
+                        .background(FrontierPalette.ink.opacity(0.48), in: RoundedRectangle(cornerRadius: GameLayout.corner + 4))
                         .overlay {
-                            RoundedRectangle(cornerRadius: 10)
-                                .stroke(Color(red: 0.88, green: 0.73, blue: 0.48).opacity(0.55), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: GameLayout.corner + 4)
+                                .stroke(FrontierPalette.gold.opacity(0.42), lineWidth: 1)
                         }
-                        .padding(.horizontal, 26)
-                        .padding(.bottom, max(geometry.safeAreaInsets.bottom, 24) + 18)
+                        .padding(.horizontal, GameLayout.inset)
+                        .padding(.bottom, GameLayout.margin)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
-        .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        .alert("Problema con la partita", isPresented: Binding(
+            get: { saveError != nil },
+            set: { if !$0 { saveError = nil } }
+        )) {
+            Button("Chiudi", role: .cancel) {}
+        } message: {
+            Text(saveError ?? "")
+        }
         .onAppear {
             refreshSavedCharacterStatus()
         }
@@ -251,16 +253,16 @@ struct ContentView: View {
             gender: "\(selectedGender)",
             origin: "\(selectedOrigin)",
             country: selectedHistoricalOrigin?.name ?? "Non selezionato",
-            skinColor: selectedSkinColor,
-            eyeColor: selectedEyeColor,
-            hairColor: selectedHairColor,
+            skinColor: "Fisso",
+            eyeColor: "Fisso",
+            hairColor: nil,
             attributes: attributes,
             abilities: abilities
         )
 
         do {
-            try GameSaveManager.deleteAllGameData()
-            try PlayerCharacterStore.save(character)
+            try PlayerCharacterStore.startNewGame(with: character)
+            checkpoint = .initial
 
             playerCharacter = character
             hasSavedGame = true
@@ -275,6 +277,7 @@ struct ContentView: View {
             print("Salvataggio completato.")
 
         } catch {
+            saveError = "Salvataggio non riuscito. " + error.localizedDescription
             print("ERRORE DURANTE IL SALVATAGGIO: \(error.localizedDescription)")
         }
     }
@@ -296,6 +299,7 @@ struct ContentView: View {
                 return
             }
 
+            checkpoint = try GameSaveManager.loadSessionCheckpoint() ?? .initial
             playerCharacter = character
             hasSavedGame = true
             isStartingNewGame = false
@@ -308,7 +312,8 @@ struct ContentView: View {
 
         } catch {
             playerCharacter = nil
-            hasSavedGame = false
+            refreshSavedCharacterStatus()
+            saveError = "Caricamento non riuscito. " + error.localizedDescription
             print("ERRORE DURANTE IL CARICAMENTO: \(error.localizedDescription)")
         }
     }
@@ -331,21 +336,36 @@ struct ContentView: View {
         showingPlayMenu = true
     }
 
-    // MARK: - Eliminazione del salvataggio
+}
 
-    private func deleteSavedCharacter() {
-        do {
-            try GameSaveManager.deleteAllGameData()
+// Shared spacing for the game's parchment panels and menus.
+enum GameLayout {
+    static let margin: CGFloat = 16
+    static let gap: CGFloat = 14
+    static let inset: CGFloat = 18
+    static let corner: CGFloat = 14
+}
 
-            playerCharacter = nil
-            hasSavedGame = false
 
-            print("SALVATAGGIO ELIMINATO")
-            print("TUTTI I DATI DEL MONDO SONO STATI CANCELLATI.")
 
-        } catch {
-            print("ERRORE DURANTE L'ELIMINAZIONE DEL SALVATAGGIO: \(error.localizedDescription)")
-        }
+struct MenuBackdrop: View {
+    var body: some View {
+        Color.black
+            .overlay {
+                Image(decorative: "MainMenuBackground")
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 18)
+                    .opacity(0.55)
+            }
+            .clipped()
+            .overlay {
+                Image(decorative: "MainMenuBackground")
+                    .resizable()
+                    .scaledToFit()
+            }
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
@@ -368,17 +388,19 @@ struct MenuButton: View {
                 .tracking(1.5)
                 .minimumScaleFactor(0.75)
                 .lineLimit(1)
-                .foregroundStyle(Color(red: 0.88, green: 0.73, blue: 0.48))
+                .foregroundStyle(FrontierPalette.paper)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 15)
-                .background(Color(red: 0.10, green: 0.075, blue: 0.045).opacity(0.90))
+                .frame(minHeight: 54)
+                .background(
+                    LinearGradient(colors: [FrontierPalette.pineLight, FrontierPalette.ink.opacity(0.96)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: GameLayout.corner)
+                )
                 .overlay {
-                    RoundedRectangle(cornerRadius: 3)
-                        .stroke(
-                            Color(red: 0.65, green: 0.45, blue: 0.20),
-                            lineWidth: 1.5
-                        )
+                    RoundedRectangle(cornerRadius: GameLayout.corner)
+                        .strokeBorder(FrontierPalette.gold.opacity(0.68), lineWidth: 1)
                 }
+                .shadow(color: .black.opacity(0.28), radius: 8, y: 4)
         }
         .buttonStyle(.plain)
     }

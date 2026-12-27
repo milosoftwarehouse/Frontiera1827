@@ -135,9 +135,32 @@ enum CountyRoads {
     }()
 
     /// Dijkstra sulla rete della contea, con costi espressi in chilometri.
-    static func route(from start: CGPoint, to end: CGPoint) -> [CGPoint] {
+    private static let westLanding = point(608, 504)
+    private static let eastLanding = point(711, 516)
+
+    static func usesFerry(_ path: [CGPoint]) -> Bool {
+        path.contains(eastLanding)
+    }
+
+    // L’intervallo è ordinato nel verso del viaggio, anche per il ritorno.
+    static func crossing(on path: [CGPoint]) -> Range<Double>? {
+        guard let east = path.firstIndex(of: eastLanding), let west = path.firstIndex(of: westLanding),
+              abs(east - west) == 1 else { return nil }
+        let total = length(path)
+        let start = length(Array(path.prefix(min(east, west) + 1)))
+        return (start / total)..<((start + distance(westLanding, eastLanding)) / total)
+    }
+
+    static func route(from start: CGPoint, to end: CGPoint, ferry: Bool = false) -> [CGPoint] {
         var graph = roads
-        guard let goal = graph.points.firstIndex(of: end) else { return [] }
+        if ferry {
+            let west = graph.add(westLanding)
+            let east = graph.add(eastLanding)
+            let road = graph.add(point(740, 519))
+            graph.connect(west, east)
+            graph.connect(east, road)
+        }
+        let goal = graph.insert(end)
         let source = graph.insert(start)
         var costs = Array(repeating: Double.infinity, count: graph.points.count)
         var previous = Array(repeating: -1, count: costs.count)

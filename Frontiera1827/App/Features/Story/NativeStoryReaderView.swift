@@ -17,11 +17,10 @@ struct NativeStoryReaderView: View {
 
     @State private var isTyping = true
 
-    @State private var typingTask: Task<Void, Never>?
 
     @StateObject private var narration = StoryNarrationManager.shared
 
-    private let gold = Color(red: 0.88, green: 0.73, blue: 0.48)
+    private let gold = FrontierPalette.gold
 
     private let darkWood = Color(red: 0.10, green: 0.075, blue: 0.045)
 
@@ -440,7 +439,7 @@ struct NativeStoryReaderView: View {
 
                 VStack {
                     header
-                        .padding(.top, 12)
+                        .padding(.top, GameLayout.gap)
                     Spacer()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -450,7 +449,6 @@ struct NativeStoryReaderView: View {
                     .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-            .ignoresSafeArea()
         }
         .preferredColorScheme(.dark)
         .alert("MIGLIORA LA VOCE NARRANTE", isPresented: $showVoiceUpgradeAlert) {
@@ -467,7 +465,6 @@ struct NativeStoryReaderView: View {
             AudioManager.shared.beginNativeStory(settings: settings)
         }
         .onDisappear {
-            typingTask?.cancel()
             narration.stop()
             AudioManager.shared.endNativeStory(settings: settings)
         }
@@ -838,7 +835,6 @@ struct NativeStoryReaderView: View {
 
     private func animateText() async {
 
-        typingTask?.cancel()
 
         displayedText = ""
 
@@ -848,7 +844,7 @@ struct NativeStoryReaderView: View {
 
         for character in text {
 
-            if Task.isCancelled { return }
+            guard !Task.isCancelled, isTyping else { return }
 
             displayedText.append(character)
 
@@ -864,13 +860,13 @@ struct NativeStoryReaderView: View {
 
         }
 
+        guard !Task.isCancelled else { return }
         isTyping = false
 
     }
 
     private func showCompleteText() {
 
-        typingTask?.cancel()
 
         displayedText = chapters[currentChapter].text
 
@@ -902,7 +898,6 @@ struct NativeStoryReaderView: View {
 
     private func closeReader() {
 
-        typingTask?.cancel()
 
         onClose()
 
