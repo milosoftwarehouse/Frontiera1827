@@ -18,19 +18,13 @@ struct IntroductionView: View {
     private let introductionText = """
         Anno del Signore 1827.
 
-        Oltre le terre conosciute, dove le strade si perdono tra montagne, pianure e territori selvaggi, si estende una terra difficile da conquistare.
+        A Redstone County le notizie viaggiano a cavallo. Una piena può ritardare la posta di una settimana e basta una notte di pioggia per cancellare una pista.
 
-        È la Frontiera.
+        Nei piccoli insediamenti, chi arriva da lontano trova sempre qualcuno disposto ad ascoltare. Quanto è alta l’acqua al guado? È passato il carro delle provviste? Hai incontrato mio figlio lungo la strada?
 
-        Una terra di promesse e pericoli, dove la legge non sempre riesce ad arrivare e dove la sopravvivenza dipende spesso dalla forza, dal coraggio e dalla capacità di distinguere un amico da un nemico.
+        C’è chi attraversa la contea per commerciare, chi cerca lavoro e chi porta nella bisaccia l’atto di proprietà di una terra che non ha mai visto.
 
-        In queste terre, piccoli insediamenti cercano di prosperare, commercianti attraversano territori ostili, uomini e donne inseguono fortuna, libertà o una seconda possibilità.
-
-        Ma la Frontiera non fa sconti a nessuno.
-
-        Qui ogni scelta ha un prezzo. Ogni incontro può cambiare il destino. E ogni vita ha una storia da raccontare.
-
-        Benvenuto a Redstone County.
+        È qui, sulla Frontiera, che comincia la tua storia.
         """
 
     var body: some View {

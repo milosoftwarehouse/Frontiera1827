@@ -15,6 +15,8 @@ struct GameSessionCheckpoint: Codable {
     var selectedActivity: CharacterActivityLevel
     var tutorialStep: Int?
     var travel: TravelState? = nil
+    var ranchProgress: RanchProgress? = nil
+    var departureSequenceCompleted: Bool? = nil
 
     static let initial = GameSessionCheckpoint(
         location: .camp,

@@ -31,7 +31,13 @@ private struct HorseMemorySequence: Identifiable {
     let trackName: String
     let trackResourceName: String
     let duration: TimeInterval
-    let artworkPrefix: String?
+    enum Artwork {
+        case horse
+        case byProtagonist(String)
+        case shared(String)
+    }
+
+    let artwork: Artwork
     let chapters: [HorseMemoryChapter]
 
     static let fatherAndChildChapters: [HorseMemoryChapter] = [
@@ -43,6 +49,21 @@ private struct HorseMemorySequence: Identifiable {
         .init(index: 5, title: "LA PROMESSA DEL CAPPELLO", text: "Quando gli occhi si chiudevano, papà ti copriva con una coperta e lasciava il suo cappello accanto al letto. Da grande avresti capito che non cercava di essere battuto: voleva vederti partire senza paura. Ora, prima di dormire, quel ricordo torna insieme al passo del cavallo. E per un istante siete di nuovo lì, tutti e tre.")
     ]
 
+    static let togetherChapters: [HorseMemoryChapter] = [
+        .init(index: 0, title: "L’APPUNTAMENTO", text: "Di quell’estate, tanti anni fa, mi torna in mente un mattino preciso. Avevamo detto «al cancello, alle otto». Il campanile batté le sette mentre già ci sorridevamo dalle due parti della staccionata."),
+        .init(index: 1, title: "FINO AL FIUME", text: "«Chi arriva per ultimo prepara il pranzo!» Partimmo al galoppo. A metà della discesa mi ricordai che avevamo portato soltanto un pezzo di pane e una mela. Risi tanto che persi la gara."),
+        .init(index: 2, title: "SETTE RIMBALZI", text: "«Scommetti che faccio sette rimbalzi?» Il sasso disegnò un arco magnifico e affondò con un gran tonfo. Ci ritrovammo con le ginocchia fradice. Fra le risate, cominciammo a contare. «Uno.»"),
+        .init(index: 3, title: "LA METÀ PIÙ GRANDE", text: "Sotto il salice ci passammo la metà più grande della mela almeno quattro volte. La volevamo lasciare entrambi all’altro. Alla fine la mettemmo in mezzo e la mangiammo un morso per uno."),
+        .init(index: 4, title: "IL TEMPORALE", text: "La pioggia ci rincorse fino al vecchio fienile. Al riparo, col fiato corto, guardammo l’acqua cancellare le nostre orme. Avrei voluto che piovesse fino all’indomani."),
+        .init(index: 5, title: "UN VALZER A MEMORIA", text: "Sul tetto le gocce battevano a tempo. Mi facesti un inchino così solenne che per poco non scoppiai a ridere. Poi mi prendesti la mano. Del valzer della festa ricordavamo appena tre passi. Ci bastarono."),
+        .init(index: 6, title: "UNA MARGHERITA", text: "Fuori, ogni filo d’erba reggeva una goccia di sole. Ci fermammo per una margherita da infilare nella treccia. Un gesto da niente, eppure ci volle un’eternità. A nessuno dei due premeva finire."),
+        .init(index: 7, title: "AL BIVIO", text: "Dalla collina si vedeva già il fumo dei camini. «Conosci una scorciatoia?» Ti voltasti verso il sentiero che scendeva dritto alle case. Poi mi guardasti negli occhi. «No.» E prendemmo la strada più lunga."),
+        .init(index: 8, title: "IN PUNTA DI DITA", text: "Alla staccionata sopra il fiume ci fermammo a guardare il tramonto. Il tuo mignolo sfiorò il mio. Mossi la mano di un niente, quanto bastava perché le nostre dita si intrecciassero."),
+        .init(index: 9, title: "IL PRIMO BACIO", text: "«Posso?» Un cenno, un sorriso. Ci venimmo incontro a metà strada. Fu un bacio leggero, il nostro primo bacio d’amore. Ricordo il profumo del fieno bagnato. E quanto piano riaprimmo gli occhi."),
+        .init(index: 10, title: "ANCORA UNO", text: "Restammo fronte contro fronte finché uno dei cavalli sbuffò, impaziente. Ci mettemmo a ridere. «Quanto manca a casa?» «A piedi, un’ora.» «Allora andiamo piano.»"),
+        .init(index: 11, title: "LA STRADA PIÙ LUNGA", text: "Quella sera rincasammo a piedi, mano nella mano. La nostra estate finì presto. Anni dopo, nella lettera da Pine Ridge, ho letto che conoscevi benissimo la scorciatoia. C’è una cosa che non ti ho mai detto. La conoscevo anch’io.")
+    ]
+
     static let available: [HorseMemorySequence] = [
         .init(
             id: "the-road-together",
@@ -51,7 +72,7 @@ private struct HorseMemorySequence: Identifiable {
             trackName: "Dean Martin · My Rifle, My Pony and Me",
             trackResourceName: "DeanMartin-MyRifleMyPonyAndMe",
             duration: 168.515917,
-            artworkPrefix: nil,
+            artwork: .horse,
             chapters: HorseMemoryChapter.all
         ),
         .init(
@@ -61,8 +82,18 @@ private struct HorseMemorySequence: Identifiable {
             trackName: "The Brudi Brothers · Me More Cowboy Than You",
             trackResourceName: "TheBrudiBrothers-MeMoreCowboyThanYou",
             duration: 164.362417,
-            artworkPrefix: "FatherMemory",
+            artwork: .byProtagonist("FatherMemory"),
             chapters: fatherAndChildChapters
+        ),
+        .init(
+            id: "noi-insieme",
+            title: "Noi insieme",
+            description: "Un’estate lontana, il nostro primo bacio e quella strada che sembrava sempre troppo corta.",
+            trackName: "The Brudi Brothers · Moon Over Montana",
+            trackResourceName: "TheBrudiBrothers-MoonOverMontana",
+            duration: 241.8155,
+            artwork: .shared("NoiInsieme"),
+            chapters: togetherChapters
         )
     ]
 }
@@ -122,8 +153,9 @@ struct HorseMemoriesView: View {
             var previous = Date.now
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                guard isPlaying, !completed else { return }
                 let now = Date.now
-                if settings.musicEnabled && AudioManager.shared.horseMemoryIsPlaying {
+                if settings.musicEnabled && AudioManager.shared.hasHorseMemoryPlayer {
                     elapsed = max(elapsed, AudioManager.shared.horseMemoryPlaybackTime)
                 } else {
                     elapsed += now.timeIntervalSince(previous)
@@ -249,32 +281,13 @@ struct HorseMemoriesView: View {
             VStack(spacing: 16) {
                 header
                 if let sequence, let chapter {
-                    ZStack(alignment: .bottomLeading) {
-                        Image(artwork(for: chapter, in: sequence))
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxWidth: .infinity)
-                            .background(.black.opacity(0.3))
-                            .accessibilityLabel("Illustrazione del ricordo: \(chapter.title.lowercased())")
-
-                        HStack(spacing: 9) {
-                            Image(portrait)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 40, height: 48)
-                                .clipped()
-                                .clipShape(RoundedRectangle(cornerRadius: 6))
-                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(gold, lineWidth: 1.5))
-                            Text("IL TUO CAMMINO")
-                                .font(.system(.caption, design: .serif).bold())
-                                .tracking(0.9)
-                        }
-                        .foregroundStyle(paper)
-                        .padding(9)
-                        .background(ink.opacity(0.92), in: RoundedRectangle(cornerRadius: 9))
-                        .padding(10)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                    Image(artwork(for: chapter, in: sequence))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity)
+                        .background(.black.opacity(0.3))
+                        .accessibilityLabel("Illustrazione del ricordo: \(chapter.title.lowercased())")
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(gold.opacity(0.7)))
                     .padding(.horizontal, 14)
                     .id(chapter.id)
@@ -393,15 +406,27 @@ struct HorseMemoriesView: View {
     }
 
     private func artwork(for chapter: HorseMemoryChapter, in sequence: HorseMemorySequence) -> String {
-        guard let prefix = sequence.artworkPrefix else { return chapter.artwork }
-        return "\(prefix)\(isFemale ? "Female" : "Male")\(chapter.index + 1)"
+        switch sequence.artwork {
+        case .horse:
+            chapter.artwork
+        case .byProtagonist(let prefix):
+            "\(prefix)\(isFemale ? "Female" : "Male")\(chapter.index + 1)"
+        case .shared(let prefix):
+            "\(prefix)\(chapter.index + 1)"
+        }
     }
 
     private func start(_ sequence: HorseMemorySequence) {
         duration = max(0.1, AudioManager.shared.beginMemorySequence(
             named: sequence.trackResourceName,
             settings: settings,
-            fallbackDuration: sequence.duration
+            fallbackDuration: sequence.duration,
+            onFinish: {
+                elapsed = duration
+                isPlaying = false
+                wantsPlayback = false
+                completed = true
+            }
         ))
         selectedSequenceID = sequence.id
         elapsed = 0

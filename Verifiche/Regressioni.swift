@@ -401,6 +401,8 @@ struct WorldSimulationCoordinator {
         #expect(throws: CampWorldInteractionError.self) {
             try service.storeInContainer(objectID: ammo[0].id, containerID: pistol.id, compartment: "round_1")
         }
+        #expect(service.hasTentInHorseSaddle)
+        try service.unpackCampTentFromHorseSaddle()
         try service.packCampTentForTravel()
         let restored = try CampWorldInteractionService(world: .init(objectRegistry: WorldObjectRegistry(fileURL: url)),
             characterID: character, physicalStateStore: nil)
@@ -533,5 +535,36 @@ struct WorldSimulationCoordinator {
         #expect(service.waterskinWaterMilliliters == 700)
         for _ in 0..<5 { try service.improveHorseCare(.coat) }
         #expect(service.horseCareStatus.coat == 100)
+    }
+}
+
+@Test func deedAndWater() throws {
+    let ids = WorldObjectCatalogID.allCases
+    #expect(Set(WorldObjectCatalog.all.map(\.id)) == Set(ids))
+    #expect(Set(ids.map { $0.profile.tile }).count == ids.count)
+    #expect(ids.allSatisfy { $0.profile.grams > 0 && $0.profile.volume > 0 })
+    try withRegistry { registry, url in
+        let character = UUID()
+        let service = try CampWorldInteractionService(world: .init(objectRegistry: registry),
+            characterID: character, physicalStateStore: nil)
+        let bag = try #require(service.object(withCampObjectKey: "starter_satchel"))
+        let deed = try #require(service.object(withCampObjectKey: "landDeed"))
+        #expect(deed.location.parentObjectID == bag.id)
+        try service.fillWaterskinFromCreek()
+        let water = try #require(service.waterskinWaterObject)
+        for item in registry.allObjects() where !item.isWaterVessel {
+            #expect(!InventoryStorageSlots.canStore(water, in: item))
+        }
+        #expect(throws: WorldObjectRegistryError.self) {
+            try registry.updateLocation(of: water.id, to: .held(in: .left))
+        }
+        #expect(throws: WorldObjectRegistryError.self) {
+            try registry.transfer(objectID: water.id, toContainer: bag.id)
+        }
+        try service.storeInContainer(objectID: deed.id, containerID: try #require(service.object(withCampObjectKey: "starter_backpack")).id, compartment: "unico")
+        let restored = try CampWorldInteractionService(world: .init(objectRegistry: WorldObjectRegistry(fileURL: url)),
+            characterID: character, physicalStateStore: nil)
+        #expect(restored.inventoryObjects().filter { $0.customProperties["campObjectKey"] == "landDeed" }.map(\.id) == [deed.id])
+        #expect(restored.waterskinWaterMilliliters == 1000)
     }
 }

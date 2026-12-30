@@ -15,7 +15,7 @@ struct TravelArtwork: Codable, Equatable {
     }
 
     static func place(_ name: String, closeUp: Bool = false) -> Self {
-        if name == WidowLakeState.location {
+        if name == "Widow's Lake" {
             // Il dettaglio riguarda il sughero alla riva, non l’interno della casa.
             return Self("WidowShore", 0, columns: 1, rows: 1)
         }
@@ -86,8 +86,9 @@ struct TrailNote {
 
 extension Journey {
     func illustration(at index: Int, text: String) -> TravelArtwork? {
-        if let saved = illustrations?[index] { return saved }
+        // Gli eventi hanno un abbinamento canonico: ricalcolarlo corregge anche i diari salvati con la vecchia tabella.
         if let event = eventID(at: index) { return .event(event) }
+        if let saved = illustrations?[index] { return saved }
         // I vecchi diari non memorizzavano l’immagine. Mostra solo abbinamenti certi.
         for region in 0..<6 {
             guard let terrain = TrailLandscape(rawValue: region) else { continue }

@@ -4,7 +4,6 @@ import SwiftUI
 struct TentChestPanel: View {
     let chest: WorldObject
     let feedback: String?
-    let dressingLesson: Bool
     let storedObjects: [WorldObject]
     let carriedObjects: [WorldObject]
     let onStore: (WorldObject) -> Void
@@ -80,18 +79,14 @@ struct TentChestPanel: View {
                         }
                         .padding(.top, 3)
 
-                        if isCarriedObjectsExpanded || (dressingLesson && !carriedObjects.isEmpty) {
+                        if isCarriedObjectsExpanded {
                             if carriedObjects.isEmpty {
                                 Text("Non hai abiti, armi o attrezzatura da riporre.")
                                     .font(.system(size: 12, design: .serif))
                                     .foregroundStyle(ink)
                             } else {
                                 ForEach(carriedObjects) { item in
-                                    if dressingLesson, let slot = InventoryStorageSlots.bodySlot(for: item) {
-                                        objectRow(item, buttonTitle: "INDOSSA") { onEquip(item, slot) }
-                                    } else {
-                                        objectRow(item, buttonTitle: "RIPONI") { onStore(item) }
-                                    }
+                                    objectRow(item, buttonTitle: "RIPONI") { onStore(item) }
                                 }
                             }
                         }

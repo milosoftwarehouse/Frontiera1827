@@ -379,6 +379,73 @@ final class CampWorldInteractionService {
         try registerStarterHorseFeed()
         try registerCampTent()
         try registerTentChest()
+        try reconcileTravelGear()
+    }
+
+    private func reconcileTravelGear() throws {
+        guard let bag = object(withCampObjectKey: "starter_satchel") else { return }
+        let keepsakes: [(WorldObjectCatalogID, String)] = [
+            (.landDeed, "L’atto che tuo padre ti ha affidato. La tela ha protetto il sigillo dalla pioggia."),
+            (.letter, "Una lettera arrivata da Pine Ridge, scritta da una vecchia amica. La carta conserva il profumo della sua casa."),
+            (.woodenHorse, "Un piccolo ricordo di casa. Il legno è liscio dove passavi il pollice.")
+        ]
+        let additions = keepsakes.compactMap { id, description -> WorldObject? in
+            guard !registry.objects.values.contains(where: { $0.customProperties["objectID"] == id.rawValue }),
+                let entry = WorldObjectCatalog.all.first(where: { $0.id == id }) else { return nil }
+            return WorldObject(name: entry.displayName, category: entry.category, location: .inside(bag.id),
+                customProperties: ["objectID": id.rawValue, "campObjectKey": id.rawValue,
+                                   "storageCompartment": id == .woodenHorse ? "unico" : "documents",
+                                   "description": description])
+        }
+        var freeVessel = object(withCampObjectKey: "starter_waterskin").flatMap {
+            registry.objects(in: $0.id).isEmpty ? $0.id : nil
+        }
+        let changes = registry.allObjects().compactMap { original -> WorldObject? in
+            if original.location.parentObjectID == bag.id,
+                let id = WorldObjectCatalog.entry(for: original)?.id,
+                [.letter, .landDeed, .map].contains(id),
+                original.customProperties["storageCompartment"] != "documents"
+            {
+                var item = original
+                item.customProperties["storageCompartment"] = "documents"
+                return item
+            }
+            // Recupera l’acqua sfusa dei vecchi salvataggi senza cancellare quella già raccolta.
+            if original.isLooseWater {
+                if original.customProperties[potHotspotFlag] == "true" && original.isOnGround { return nil }
+                if let parent = original.location.parentObjectID,
+                    registry.object(withID: parent)?.isWaterVessel == true { return nil }
+                var water = original
+                if let vessel = freeVessel {
+                    water.location = .inside(vessel)
+                    water.customProperties["storageCompartment"] = "unico"
+                    freeVessel = nil
+                } else {
+                    water.location = .onGround(at: WorldPosition(x: 0.60, y: 0, z: 0.76, regionID: regionID))
+                    water.customProperties[potHotspotFlag] = "true"
+                    water.customProperties["campArea"] = "pot"
+                }
+                return water
+            }
+            guard let key = original.customProperties["campObjectKey"],
+                key.hasPrefix("starter_") || key == "camp_rifle" || key == "camp_axe"
+                    || CampIngredient.allCases.contains(where: { $0.rawValue == key && $0 != .game }),
+                let entry = WorldObjectCatalog.entry(for: original) else { return nil }
+            var item = original
+            item.customProperties["objectID"] = entry.id.rawValue
+            let profile = entry.id.profile
+            item.physicalProperties.massInGrams = profile.grams
+            item.physicalProperties.volumeInMilliliters = profile.volume
+            item.physicalProperties.requiredHands = profile.hands
+            if let storage = entry.id.storage {
+                item.customProperties["capacityMassGrams"] = String(storage.grams)
+                item.customProperties["capacityVolumeMilliliters"] = String(storage.volume)
+            }
+            return item == original ? nil : item
+        }
+        if !changes.isEmpty || !additions.isEmpty {
+            try registry.commit(adding: additions, updating: changes)
+        }
     }
 
     // MARK: - Oggetti iniziali dell'accampamento
@@ -651,8 +718,8 @@ final class CampWorldInteractionService {
                     existing.customProperties["containerType"] = isSatchel ? "satchel" : "backpack"
                     existing.customProperties["storageCapacity"] = "1"
                     existing.customProperties["compartmentCount"] = "1"
-                    existing.customProperties["capacityMassGrams"] = isSatchel ? "20000" : "12000"
-                    existing.customProperties["capacityVolumeMilliliters"] = isSatchel ? "25000" : "18000"
+                    existing.customProperties["capacityMassGrams"] = isSatchel ? "5000" : "12000"
+                    existing.customProperties["capacityVolumeMilliliters"] = isSatchel ? "7000" : "18000"
                     existing.customProperties["description"] = item.5
                 } else if item.0 == "starter_holster" {
                     existing.category = .container
@@ -669,8 +736,8 @@ final class CampWorldInteractionService {
                     existing.customProperties["storageClass"] = "waterskin"
                     existing.customProperties["storageCapacity"] = "1"
                     existing.customProperties["compartmentCount"] = "1"
-                    existing.customProperties["capacityMassGrams"] = "1200"
-                    existing.customProperties["capacityVolumeMilliliters"] = "1200"
+                    existing.customProperties["capacityMassGrams"] = "1000"
+                    existing.customProperties["capacityVolumeMilliliters"] = "1000"
                     existing.customProperties["description"] = item.5
                 }
                 let count = InventoryStorageSlots.slots(for: existing).count
@@ -689,8 +756,8 @@ final class CampWorldInteractionService {
             case "starter_shirt":
                 storageClass = "shirtPocket"
                 compartmentCount = "1"
-                capacityMassGrams = "1000"
-                capacityVolumeMilliliters = "600"
+                capacityMassGrams = "300"
+                capacityVolumeMilliliters = "250"
             case "starter_coat":
                 storageClass = "coatPocket"
                 compartmentCount = "3"
@@ -724,8 +791,8 @@ final class CampWorldInteractionService {
             case "starter_waterskin":
                 storageClass = "waterskin"
                 compartmentCount = "1"
-                capacityMassGrams = "1200"
-                capacityVolumeMilliliters = "1200"
+                capacityMassGrams = "1000"
+                capacityVolumeMilliliters = "1000"
             case "starter_backpack":
                 storageClass = "backpack"
                 compartmentCount = "1"
@@ -734,8 +801,8 @@ final class CampWorldInteractionService {
             case "starter_satchel":
                 storageClass = "satchel"
                 compartmentCount = "1"
-                capacityMassGrams = "20000"
-                capacityVolumeMilliliters = "25000"
+                capacityMassGrams = "5000"
+                capacityVolumeMilliliters = "7000"
             default:
                 storageClass = "clothing"
                 compartmentCount = "0"
@@ -809,7 +876,7 @@ final class CampWorldInteractionService {
                 ]
             )
             loadout.append(box)
-            // Il registro separa la quantità in cento unità trascinabili singolarmente.
+            // Il registro separa la quantità in unità trascinabili singolarmente.
             loadout.append(WorldObject(
                 name: "Colpo per \(weapon)", category: .ammunition, quantity: 100,
                 physicalProperties: .init(massInGrams: mass, volumeInMilliliters: 10, requiredHands: 1),
@@ -1418,7 +1485,7 @@ final class CampWorldInteractionService {
     var equippedWaterskin: WorldObject? {
         registry.allObjects().first { waterskin in
             guard !waterskin.isDestroyed,
-                waterskin.customProperties["campObjectKey"] == "starter_waterskin"
+                waterskin.isWaterVessel
             else {
                 return false
             }
@@ -1675,26 +1742,6 @@ final class CampWorldInteractionService {
         try registry.commit(adding: [meal], updating: changes)
     }
 
-    func lakeCatchLocation() throws -> WorldObjectLocation {
-        guard object(withCampObjectKey: "starter_satchel")?.location.kind == .onBody else {
-            throw WidowLakeState.LakeError.missingBag
-        }
-        return try rewardLocation(inContainer: "starter_satchel", massInGrams: 450, volumeInMilliliters: 450)
-    }
-
-    func landTrout(id: UUID) throws {
-        // Il registro persiste già la cattura. Lo stesso tentativo non crea altre porzioni.
-        guard registry.object(withID: id) == nil else { return }
-        let fish = WorldObject(
-            id: id, name: "Trota di Widow’s Lake", category: .food,
-            physicalProperties: .init(massInGrams: 450, volumeInMilliliters: 450, requiredHands: 1),
-            location: try lakeCatchLocation(),
-            customProperties: ["storageCompartment": "unico", "campObjectKey": "lake_trout",
-                               "description": "Trota fresca. Arrostiscila al campo prima di mangiarla."]
-        )
-        try registry.register(fish)
-    }
-
     func cookProvision(objectID: UUID) throws {
         guard var object = registry.object(withID: objectID),
             !object.isDestroyed,
@@ -1721,7 +1768,7 @@ final class CampWorldInteractionService {
             isHuntedMeat
             ? "cooked_hunted_meat"
             : "cooked_meat"
-        object.customProperties["calories"] = isHuntedMeat ? "1200" : "650"
+        object.customProperties["calories"] = isHuntedMeat ? "1000" : "650"
         object.customProperties["description"] =
             isHuntedMeat
             ? "Carne di selvaggina cotta sul fuoco: nutriente e saporita."
@@ -1905,6 +1952,19 @@ final class CampWorldInteractionService {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
+        if object.customProperties["campObjectKey"] == "camp_rifle" {
+            guard !registry.allObjects().contains(where: { $0.location.bodyPosition == "shoulderSling" })
+            else { throw CampWorldInteractionError.storageCapacityExceeded }
+            try registry.updateLocation(of: objectID, to: .onBody("shoulderSling"))
+            if let deposit = object.customProperties[inspectionPointKey].flatMap(UUID.init(uuidString:)) {
+                try removeDepositIfEmpty(deposit)
+            }
+            guard let carried = registry.object(withID: objectID) else {
+                throw CampWorldInteractionError.objectNotAvailable
+            }
+            return carried
+        }
+
         let eligibleContainers = registry.allObjects()
             .filter { container in
                 guard container.category == .container,
@@ -1927,7 +1987,7 @@ final class CampWorldInteractionService {
             .flatMap(UUID.init(uuidString:))
         let compartments = ["unico"]
 
-        for container in eligibleContainers {
+        for container in eligibleContainers where InventoryStorageSlots.canStore(object, in: container) {
             for compartment in compartments where isValidCompartment(compartment, for: container) {
                 do {
                     try storeInContainer(
@@ -1947,6 +2007,68 @@ final class CampWorldInteractionService {
         }
 
         throw CampWorldInteractionError.storageCapacityExceeded
+    }
+
+    func requiresEmptySlot(_ container: WorldObject) -> Bool {
+        let storageClass = container.customProperties["storageClass"] ?? ""
+        return container.isWaterVessel || ["shirtPocket", "coatPocket", "jeansPocket", "bootStorage", "holster", "belt"].contains(storageClass)
+            || InventoryStorageSlots.magazine(for: container) != nil
+    }
+
+    func availableInventorySlots(for item: WorldObject, in container: WorldObject) -> [InventoryStorageSlot] {
+        guard !item.isDestroyed, !container.isDestroyed, isCarried(container),
+            canContainObjects(container), !isDescendant(container.id, of: item.id),
+            item.id != container.id else { return [] }
+        let occupied = requiresEmptySlot(container) ? registry.objects(in: container.id).filter {
+            !$0.isDestroyed && $0.id != item.id
+        } : []
+        return InventoryStorageSlots.slots(for: container).filter { slot in
+            InventoryStorageSlots.canStore(item, in: container, compartment: slot.id)
+                && !(item.location.parentObjectID == container.id
+                    && InventoryStorageSlots.compartment(of: item, in: container) == slot.id)
+                && !occupied.contains { InventoryStorageSlots.compartment(of: $0, in: container) == slot.id }
+        }
+    }
+
+    // Le unità restano distinte nel registro. Il gruppo viene salvato in una sola scrittura.
+    func transferUnits(_ units: [WorldObject], to destination: WorldObject, slot: String) throws {
+        guard let first = units.first, first.location.kind == .insideContainer,
+            let sourceID = first.location.parentObjectID, sourceID != destination.id,
+            let container = registry.object(withID: destination.id), !container.isDestroyed,
+            canContainObjects(container), isCarried(container) || container.customProperties["campObjectKey"] == "tent_chest",
+            isCarried(first) || registry.object(withID: sourceID)?.customProperties["campObjectKey"] == "tent_chest",
+            units.allSatisfy({ unit in
+                registry.object(withID: unit.id) == unit && !unit.isDestroyed && unit.quantity == 1
+                    && unit.location == first.location && unit.category == first.category
+                    && unit.name == first.name && unit.physicalProperties == first.physicalProperties
+                    && !isDescendant(container.id, of: unit.id) && container.id != unit.id
+                    && InventoryStorageSlots.slots(for: unit).isEmpty
+            })
+        else { throw CampWorldInteractionError.objectNotAvailable }
+
+        let contents = registry.objects(in: container.id)
+        let magazine = InventoryStorageSlots.magazine(for: container) != nil
+        let available = InventoryStorageSlots.slots(for: container).filter { candidate in
+            (magazine || candidate.id == slot) && (!requiresEmptySlot(container) || !contents.contains {
+                InventoryStorageSlots.compartment(of: $0, in: container) == candidate.id
+            })
+        }
+        guard !available.isEmpty, !requiresEmptySlot(container) || units.count <= available.count else {
+            throw CampWorldInteractionError.storageSlotUnavailable
+        }
+        var changes: [WorldObject] = []
+        for (index, unit) in units.enumerated() {
+            let target = available[magazine ? index : 0].id
+            guard InventoryStorageSlots.canStore(unit, in: container, compartment: target) else {
+                throw CampWorldInteractionError.storageSlotUnavailable
+            }
+            var changed = unit
+            changed.location = .inside(container.id)
+            changed.customProperties["storageCompartment"] = target
+            changes.append(changed)
+        }
+        try checkStorageCapacity(moving: units, into: container, contents: contents)
+        try registry.commit(adding: [], updating: changes)
     }
 
     func storeInContainer(
@@ -1978,20 +2100,35 @@ final class CampWorldInteractionService {
         let contents = registry.objects(in: containerID)
             .filter { !$0.isDestroyed && $0.id != objectID }
 
-        let storageClass = container.customProperties["storageClass"] ?? ""
-        let singleItemSlotClasses: Set<String> = [
-            "shirtPocket", "coatPocket", "jeansPocket", "bootStorage", "holster", "belt"
-        ]
         let targetSlotIsOccupied = contents.contains {
             InventoryStorageSlots.compartment(of: $0, in: container) == compartment
         }
-        if targetSlotIsOccupied, singleItemSlotClasses.contains(storageClass) || InventoryStorageSlots.magazine(for: container) != nil {
+        if targetSlotIsOccupied, requiresEmptySlot(container) {
             throw CampWorldInteractionError.storageSlotUnavailable
         }
+        try checkStorageCapacity(moving: [object], into: container, contents: contents)
+
+        let wasHeld = object.location.kind == .held
+        object.location = .inside(containerID)
+        object.customProperties["storageCompartment"] = compartment
+        if wasHeld {
+            try characterController.stow(objectID: objectID, at: object.location, compartment: compartment)
+        } else {
+            try registry.update(object)
+        }
+    }
+
+    private func checkStorageCapacity(
+        moving units: [WorldObject], into container: WorldObject, contents: [WorldObject]
+    ) throws {
+        guard let objectID = units.first?.id else { return }
+        // Un gruppo proviene sempre dallo stesso contenitore. Solo gli oggetti singoli
+        // possono avere a loro volta un contenuto da includere nella massa.
         // Verifica anche il peso degli oggetti annidati, senza contare due volte
         // il ramo spostato se la destinazione è già un suo antenato.
         let objects = registry.allObjects().filter { !$0.isDestroyed }
-        let movedMass = objects.filter { $0.id == objectID || isDescendant($0.id, of: objectID) }
+        let moving = units.count > 1 ? units : objects.filter { isDescendant($0.id, of: objectID) || $0.id == objectID }
+        let movedMass = moving
             .reduce(0.0) { $0 + ($1.physicalProperties.massInGrams ?? 0) * Double($1.quantity) }
         var ancestor: WorldObject? = container
         var visited = Set<UUID>()
@@ -2005,21 +2142,13 @@ final class CampWorldInteractionService {
             }
             ancestor = current.location.parentObjectID.flatMap { registry.object(withID: $0) }
         }
-        let volume = (contents + [object]).reduce(0.0) {
+        let volume = (contents + units).reduce(0.0) {
             $0 + ($1.physicalProperties.volumeInMilliliters ?? 0) * Double($1.quantity)
         }
         guard volume <= (Double(container.customProperties["capacityVolumeMilliliters"] ?? "") ?? .infinity) else {
             throw CampWorldInteractionError.storageCapacityExceeded
         }
 
-        let wasHeld = object.location.kind == .held
-        object.location = .inside(containerID)
-        object.customProperties["storageCompartment"] = compartment
-        if wasHeld {
-            try characterController.stow(objectID: objectID, at: object.location, compartment: compartment)
-        } else {
-            try registry.update(object)
-        }
     }
 
     func removeClothingFromBody(objectID: UUID, into containerID: UUID) throws {
@@ -2068,7 +2197,7 @@ final class CampWorldInteractionService {
         }
 
         let shoulder = slot == "shoulderSling"
-        guard shoulder ? object.category == .weapon : InventoryStorageSlots.bodySlot(for: object) == slot else {
+        guard shoulder ? InventoryStorageSlots.equipmentDestination(for: object) == slot : InventoryStorageSlots.bodySlot(for: object) == slot else {
             throw CampWorldInteractionError.storageSlotUnavailable
         }
         let occupied = registry.allObjects().contains {
@@ -2191,7 +2320,7 @@ final class CampWorldInteractionService {
             throw CampWorldInteractionError.objectNotAvailable
         }
 
-        guard object.category == .food || object.category == .drink else {
+        guard !object.isLooseWater, object.category == .food || object.category == .drink else {
             throw CampWorldInteractionError.objectNotSupply
         }
 
@@ -2618,6 +2747,32 @@ final class CampWorldInteractionService {
             let comparison = $0.name.localizedCaseInsensitiveCompare($1.name)
             return comparison == .orderedSame ? $0.id.uuidString < $1.id.uuidString : comparison == .orderedAscending
         }
+    }
+
+    func ranchMaterialCounts() -> [WorldObjectCatalogID: Int] {
+        Dictionary(grouping: inventoryObjects().compactMap { object -> WorldObjectCatalogID? in
+            WorldObjectCatalog.entry(for: object)?.id
+        }, by: { $0 }).mapValues(\.count)
+    }
+
+    @discardableResult
+    func deliverRanchMaterials(_ requirements: [RanchMaterialRequirement]) throws -> Bool {
+        let materials = inventoryObjects()
+        guard requirements.allSatisfy({ requirement in
+            materials.filter { WorldObjectCatalog.entry(for: $0)?.id == requirement.material }.count >= requirement.amount
+        }) else { return false }
+        let selected = requirements.flatMap { requirement in
+            Array(materials.filter { WorldObjectCatalog.entry(for: $0)?.id == requirement.material }.prefix(requirement.amount))
+        }
+
+        let consumed = selected.map { object -> WorldObject in
+            var item = object
+            item.isDestroyed = true
+            item.condition = 0
+            return item
+        }
+        try registry.commit(adding: [], updating: consumed)
+        return true
     }
 
     // MARK: - Accensione e alimentazione del fuoco

@@ -42,6 +42,7 @@ private struct TravelMapView: View {
     let guidedMap: Bool
     let hasDragged: Bool
     let hasSelected: Bool
+    @Binding var showsDepartureWelcome: Bool
     let onPlan: (String) -> Void
     let onClose: () -> Void
     let onMarkerSelected: () -> Void
@@ -228,6 +229,16 @@ private struct TravelMapView: View {
                     .transition(.opacity)
                     .zIndex(3)
                 }
+
+                if showsDepartureWelcome {
+                    DepartureWelcomeOverlay {
+                        withAnimation(.easeOut(duration: 0.22)) {
+                            showsDepartureWelcome = false
+                        }
+                    }
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .zIndex(4)
+                }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .clipped()
@@ -293,7 +304,8 @@ private struct TravelMapView: View {
 }
 
 /// Gestisce la sosta tra due accampamenti e la scelta della destinazione sulla mappa.
-struct IdleSceneView<Portrait: View>: View {
+struct IdleSceneView<Portrait: View, Clearing: View>: View {
+    private let clearingScene: (@escaping () -> Void, @escaping () -> Void, @escaping () -> Void) -> Clearing
     let playerPortrait: Portrait
     let isFemaleCharacter: Bool
     @State private var actionArt: TravelArtwork?
@@ -323,14 +335,11 @@ struct IdleSceneView<Portrait: View>: View {
     }
 
     @State private var showingPlace = false
-    @State private var showingLakeScene = false
-    @State private var showingPlaceDetails = false
-    @State private var showingVisitedPlaceScene = false
-    @State private var showingRaduraArrivalStory = false
-    @State private var showingCampSetupStory = false
+    private enum OpeningStage { case arrival, survey, camp }
+    @State private var openingStage: OpeningStage?
+    @State private var mapAfterPlace = false
     @State private var startsOpeningCampSetupAfterStory = false
     @State private var pendingEntry: String?
-    @State private var entryNotice: String?
     @State private var showingBooks = false
 
     private func openPlace(_ name: String) {
@@ -338,21 +347,16 @@ struct IdleSceneView<Portrait: View>: View {
         showingPlace = true
     }
 
-    private func enterCurrentPlace() {
-        guard travel.locationID != nil else { return }
-        showingPlaceDetails = true
-    }
 
     private func showOpeningArrivalStoryIfNeeded(_ arrival: String?) {
         guard arrival == "Radura del bosco",
             travel.pastJourneys == nil,
-            !showsStopArtwork,
-            !showsTutorialIntro,
-            !showingRaduraArrivalStory
+            !ranchDeedNeedsRegistration, !ranchDeedRegistered,
+            !showsTutorialIntro, openingStage == nil
         else { return }
 
         pendingEntry = arrival
-        showingRaduraArrivalStory = true
+        openingStage = .arrival
         if activeJournal == nil {
             activeJournal = travel.journal
         }
@@ -365,73 +369,47 @@ struct IdleSceneView<Portrait: View>: View {
         isCampSetupPresented = true
     }
 
-    private func visitCurrentPlace() {
-        guard let name = travel.locationID else { return }
-        if name == WidowLakeState.location {
-            do {
-                if travel.widowLake?.room == nil { _ = try perform(.lake(.arrive)) }
-                onTutorialCompleted()
-                showingLakeScene = true
-            } catch { problem = error.localizedDescription }
-            return
+    private func placeFlow(for name: String, onClose: @escaping () -> Void) -> AnyView {
+        switch openingStage {
+        case .arrival:
+            return AnyView(RaduraArrivalStoryView(characterName: characterName, isFemaleCharacter: isFemaleCharacter) {
+                openingStage = .survey
+            })
+        case .survey:
+            return AnyView(RanchSurveyStoryView(characterName: characterName, isFemaleCharacter: isFemaleCharacter) {
+                openingStage = .camp
+            })
+        case .camp:
+            return AnyView(CampSetupStoryView(characterName: characterName, isFemaleCharacter: isFemaleCharacter) {
+                startsOpeningCampSetupAfterStory = true
+                onOpeningCampStoryCompleted()
+                onClose()
+            })
+        case nil:
+            if name == "Radura del bosco" {
+                return AnyView(clearingScene(onClose, {
+                    mapAfterPlace = true
+                }, {
+                    showsDepartureWelcome = true
+                }))
+            }
+            return AnyView(VisitedPlaceSceneView(
+                name: name, ranchDeedNeedsRegistration: ranchDeedNeedsRegistration,
+                ranchDeedRegistered: ranchDeedRegistered, registerRanchDeed: onRegisterRanchDeed,
+                returnToPlace: onClose
+            ))
         }
-        guard PlaceNote.all[name] != nil else {
-            entryNotice = "Al momento non è presente una zona illustrata per questa meta. Frontiera continua ogni giorno il suo percorso di sviluppo."
-            return
-        }
-        showingVisitedPlaceScene = true
     }
 
-    private func placeFlow(for name: String, onClose: @escaping () -> Void) -> AnyView {
-        if showingRaduraArrivalStory {
-            return AnyView(RaduraArrivalStoryView(
-                characterName: characterName,
-                isFemaleCharacter: isFemaleCharacter,
-                onClose: {
-                    showingRaduraArrivalStory = false
-                    showingCampSetupStory = true
-                }
-            ))
+    private func placeDismissed() {
+        pendingEntry = nil
+        openingStage = nil
+        if mapAfterPlace {
+            mapAfterPlace = false
+            showingTravelMap = true
+        } else {
+            beginOpeningCampSetupIfNeeded()
         }
-        if showingCampSetupStory {
-            return AnyView(CampSetupStoryView(
-                characterName: characterName,
-                isFemaleCharacter: isFemaleCharacter,
-                onClose: {
-                    showingCampSetupStory = false
-                    startsOpeningCampSetupAfterStory = true
-                    onClose()
-                    onOpeningCampStoryCompleted()
-                }
-            ))
-        }
-        if showingLakeScene {
-            return AnyView(
-                WidowLakeView(state: travel.widowLake ?? WidowLakeState(), status: status,
-                              name: characterName, portrait: playerPortrait, isFemale: isFemaleCharacter) { event in
-                    _ = try perform(.lake(event))
-                    if case .leave = event {
-                        showingLakeScene = false
-                        onClose()
-                    }
-                }
-            )
-        }
-        if showingVisitedPlaceScene {
-            return AnyView(VisitedPlaceSceneView(name: name) {
-                showingVisitedPlaceScene = false
-            })
-        }
-        if showingPlaceDetails {
-            return AnyView(IllustratedPlaceSceneView(name: name, leave: {
-                showingPlaceDetails = false
-                onClose()
-            }, returnToPlace: {
-                showingPlaceDetails = false
-            }, visit: visitCurrentPlace))
-        }
-        return AnyView(PlaceView(name: name, position: travel.position, status: status,
-                                 leave: onClose, enter: enterCurrentPlace))
     }
 
     @State private var message: String?
@@ -457,7 +435,7 @@ struct IdleSceneView<Portrait: View>: View {
             },
             enter: { location in
                 pendingEntry = location
-                showingRaduraArrivalStory = location == "Radura del bosco" && travel.pastJourneys == nil
+                showOpeningArrivalStoryIfNeeded(location)
                 message = nil
             },
             onRunningChange: onJourneyAdvancingChanged
@@ -483,7 +461,7 @@ struct IdleSceneView<Portrait: View>: View {
                 actionArt = .moment(destination == nil ? 14 : 11)
                 detail = destination.map { "Segui col dito la strada per \($0). Pieghi la carta lungo il primo tratto." }
                     ?? "Riponi la carta nella bisaccia. Per ora resti qui."
-            case .ride, .pause, .lake:
+            case .ride, .pause:
                 actionArt = nil
                 detail = ""
             }
@@ -493,8 +471,17 @@ struct IdleSceneView<Portrait: View>: View {
 
     let portrait: String
     let characterName: String
+    let ranchDeedNeedsRegistration: Bool
+    let ranchDeedRegistered: Bool
+    let onRegisterRanchDeed: () -> Void
+
+    let characterCountry: String
+    let resumesQuestLesson: Bool
+    let onAutomaticTutorial: () -> Void
+    let automaticDeparture: Bool
+    let makeCharacterSheet: (@escaping () -> Void) -> AnyView
     let showsTutorialIntro: Bool
-    let onTutorialCompleted: () -> Void
+    let onMapLessonCompleted: () -> Void
     let onOpeningCampStoryCompleted: () -> Void
     let onReturnToCamp: () -> Void
     let onSetupStarted: () -> Void
@@ -504,6 +491,9 @@ struct IdleSceneView<Portrait: View>: View {
     let canStartSetup: () -> Bool
 
     @State private var showingTravelMap = false
+    @State private var showsDepartureWelcome = false
+    @State private var showingActionsWindow = false
+    @State private var showingCharacterSheet = false
     @State private var isTutorialCardPresented: Bool
     @State private var hasSelectedTutorialMapMarker = false
     @State private var hasDraggedTutorialMap = false
@@ -516,6 +506,7 @@ struct IdleSceneView<Portrait: View>: View {
 
     init(
         playerPortrait: Portrait,
+        clearingScene: @escaping (@escaping () -> Void, @escaping () -> Void, @escaping () -> Void) -> Clearing,
         isFemaleCharacter: Bool,
         travel: TravelState,
         status: TrailStatus,
@@ -533,20 +524,30 @@ struct IdleSceneView<Portrait: View>: View {
         retrieveFromHorseSaddlebag: @escaping (UUID) throws -> String,
         startsAtStopArtwork: Bool = false,
         portrait: String,
+
+        ranchDeedNeedsRegistration: Bool = false,
+        ranchDeedRegistered: Bool = false,
+        onRegisterRanchDeed: @escaping () -> Void = {},
         characterName: String,
+        characterCountry: String = "",
         showsTutorialIntro: Bool = false,
-        onTutorialCompleted: @escaping () -> Void = {},
+        resumesQuestLesson: Bool = false,
+        onMapLessonCompleted: @escaping () -> Void = {},
         onOpeningCampStoryCompleted: @escaping () -> Void = {},
+        onAutomaticTutorial: @escaping () -> Void = {},
+        automaticDeparture: Bool = false,
         startsAtSetup: Bool = false,
         setupTaskIndex: Int = 0,
         setupActionProgress: Int = 0,
         onReturnToCamp: @escaping () -> Void,
+        makeCharacterSheet: @escaping (@escaping () -> Void) -> AnyView = { _ in AnyView(EmptyView()) },
         onSetupStarted: @escaping () -> Void = {},
         onSetupProgress: @escaping (Int, Int) -> Void = { _, _ in },
         onSetupCancelled: @escaping () -> Void = {},
         onSetupCompleted: @escaping () throws -> Void = {},
         canStartSetup: @escaping () -> Bool = { true }
     ) {
+        self.clearingScene = clearingScene
         self.playerPortrait = playerPortrait
         self.isFemaleCharacter = isFemaleCharacter
         self.travel = travel
@@ -565,8 +566,17 @@ struct IdleSceneView<Portrait: View>: View {
         self.retrieveFromHorseSaddlebag = retrieveFromHorseSaddlebag
         self.portrait = portrait
         self.characterName = characterName
+        self.ranchDeedNeedsRegistration = ranchDeedNeedsRegistration
+        self.ranchDeedRegistered = ranchDeedRegistered
+        self.onRegisterRanchDeed = onRegisterRanchDeed
+
+        self.characterCountry = characterCountry
+        self.resumesQuestLesson = resumesQuestLesson
+        self.onAutomaticTutorial = onAutomaticTutorial
+        self.automaticDeparture = automaticDeparture
+        self.makeCharacterSheet = makeCharacterSheet
         self.showsTutorialIntro = showsTutorialIntro
-        self.onTutorialCompleted = onTutorialCompleted
+        self.onMapLessonCompleted = onMapLessonCompleted
         self.onOpeningCampStoryCompleted = onOpeningCampStoryCompleted
         self.onReturnToCamp = onReturnToCamp
         self.onSetupStarted = onSetupStarted
@@ -576,9 +586,6 @@ struct IdleSceneView<Portrait: View>: View {
         self.canStartSetup = canStartSetup
         self.initialSetupTaskIndex = setupTaskIndex
         self.initialSetupActionProgress = setupActionProgress
-        let restoredInsideLake = !startsAtSetup && travel.locationID == WidowLakeState.location && travel.widowLake?.room != nil
-        _showingPlace = State(initialValue: restoredInsideLake)
-        _showingLakeScene = State(initialValue: restoredInsideLake)
         _isCampSetupPresented = State(initialValue: startsAtSetup)
         _isTutorialCardPresented = State(initialValue: showsTutorialIntro)
         _showsStopArtwork = State(initialValue: startsAtStopArtwork)
@@ -596,18 +603,8 @@ struct IdleSceneView<Portrait: View>: View {
         TrailPanel(
             travel: travel, isOnBreak: isOnBreak, status: status, name: characterName, playerPortrait: playerPortrait,
             actionArt: actionArt, message: message, perform: act, openMap: { showingTravelMap = true },
-            rest: { confirmingRest = true },
             start: { showsStopArtwork = false; activeJournal = travel.journal },
-            enter: openPlace, shelf: { showingBooks = true },
-            setupCamp: {
-                guard canStartSetup() else {
-                    isTentMissingAlertPresented = true
-                    return
-                }
-                onSetupStarted()
-                isCampSetupPresented = true
-            },
-            manageHorse: { showingHorseCare = true }
+            enter: openPlace, shelf: { showingBooks = true }
         )
     }
 
@@ -628,54 +625,43 @@ struct IdleSceneView<Portrait: View>: View {
             }
             Spacer()
             Button { showingTravelMap = true } label: {
-                Image(systemName: "map.fill").frame(width: 46, height: 46)
-                    .background(TrailPalette.panel, in: Circle())
+                VStack(spacing: 3) {
+                    Image(systemName: "map.fill")
+                    Text("Mappa").font(.caption2.bold())
+                }
+                .foregroundStyle(TrailPalette.gold)
+                .frame(width: 54, height: 48)
+                .background(TrailPalette.panel, in: RoundedRectangle(cornerRadius: 12))
             }
             .accessibilityLabel("Apri la mappa")
         }
         .foregroundStyle(TrailPalette.paper)
-        .padding()
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
         .background(LinearGradient(
             colors: [TrailPalette.pine, .black.opacity(0.5), .clear],
             startPoint: .top, endPoint: .bottom
         )))
     }
 
-    private func idleActionPanel(maxHeight: CGFloat) -> AnyView {
-        AnyView(ScrollView {
-            AnyView(trailPanel)
-                .padding(12)
-                .background(TrailPalette.pine.opacity(0.97), in: RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).stroke(TrailPalette.gold.opacity(0.45)))
-                .frame(maxWidth: 490)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 6)
+    private func travelControls(maxHeight: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            ViewThatFits(in: .vertical) {
+                trailPanel.fixedSize(horizontal: false, vertical: true)
+                ScrollView { trailPanel }
+                    .scrollBounceBehavior(.basedOnSize)
+            }
+            Divider().overlay(TrailPalette.gold.opacity(0.55))
+            commandBar
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .defaultScrollAnchor(.bottom, for: .alignment)
-        .frame(maxHeight: maxHeight))
-    }
-
-    @ViewBuilder
-    private var entryNoticeOverlay: some View {
-        if let entryNotice {
-            Text(entryNotice)
-                .font(.system(.callout, design: .serif, weight: .semibold))
-                .multilineTextAlignment(.center)
-                .foregroundStyle(TrailPalette.paper)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 13)
-                .background(TrailPalette.pine.opacity(0.97), in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(TrailPalette.gold.opacity(0.8)))
-                .shadow(color: .black.opacity(0.35), radius: 12, y: 5)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .allowsHitTesting(false)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(25)
-        }
+        .padding(10)
+        .frame(maxWidth: 490)
+        .background(TrailPalette.pine.opacity(0.96), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(TrailPalette.gold.opacity(0.6)))
+        .frame(maxHeight: maxHeight, alignment: .bottom)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 6)
     }
 
     @ViewBuilder
@@ -688,51 +674,34 @@ struct IdleSceneView<Portrait: View>: View {
         }
     }
 
+    private func continueToClearing() {
+        isTutorialCardPresented = false
+        message = nil
+        actionArt = nil
+        onMapLessonCompleted()
+        if travel.locationID == "Radura del bosco" { showingPlace = true }
+    }
+
     private var tutorialCardOverlay: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 12) {
-                let step: TutorialStep = hasCompletedMapTutorial ? .route : .map
+                let step = TutorialStep.map
                 Label("VERSO LA FRONTIERA  ·  \(step.number)/\(TutorialStep.count)", systemImage: "map.fill")
                     .font(.caption.bold()).tracking(1)
                 ProgressView(value: Double(step.number), total: Double(TutorialStep.count)).tint(ink)
-                if let destination = travel.destination, hasCompletedMapTutorial {
-                    Text("Prima meta · \(destination.id)")
-                        .font(.system(.title2, design: .serif).bold())
-                    Label("\(travel.kilometers(to: destination.coordinate), specifier: "%.1f") km · \(TravelState.duration(travel.minutes(to: destination.coordinate))) \(travel.journal?.travelMode ?? "a cavallo")", systemImage: "signpost.right.fill")
-                        .font(.headline)
-                    Text("L’itinerario è pronto, \(characterName). Premi «Inizia il viaggio» quando vuoi partire. Puoi ancora cambiare meta.")
-                    Label("Usa «Al prossimo incontro» o «Vai alla meta» per accelerare. Il viaggio si ferma a ogni scelta. Esplorare costa 15 minuti di gioco.", systemImage: "clock")
-                    Label("Con «Fai una sosta» puoi bere, riposare o rimontare la tenda da Accampamento. Riprendi il viaggio quando vuoi.", systemImage: "tent.fill")
-                    Label("All’arrivo puoi entrare nella località e rileggere il percorso nei Diari di viaggio.", systemImage: "book.fill")
-                } else {
-                    Text("Traccia il primo itinerario")
-                        .font(.system(.title2, design: .serif).bold())
-                    Text("Scegli una meta sulla carta. Il viaggio partirà solo quando lo deciderai.")
-                    Label("Trascina la carta", systemImage: hasDraggedTutorialMap ? "checkmark.circle.fill" : "circle")
-                    Label("Scegli un luogo senza lucchetto, diverso da quello attuale", systemImage: hasSelectedTutorialMapMarker ? "checkmark.circle.fill" : "circle")
-                    Label("Controlla i chilometri e premi «Imposta meta»", systemImage: "circle")
-                }
-                Button {
-                    if hasCompletedMapTutorial {
-                        isTutorialCardPresented = false
-                        onTutorialCompleted()
-                    } else {
-                        showingTravelMap = true
-                    }
-                } label: {
-                    Text(hasCompletedMapTutorial ? "CONCLUDI IL TUTORIAL" : "CONSULTA LA MAPPA")
-                        .font(.system(size: 11, weight: .black, design: .serif))
-                        .frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .background(ink).foregroundStyle(parchment)
-                }
-                .buttonStyle(.plain)
-                if !hasCompletedMapTutorial {
-                    Button("Termina senza scegliere una meta") {
-                        isTutorialCardPresented = false
-                        onTutorialCompleted()
-                    }
-                    .buttonStyle(.plain).frame(maxWidth: .infinity, minHeight: 44)
-                }
+                Text("Traccia un itinerario di prova")
+                    .font(.system(.title2, design: .serif).bold())
+                Text("Impara a usare la carta. Poi tornerai alla Radura del bosco per consultare il diario delle quest.")
+                Label("Trascina la carta", systemImage: hasDraggedTutorialMap ? "checkmark.circle.fill" : "circle")
+                Label("Scegli un luogo accessibile diverso da quello attuale", systemImage: hasSelectedTutorialMapMarker ? "checkmark.circle.fill" : "circle")
+                Label("Controlla i chilometri e premi «Imposta meta»", systemImage: "signpost.right")
+                Button("Consulta la mappa") { showingTravelMap = true }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .background(ink, in: RoundedRectangle(cornerRadius: 8))
+                    .foregroundStyle(parchment)
+                Button("Vai direttamente alla radura") { continueToClearing() }
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
             .font(.system(.body, design: .serif))
             .foregroundStyle(ink)
@@ -750,10 +719,7 @@ struct IdleSceneView<Portrait: View>: View {
         if isOnBreak && travel.journal?.aboardFerry == true {
             artwork = AnyView(Image("WidowCrossing").resizable().scaledToFill())
         } else if isOnBreak || showsStopArtwork {
-            artwork = AnyView(Image("IdleSceneArtwork").resizable().scaledToFill().accessibilityHidden(true))
-        } else if travel.locationID == WidowLakeState.location {
-            let imageName = travel.widowLake?.lit == true ? "WidowShoreLit" : "WidowShore"
-            artwork = AnyView(Image(imageName).resizable().scaledToFill())
+            artwork = AnyView(Image(isFemaleCharacter ? "IdleSceneArtworkFemale" : "IdleSceneArtwork").resizable().scaledToFill().accessibilityHidden(true))
         } else {
             let placeArtwork = travel.locationID.map { TravelArtwork.place($0) } ?? TravelArtwork.moment(14)
             artwork = AnyView(TravelPainting(art: placeArtwork, ratio: size.width / max(1, size.height)))
@@ -770,17 +736,155 @@ struct IdleSceneView<Portrait: View>: View {
 
     private let idleShade = Color.black.opacity(0.24)
 
-    private func idleMainContent(size: CGSize) -> AnyView {
-        let header = idleHeader
-        let panel = idleActionPanel(maxHeight: size.height * 0.44)
-        let content = VStack(spacing: 0) {
-            header
+    private func idleMainContent(size: CGSize) -> some View {
+        VStack(spacing: 0) {
+            idleHeader
             Spacer(minLength: 0)
-            panel
+            travelControls(maxHeight: size.height * (size.width > size.height ? 0.72 : 0.56))
         }
         .disabled(isTutorialCardPresented)
         .accessibilityHidden(isTutorialCardPresented)
-        return AnyView(content)
+    }
+
+    private var commandBar: some View {
+        HStack(spacing: 7) {
+            commandButton("RIPOSA", icon: "moon.fill") {
+                confirmingRest = true
+            }
+            commandButton("BEVI", icon: "drop.fill") {
+                act(.drink)
+            }
+            commandButton("CAMPO", icon: "tent.fill") {
+                guard canStartSetup() else {
+                    isTentMissingAlertPresented = true
+                    return
+                }
+                onSetupStarted()
+                isCampSetupPresented = true
+            }
+            commandButton("AZIONI", icon: "ellipsis.circle.fill") {
+                showingActionsWindow = true
+            }
+        }
+    }
+
+    private func commandButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .bold))
+                Text(title)
+                    .font(.caption2.bold())
+                    .tracking(0.35)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(TrailPalette.paper)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title.capitalized)
+    }
+
+    @ViewBuilder
+    private var actionsWindowOverlay: some View {
+        if showingActionsWindow {
+            ZStack {
+                Color.black.opacity(0.62)
+                    .ignoresSafeArea()
+                    .onTapGesture { showingActionsWindow = false }
+
+                VStack(spacing: 10) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("AZIONI")
+                                .font(.system(size: 11, weight: .black, design: .serif))
+                                .tracking(2)
+                                .foregroundStyle(TrailPalette.gold)
+                            Text("Scegli cosa fare nella sosta")
+                                .font(.system(.caption, design: .serif))
+                                .foregroundStyle(ink.opacity(0.78))
+                        }
+                        Spacer()
+                        Button {
+                            showingActionsWindow = false
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(ink)
+                                .frame(width: 34, height: 34)
+                                .background(ink.opacity(0.1), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Chiudi azioni")
+                    }
+                    .padding(.bottom, 4)
+
+                    if travel.destination != nil {
+                        actionRow("Riprendi il viaggio", detail: "Torna all’itinerario impostato", icon: "figure.horse") {
+                            showingActionsWindow = false
+                            activeJournal = travel.journal
+                        }
+                    }
+                    actionRow("Apri la mappa", detail: "Scegli o cambia la prossima meta", icon: "map.fill") {
+                        showingActionsWindow = false
+                        showingTravelMap = true
+                    }
+                    if let location = travel.locationID {
+                        actionRow("Entra nella località", detail: location, icon: "door.left.hand.open") {
+                            showingActionsWindow = false
+                            showingPlace = true
+                        }
+                    }
+                    actionRow("Gestisci il cavallo", detail: "Cura, acqua e bisacce", icon: "horse.fill") {
+                        showingActionsWindow = false
+                        showingHorseCare = true
+                    }
+                    if !travel.books.isEmpty {
+                        actionRow("Diari di viaggio", detail: "Rileggi le tappe già percorse", icon: "book.closed.fill") {
+                            showingActionsWindow = false
+                            showingBooks = true
+                        }
+                    }
+                    actionRow("Scheda del personaggio", detail: "Consulta le caratteristiche e l’inventario", icon: "person.text.rectangle") {
+                        showingActionsWindow = false
+                        showingCharacterSheet = true
+                    }
+                }
+                .padding(18)
+                .frame(maxWidth: 420)
+                .background(parchment, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(TrailPalette.gold, lineWidth: 1.4))
+                .padding(22)
+            }
+            .transition(.opacity.combined(with: .scale(scale: 0.97)))
+            .zIndex(30)
+        }
+    }
+
+    private func actionRow(_ title: String, detail: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 11) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 32, height: 32)
+                    .background(TrailPalette.gold.opacity(0.35), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.system(.subheadline, design: .serif).bold())
+                    Text(detail).font(.caption).foregroundStyle(ink.opacity(0.72))
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.bold())
+            }
+            .foregroundStyle(ink)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white.opacity(0.34), in: RoundedRectangle(cornerRadius: 9))
+        }
+        .buttonStyle(.plain)
     }
 
     private func idleForeground(size: CGSize) -> some View {
@@ -788,7 +892,7 @@ struct IdleSceneView<Portrait: View>: View {
             idleShade.ignoresSafeArea()
 
             idleMainContent(size: size)
-            entryNoticeOverlay
+            actionsWindowOverlay
             tutorialOverlay(maxHeight: size.height * 0.68)
         }
     }
@@ -802,16 +906,16 @@ struct IdleSceneView<Portrait: View>: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
             .preferredColorScheme(.dark)
         }
-        .task(id: entryNotice) {
-            guard let notice = entryNotice else { return }
-            do { try await Task.sleep(for: .seconds(4)) } catch { return }
-            if entryNotice == notice { entryNotice = nil }
-        }
         .onChange(of: showsTutorialIntro) { _, isShown in
             if isShown { isTutorialCardPresented = true }
         }
         .onChange(of: travel.arrival) { _, arrival in
             showOpeningArrivalStoryIfNeeded(arrival)
+        }
+        .fullScreenCover(isPresented: $showingCharacterSheet) {
+            makeCharacterSheet {
+                showingCharacterSheet = false
+            }
         }
         .fullScreenCover(isPresented: $showingHorseCare) {
             HorseGroomingView(
@@ -832,26 +936,24 @@ struct IdleSceneView<Portrait: View>: View {
         .fullScreenCover(isPresented: $showingBooks) {
             JournalShelf(books: travel.books)
         }
-        .fullScreenCover(isPresented: $showingPlace, onDismiss: {
-            beginOpeningCampSetupIfNeeded()
-        }) {
+        .fullScreenCover(isPresented: $showingPlace, onDismiss: placeDismissed) {
             if let name = travel.locationID {
                 placeFlow(for: name, onClose: { showingPlace = false })
             }
         }
-        .fullScreenCover(item: $activeJournal, onDismiss: {
-            pendingEntry = nil
-            beginOpeningCampSetupIfNeeded()
-        }) { journal in
+        .fullScreenCover(item: $activeJournal, onDismiss: placeDismissed) { journal in
             activeJournalCover(journal)
         }
-        .fullScreenCover(isPresented: $showingTravelMap) {
+        .fullScreenCover(isPresented: $showingTravelMap, onDismiss: {
+            if isTutorialCardPresented && hasCompletedMapTutorial { continueToClearing() }
+        }) {
             TravelMapView(
                 travel: travel,
                 status: status,
                 guidedMap: isTutorialCardPresented,
                 hasDragged: hasDraggedTutorialMap,
                 hasSelected: hasSelectedTutorialMapMarker,
+                showsDepartureWelcome: $showsDepartureWelcome,
                 onPlan: { id in
                     showingTravelMap = false
                     act(.plan(id))
@@ -909,10 +1011,14 @@ struct IdleSceneView<Portrait: View>: View {
             Text("Per rimontare l'accampamento, la tenda deve essere nell'inventario della sella del cavallo.")
         }
         .onAppear {
-            if let arrival = travel.arrival {
+            if resumesQuestLesson && travel.locationID == "Radura del bosco" {
+                showingPlace = true
+            } else if isTutorialCardPresented && hasCompletedMapTutorial {
+                continueToClearing()
+            } else if let arrival = travel.arrival {
                 showOpeningArrivalStoryIfNeeded(arrival)
             } else if travel.locationID == nil,
-                travel.destinationID == "Radura del bosco",
+                travel.destinationID == "Radura del bosco", travel.pastJourneys == nil, !showsTutorialIntro, !isCampSetupPresented,
                 let openingJourney = travel.journal {
                 activeJournal = openingJourney
             }
@@ -920,6 +1026,94 @@ struct IdleSceneView<Portrait: View>: View {
             isCampSetupPresented = false
             isTentMissingAlertPresented = true
         }
+    }
+}
+
+
+private struct DepartureWelcomeOverlay: View {
+    let onContinue: () -> Void
+    private let ink = Color(red: 0.16, green: 0.11, blue: 0.07)
+
+    var body: some View {
+        ZStack {
+            backdrop
+            card
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var backdrop: some View {
+        Color.black.opacity(0.72)
+            .ignoresSafeArea()
+            .contentShape(Rectangle())
+    }
+
+    private var card: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                Label("FRONTIERA · 1827", systemImage: "sunrise.fill")
+                    .font(.system(.caption, design: .serif).bold())
+                    .tracking(2)
+                    .foregroundStyle(TrailPalette.pine)
+                Text("Benvenuto sulla Frontiera")
+                    .font(.system(.title, design: .serif).bold())
+                    .multilineTextAlignment(.center)
+                Text("Dietro di te, il sentiero si richiude tra i pini. Nella bisaccia porti un atto di proprietà e una lettera. A quale promessa darai seguito per prima?")
+                    .italic()
+                Divider().overlay(TrailPalette.gold)
+                Text("Frontiera 1827 è nato per ricreare l’esperienza di una sessione di gioco di ruolo al tavolo, con il manuale aperto e la scheda davanti a te. Immagina che il narratore ti chieda «Che cosa fai?». Puoi seguire una pista, fermarti ad ascoltare uno sconosciuto o tornare a costruire il tuo ranch. Ogni scelta racconta chi sei.")
+                if let url = BaseManual.website {
+                    Link(destination: url) {
+                        HStack(spacing: 14) {
+                            Image(BaseManual.cover)
+                                .resizable().scaledToFit()
+                                .frame(width: 92)
+                                .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
+                                .accessibilityLabel("Copertina del Manuale Base di Frontiera 1827")
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("Porta la Frontiera al tuo tavolo")
+                                    .font(.headline)
+                                Text("Acquista il Manuale Base e crea nuove avventure con il tuo gruppo.")
+                                    .font(.subheadline)
+                                Label("frontiera1827.it", systemImage: "arrow.up.right.square")
+                                    .font(.footnote.bold())
+                            }
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity)
+                        .foregroundStyle(TrailPalette.paper)
+                        .background(TrailPalette.pine, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                }
+                continueButton
+            }
+            .font(.system(.body, design: .serif))
+            .foregroundStyle(ink)
+            .padding(20)
+            .background(TrailPalette.paper, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(cardBorder)
+            .padding(16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .defaultScrollAnchor(.center, for: .alignment)
+        .frame(maxWidth: 520)
+    }
+
+    private var continueButton: some View {
+        Button(action: onContinue) {
+            Label("CONTINUA SULLA MAPPA", systemImage: "arrow.right")
+                .font(.system(.subheadline, design: .serif).bold())
+                .tracking(0.5)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .foregroundStyle(TrailPalette.paper)
+                .background(TrailPalette.pine, in: RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var cardBorder: some View {
+        RoundedRectangle(cornerRadius: 16)
+            .stroke(TrailPalette.gold, lineWidth: 1.5)
     }
 }
 
@@ -984,19 +1178,16 @@ private struct TrailPanel<Portrait: View>: View {
     let message: String?
     let perform: (TravelAction) -> Void
     let openMap: () -> Void
-    let rest: () -> Void
     let start: () -> Void
     let enter: (String) -> Void
     let shelf: () -> Void
-    let setupCamp: () -> Void
-    let manageHorse: () -> Void
 
     private let paper = Color(red: 0.96, green: 0.87, blue: 0.69)
     private let gold = FrontierPalette.gold
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if travel.destination == nil {
+            if travel.destination == nil && travel.locationID == nil {
                 Button(action: openMap) {
                     Label("Scegli la prossima meta", systemImage: "map.fill")
                 }
@@ -1009,8 +1200,11 @@ private struct TrailPanel<Portrait: View>: View {
                     Button("Annulla itinerario", systemImage: "xmark.circle") { perform(.plan(nil)) }
                         .labelStyle(.iconOnly).font(.title2).frame(width: 44, height: 44)
                 }
-                RouteMetrics(kilometers: travel.kilometers(to: target.coordinate),
-                             minutes: travel.minutes(to: target.coordinate), status: status)
+                let minutes = travel.minutes(to: target.coordinate)
+                Label("\(travel.kilometers(to: target.coordinate), specifier: "%.1f") km · \(TravelState.duration(minutes)) · Arrivo \(status.arrival(after: minutes))",
+                      systemImage: "signpost.right.fill")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(paper)
                 if let reason = status.travelStopReason {
                     Label(reason, systemImage: "exclamationmark.triangle.fill")
                         .font(.callout.bold()).foregroundStyle(gold)
@@ -1020,7 +1214,7 @@ private struct TrailPanel<Portrait: View>: View {
                 }
                 Button(action: start) {
                     HStack {
-                        TravelPainting(art: .place(target.id)).frame(width: 58, height: 58)
+                        TravelPainting(art: .place(target.id)).frame(width: 44, height: 44)
                         Text(journal.elapsed == 0 && !isOnBreak ? "Inizia il viaggio" : "Riprendi il viaggio · \(journal.chapter + 1)/\(journal.chapters)")
                             .font(.headline).frame(maxWidth: .infinity)
                     }
@@ -1032,8 +1226,6 @@ private struct TrailPanel<Portrait: View>: View {
                 .accessibilityValue("Capitolo \(journal.chapter + 1) di \(journal.chapters)")
                 .disabled(status.travelStopReason != nil)
                 .opacity(status.travelStopReason == nil ? 1 : 0.6)
-            } else if travel.arrival == nil && message == nil {
-                Text("Scegli una meta sulla mappa. Durante il viaggio puoi fare una sosta in qualsiasi momento.")
             }
             if let location = travel.locationID {
                 Button { enter(location) } label: {
@@ -1043,12 +1235,7 @@ private struct TrailPanel<Portrait: View>: View {
                 }
             }
             TrailVitals(status: status)
-                .scaleEffect(0.92, anchor: .leading)
-            Button(action: manageHorse) {
-                Label("Gestisci il cavallo", systemImage: "horse.fill")
-                    .frame(maxWidth: .infinity, minHeight: 46)
-            }
-            .buttonStyle(TrailCommandStyle(fill: gold))
+
             if travel.arrival != nil || !travel.books.isEmpty {
                 HStack(spacing: 8) {
                     if let location = travel.arrival {
@@ -1071,38 +1258,16 @@ private struct TrailPanel<Portrait: View>: View {
             if let message, travel.destination == nil || actionArt != .moment(11) {
                 HStack(spacing: 12) {
                     if let actionArt {
-                        TravelPainting(art: actionArt).frame(width: 100, height: 100)
+                        TravelPainting(art: actionArt).frame(width: 64, height: 64)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                             .inspectPainting(actionArt, caption: message)
                     }
                     Text(message).foregroundStyle(gold).font(.callout.bold())
                 }
             }
-            HStack {
-                Button(action: rest) {
-                    Label("Riposa · 1 h", systemImage: "moon.fill").frame(maxWidth: .infinity, minHeight: 44)
-                }
-                Button { perform(.drink) } label: {
-                    Label(status.water > 0 ? "Bevi · \(status.water) ml rimasti" : "Otre vuoto o assente",
-                          systemImage: "drop.fill").frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .disabled(status.water <= 0)
-                .opacity(status.water > 0 ? 1 : 0.65)
-            }
-            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-            if travel.destination != nil {
-                Button(action: openMap) {
-                    Label("Cambia meta", systemImage: "map.fill")
-                }
-                .buttonStyle(TrailCommandStyle(fill: paper))
-            }
+
             if isOnBreak && travel.journal?.aboardFerry == true {
                 Text("Potrai montare il campo dopo lo sbarco.")
-            } else {
-                Button(action: setupCamp) {
-                    Label("Accampamento", systemImage: "tent.fill")
-                }
-                .buttonStyle(TrailCommandStyle(fill: gold))
             }
         }
         .font(.system(.footnote, design: .serif))
@@ -1124,8 +1289,8 @@ private struct TrailPanel<Portrait: View>: View {
         status: TrailStatus(time: "10:30", weather: "Sereno", sky: .clear, night: false,
                             hydration: 85, energy: 90, fatigue: 10, water: 450, horse: (80, 90, 90), condition: .normal),
         name: "John Morgan", playerPortrait: Image(systemName: "person.circle"),
-        actionArt: nil, message: nil, perform: { _ in }, openMap: {}, rest: {}, start: {},
-        enter: { _ in }, shelf: {}, setupCamp: {}, manageHorse: {}
+        actionArt: nil, message: nil, perform: { _ in }, openMap: {}, start: {},
+        enter: { _ in }, shelf: {}
     )
     .padding(24)
     .background(Color(red: 0.16, green: 0.095, blue: 0.055))

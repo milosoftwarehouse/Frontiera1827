@@ -4,6 +4,18 @@ import Foundation
 enum PlayerCharacterStore {
     private static let storageKey = "FRONTIERA1827_PlayerCharacter"
 
+    private static let pendingKey = "FRONTIERA1827_AwaitingFirstCheckpoint"
+
+    static func beginNewGame() {
+        UserDefaults.standard.set(true, forKey: pendingKey)
+    }
+
+    static func didSaveCheckpoint() {
+        if UserDefaults.standard.bool(forKey: pendingKey) {
+            UserDefaults.standard.removeObject(forKey: pendingKey)
+        }
+    }
+
     static func startNewGame(with character: PlayerCharacter) throws {
         let data = try JSONEncoder().encode(character)
         try GameSaveManager.clearWorld()
@@ -17,7 +29,7 @@ enum PlayerCharacterStore {
     }
 
     static func load() throws -> PlayerCharacter? {
-        guard let data = UserDefaults.standard.data(forKey: storageKey) else {
+        guard hasSavedCharacter, let data = UserDefaults.standard.data(forKey: storageKey) else {
             return nil
         }
 
@@ -30,6 +42,7 @@ enum PlayerCharacterStore {
     }
 
     static var hasSavedCharacter: Bool {
-        UserDefaults.standard.data(forKey: storageKey) != nil
+        !UserDefaults.standard.bool(forKey: pendingKey)
+            && UserDefaults.standard.data(forKey: storageKey) != nil
     }
 }

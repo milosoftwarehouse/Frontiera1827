@@ -108,13 +108,21 @@ enum TrailGeneratedStoryCatalog {
         ]
     ]
 
+    // Ogni cella segue l’ordine dei frame sopra: il soggetto dipinto deve corrispondere all’incontro.
+    // Gli ID sono gli indici delle vignette nei fogli TrailEvent0...TrailEvent8.
     private static let artworkIDsByLandscape: [[Int]] = [
-        [4, 1, 23, 49, 47, 42, 20, 0],
-        [8, 11, 19, 7, 37, 3, 8, 17],
-        [14, 15, 16, 14, 4, 53, 20, 47],
-        [20, 21, 53, 19, 23, 40, 5, 38],
-        [7, 10, 27, 5, 28, 43, 25, 0],
-        [17, 59, 15, 3, 31, 33, 34, 30]
+        // Passo: fessura nella roccia, tacche di pietra, coperta, corvo, sorgente, ometto, campana, piuma.
+        [3, 0, 0, 5, 28, 49, 4, 5],
+        // Bosco: tronco segnato, funghi, volpe, orme, semi, riparo di tela, gufo e cavallino.
+        [6, 51, 9, 6, 0, 7, 56, 29],
+        // Ponte: asse mobile, lenza, messaggio in bottiglia, canoa, corda, pilone, traghetto, asse riparata.
+        [14, 12, 34, 31, 12, 14, 15, 14],
+        // Prateria: bottiglia del vento, ruota, recinto, cappello, campanelle, aratro, secchio, girandola.
+        [34, 38, 46, 46, 4, 55, 53, 22],
+        // Canyon: favo, pietre azzurre, bottiglia, parete di pietra, sorgente, disegno, arco, creatura blu.
+        [37, 27, 34, 27, 28, 0, 57, 47],
+        // Palude: corda e canneto, ninfee, anatre, canoa, ninfee, animale d’acqua, rete, canne.
+        [30, 59, 33, 31, 59, 41, 32, 30]
     ]
 
     static let firstID = 108

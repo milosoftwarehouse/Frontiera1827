@@ -81,6 +81,25 @@ final class WorldObjectRegistry {
                 updatedObjects[unit.id] = unit
             }
         }
+        for item in changes + additions where !item.isDestroyed && !item.isLooseWater {
+            if item.location.kind == .insideContainer, let parent = item.location.parentObjectID,
+                updatedObjects[parent]?.isWaterVessel == true {
+                throw WorldObjectRegistryError.invalidContainer
+            }
+        }
+        // La pentola è rappresentata da un punto del campo, non da un contenitore portatile.
+        for water in changes + additions where water.isLooseWater && !water.isDestroyed {
+            if water.isOnGround && water.customProperties["depositedAtPotHotspot"] == "true"
+                && water.customProperties["campArea"] == "pot" { continue }
+            guard water.location.kind == .insideContainer, let parent = water.location.parentObjectID,
+                let vessel = updatedObjects[parent], vessel.isWaterVessel, !vessel.isDestroyed,
+                let amount = Double(water.customProperties["waterMilliliters"] ?? ""), amount > 0,
+                amount <= 1000, water.quantity == 1,
+                !updatedObjects.values.contains(where: {
+                    !$0.isDestroyed && $0.location.parentObjectID == parent && $0.id != water.id
+                })
+            else { throw WorldObjectRegistryError.invalidContainer }
+        }
         try persist(updatedObjects)
         objects = updatedObjects
     }

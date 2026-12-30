@@ -72,16 +72,6 @@ struct TravelState: Codable, Equatable {
     private(set) var pastJourneys: [Journey]?
     private(set) var unlockedMarkerIDs: [String]?
 
-    // I checkpoint precedenti alla prima visita non contengono questa chiave.
-    private(set) var widowLake: WidowLakeState?
-
-    mutating func visitLake(_ action: WidowLakeAction) throws {
-        guard locationID == WidowLakeState.location else { throw WidowLakeState.LakeError.unavailable }
-        var state = widowLake ?? WidowLakeState()
-        try state.apply(action)
-        widowLake = state
-    }
-
     var books: [Journey] {
         let current = [journal].compactMap { $0 }.filter { $0.chapter > 0 }
         return current + (pastJourneys ?? []).reversed()
@@ -93,7 +83,7 @@ struct TravelState: Codable, Equatable {
     }
 
     private mutating func revealNextMarker(after markerID: String) {
-        let revealed = unlockedMarkerIDs ?? ["Radura del bosco", WidowLakeState.location]
+        let revealed = unlockedMarkerIDs ?? ["Radura del bosco", "Widow's Lake"]
         guard let source = TravelMapMarker.all.first(where: { $0.id == markerID }) else { return }
         let knownIDs = Set(revealed)
         let next = TravelMapMarker.all
@@ -119,8 +109,29 @@ struct TravelState: Codable, Equatable {
         return state
     }
 
+    mutating func unlockOpeningQuestDestinations() {
+        var markers = unlockedMarkerIDs ?? visibleMarkers.filter { !$0.isExpansionLocked }.map(\.id)
+        for id in ["Pine Ridge", "Dunston"] where !markers.contains(id) {
+            markers.append(id)
+        }
+        unlockedMarkerIDs = markers
+    }
+
+    mutating func finishMapTutorial() {
+        let clearing = "Radura del bosco"
+        if locationID == clearing {
+            // La meta di prova non deve restare attiva quando siamo già sul posto.
+            plan(nil)
+        } else {
+            var unlocked = unlockedMarkerIDs ?? visibleMarkers.filter { !$0.isExpansionLocked }.map(\.id)
+            if !unlocked.contains(clearing) { unlocked.append(clearing) }
+            unlockedMarkerIDs = unlocked
+            plan(clearing)
+        }
+    }
+
     var visibleMarkers: [TravelMapMarker] {
-        let unlocked = Set(unlockedMarkerIDs ?? ["Radura del bosco", WidowLakeState.location])
+        let unlocked = Set(unlockedMarkerIDs ?? ["Radura del bosco", "Widow's Lake"])
         return TravelMapMarker.all.filter { unlocked.contains($0.id) || $0.isExpansionLocked }
     }
 
@@ -181,7 +192,7 @@ struct TravelState: Codable, Equatable {
             position = marker.coordinate
         }
         if unlockedMarkerIDs == nil {
-            var restored = [WidowLakeState.location]
+            var restored = ["Widow's Lake"]
             if let locationID, TravelMapMarker.all.contains(where: { $0.id == locationID && !$0.isExpansionLocked }) {
                 restored.append(locationID)
             }
@@ -428,7 +439,6 @@ enum JourneyStep {
 }
 
 enum TravelAction {
-    case lake(WidowLakeAction)
     case plan(String?)
     case pause(JourneyResumePoint)
     case ride(Int, JourneyStep)

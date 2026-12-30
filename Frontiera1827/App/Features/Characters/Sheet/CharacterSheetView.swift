@@ -21,13 +21,16 @@ struct CharacterSheetView: View {
 
     let character: PlayerCharacter
     var journalDate: Date? = nil
+    var teachesQuestJournal = false
+    var opensOnInventory = false
     var campService: CampWorldInteractionService? = nil
     var canDepositInSupplies = false
 
-    var onRequestGroundPlacement: (WorldObject) -> Void = { _ in }
+    var onRequestGroundPlacement: ((WorldObject) -> Void)? = { _ in }
     var onRequestSuppliesDeposit: (WorldObject) -> Void = { _ in }
     var onEat: (WorldObject) -> Void = { _ in }
     var onDrink: (WorldObject) -> Void = { _ in }
+    var onBatchTransfer: (String) -> Void = { _ in }
     var onStoreInContainer: (WorldObject, WorldObject, String) -> Void = { _, _, _ in }
     var onRetrieveFromContainer: (WorldObject) -> Void = { _ in }
     var onMoveToBodySlot: (WorldObject, String) -> Void = { _, _ in }
@@ -41,6 +44,7 @@ struct CharacterSheetView: View {
 
     @State private var selectedTab: CharacterSheetTab = .identity
     @State private var showingNewJournalEntry = false
+    @State private var showingQuestJournal = false
     @State private var journalTitle = ""
     @State private var journalText = ""
     @State private var journalEntryToDelete: CharacterJournalEntry?
@@ -84,7 +88,7 @@ struct CharacterSheetView: View {
 
                 ScrollView {
                     VStack(spacing: GameLayout.gap) {
-                        switch selectedTab {
+                        switch teachesQuestJournal ? .diary : selectedTab {
                         case .identity:
                             identityContent
                         case .statistics:
@@ -125,6 +129,9 @@ struct CharacterSheetView: View {
             .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
             .padding(GameLayout.margin)
         }
+        .sheet(isPresented: $showingQuestJournal) {
+            questJournalSheet
+        }
         .sheet(isPresented: $showingNewJournalEntry) {
             newJournalEntrySheet
         }
@@ -137,6 +144,9 @@ struct CharacterSheetView: View {
             }
         } message: {
             Text("La nota verrà rimossa definitivamente dal diario.")
+        }
+        .onAppear {
+            if opensOnInventory { selectedTab = .inventory }
         }
         .preferredColorScheme(.dark)
     }
@@ -192,7 +202,8 @@ struct CharacterSheetView: View {
     }
 
     private var tabBar: some View {
-        HStack(spacing: 0) {
+        let activeTab: CharacterSheetTab = teachesQuestJournal ? .diary : selectedTab
+        return HStack(spacing: 0) {
             ForEach(CharacterSheetTab.allCases, id: \.self) { tab in
                 Button {
                     withAnimation(.easeInOut(duration: 0.2)) {
@@ -209,18 +220,18 @@ struct CharacterSheetView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
-                    .foregroundStyle(selectedTab == tab ? darkInk : parchment)
+                    .foregroundStyle(activeTab == tab ? darkInk : parchment)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
                     .background {
-                        if selectedTab == tab {
+                        if activeTab == tab {
                             parchment
                         } else {
                             darkInk.opacity(0.75)
                         }
                     }
                     .overlay(alignment: .bottom) {
-                        if selectedTab == tab {
+                        if activeTab == tab {
                             Rectangle()
                                 .fill(gold)
                                 .frame(height: 3)
@@ -228,6 +239,7 @@ struct CharacterSheetView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .disabled(teachesQuestJournal && tab != .diary)
             }
         }
         .overlay(alignment: .top) {
@@ -534,6 +546,8 @@ struct CharacterSheetView: View {
         CharacterInventoryView(
             campService: campService,
             canDepositInSupplies: canDepositInSupplies,
+            character: character,
+            onBatchTransfer: onBatchTransfer,
             onRequestGroundPlacement: onRequestGroundPlacement,
             onRequestSuppliesDeposit: onRequestSuppliesDeposit,
             onEat: onEat,
@@ -552,90 +566,207 @@ struct CharacterSheetView: View {
 
     private var diaryContent: some View {
         VStack(spacing: 18) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    sectionTitle("09", "DIARIO DI FRONTIERA")
-
-                    Button {
-                        journalTitle = ""
-                        journalText = ""
-                        showingNewJournalEntry = true
-                    } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(gold)
-                    }
-                    .accessibilityLabel("Aggiungi una nota al diario")
+            if teachesQuestJournal {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("La tua prima missione", systemImage: "scroll")
+                        .font(.headline)
+                    Text("Tocca «Apri il diario», poi il nome della missione per leggerne i dettagli. «In corso» indica una missione aperta. La bandiera mostra il prossimo obiettivo. Qui puoi seguire i progressi del tuo ranch.")
+                    Text("Con + puoi aggiungere un promemoria personale. Quando hai finito, torna alla radura e tocca «Riprendi il viaggio» nei comandi della scena.")
                 }
-
-                if character.journalEntries.isEmpty {
-                    diaryEmptyState(
-                        icon: "book.closed",
-                        text: "Il diario è ancora vuoto. Registra qui ricordi, avvenimenti e decisioni importanti."
-                    )
-                } else {
-                    ForEach(character.journalEntries) { entry in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(entry.title)
-                                    .font(.system(size: 13, weight: .bold, design: .serif))
-                                    .foregroundStyle(darkInk)
-
-                                Spacer()
-
-                                Text(entry.date, format: .dateTime.day().month().year())
-                                    .font(.system(size: 9, design: .serif))
-                                    .foregroundStyle(fadedInk)
-
-                                Button {
-                                    journalEntryToDelete = entry
-                                } label: {
-                                    Image(systemName: "trash")
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(Color(red: 0.55, green: 0.18, blue: 0.12))
-                                        .frame(width: 30, height: 30)
-                                        .background(
-                                            Color(red: 0.55, green: 0.18, blue: 0.12).opacity(0.10),
-                                            in: Circle()
-                                        )
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("Elimina nota: \(entry.title)")
-                            }
-
-                            Text(entry.text)
-                                .font(.system(size: 12, design: .serif))
-                                .foregroundStyle(fadedInk)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(parchmentLight.opacity(0.72), in: RoundedRectangle(cornerRadius: 9))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 9)
-                                .stroke(gold.opacity(0.32), lineWidth: 1)
-                        }
+                .font(.system(.subheadline, design: .serif))
+                .foregroundStyle(darkInk)
+                .sheetStyle()
+                questJournal
+                DisclosureGroup("In viaggio sulla Frontiera") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("«Al prossimo incontro» e «Vai alla meta» accelerano il viaggio. A ogni scelta il tempo si ferma.", systemImage: "clock")
+                        Label("Con «Fai una sosta» puoi bere, riposare o rimontare la tenda.", systemImage: "tent.fill")
+                        Label("All’arrivo puoi entrare nella località. Nei Diari di viaggio ritrovi il racconto del percorso.", systemImage: "book.closed")
                     }
+                    .padding(.top, 8)
                 }
+                .font(.system(.subheadline, design: .serif))
+                .foregroundStyle(darkInk)
+                .tint(darkInk)
+                .sheetStyle()
             }
-            .sheetStyle()
-
+            personalNotes
+            if !teachesQuestJournal { questJournal }
             collectionSection(
-                number: "10",
+                number: "11",
                 title: "PNG MEMORABILI",
                 icon: "person.2",
                 values: character.encounteredCharacters,
                 emptyText: "I personaggi incontrati durante il viaggio appariranno qui."
             )
-
             collectionSection(
-                number: "11",
+                number: "12",
                 title: "LUOGHI VISITATI",
                 icon: "map",
                 values: character.visitedLocations,
                 emptyText: "I luoghi scoperti e visitati nella Frontiera appariranno qui."
             )
         }
+    }
+
+    private var personalNotes: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                sectionTitle("09", "DIARIO DI FRONTIERA")
+
+                Button {
+                    journalTitle = ""
+                    journalText = ""
+                    showingNewJournalEntry = true
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(gold)
+                }
+                .accessibilityLabel("Aggiungi una nota al diario")
+            }
+
+            if character.journalEntries.isEmpty {
+                diaryEmptyState(
+                    icon: "book.closed",
+                    text: "Il diario è ancora vuoto. Registra qui ricordi, avvenimenti e decisioni importanti."
+                )
+            } else {
+                ForEach(character.journalEntries) { entry in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(entry.title)
+                                .font(.system(size: 13, weight: .bold, design: .serif))
+                                .foregroundStyle(darkInk)
+
+                            Spacer()
+
+                            Text(entry.date, format: .dateTime.day().month().year())
+                                .font(.system(size: 9, design: .serif))
+                                .foregroundStyle(fadedInk)
+
+                            Button {
+                                journalEntryToDelete = entry
+                            } label: {
+                                Image(systemName: "trash")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(Color(red: 0.55, green: 0.18, blue: 0.12))
+                                    .frame(width: 30, height: 30)
+                                    .background(
+                                        Color(red: 0.55, green: 0.18, blue: 0.12).opacity(0.10),
+                                        in: Circle()
+                                    )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Elimina nota: \(entry.title)")
+                        }
+
+                        Text(entry.text)
+                            .font(.system(size: 12, design: .serif))
+                            .foregroundStyle(fadedInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(parchmentLight.opacity(0.72), in: RoundedRectangle(cornerRadius: 9))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 9)
+                            .stroke(gold.opacity(0.32), lineWidth: 1)
+                    }
+                }
+            }
+        }
+        .sheetStyle()
+    }
+
+    private var questJournal: some View {
+        Button {
+            showingQuestJournal = true
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                sectionTitle("10", "DIARIO DELLE MISSIONI")
+                HStack(spacing: 12) {
+                    Image(systemName: "book.closed.fill")
+                        .font(.title2)
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let current = character.quests.first(where: { !$0.isCompleted }) {
+                            Text(current.quest.title(isFemale: isFemale))
+                                .font(.headline)
+                            Label(current.objective, systemImage: "flag")
+                                .font(.subheadline)
+                        } else {
+                            Text(character.quests.isEmpty ? "Nessuna missione ricevuta" : "Tutte le missioni completate")
+                        }
+                        Text("Apri il diario (\(character.quests.count))")
+                            .font(.footnote.bold())
+                            .foregroundStyle(fadedInk)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                }
+                .fontDesign(.serif)
+                .foregroundStyle(darkInk)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sheetStyle()
+    }
+
+    private var questJournalSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if character.quests.isEmpty {
+                        diaryEmptyState(icon: "scroll", text: "Non hai ancora ricevuto missioni.")
+                    } else {
+                        Text("Tocca una missione per leggerne la storia e l’obiettivo.")
+                            .font(.subheadline)
+                            .foregroundStyle(fadedInk)
+                        ForEach(character.quests) { entry in
+                            DisclosureGroup {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Text(entry.quest.summary(isFemale: isFemale))
+                                    Label(entry.objective, systemImage: entry.isCompleted ? "checkmark.circle.fill" : "flag.fill")
+                                        .font(.subheadline.bold())
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 10)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(entry.quest.title(isFemale: isFemale))
+                                        .font(.headline)
+                                    Label(entry.isCompleted ? "Completata" : "In corso",
+                                          systemImage: entry.isCompleted ? "checkmark.seal.fill" : "scroll")
+                                        .font(.caption.bold())
+                                        .foregroundStyle(fadedInk)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .padding(14)
+                            .background(parchmentLight, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                    }
+                }
+                .frame(maxWidth: 620, alignment: .leading)
+                .padding()
+            }
+            .background(parchment.ignoresSafeArea())
+            .fontDesign(.serif)
+            .foregroundStyle(darkInk)
+            .navigationTitle("Diario delle missioni")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(parchmentLight, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Chiudi") { showingQuestJournal = false }
+                }
+            }
+        }
+        .tint(darkInk)
+        .preferredColorScheme(.light)
     }
 
     private func diaryEmptyState(icon: String, text: String) -> some View {
@@ -928,7 +1059,7 @@ struct CharacterSheetView: View {
             HStack(spacing: 9) {
                 Image(systemName: "xmark")
 
-                Text("CHIUDI SCHEDA")
+                Text(teachesQuestJournal ? "TORNA ALLA RADURA" : "CHIUDI SCHEDA")
                     .tracking(2)
             }
             .font(.system(size: 12, weight: .bold, design: .serif))

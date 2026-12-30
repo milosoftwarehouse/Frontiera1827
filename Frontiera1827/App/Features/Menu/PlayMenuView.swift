@@ -73,7 +73,7 @@ struct PlayMenuView: View {
             }
         } message: {
             Text(
-                "Quando confermerai il nuovo personaggio, la partita attuale e tutti i suoi progressi verranno sostituiti. Vuoi continuare?"
+                "Se confermi, non potrai più caricare la partita attuale. «Carica partita» tornerà disponibile al primo salvataggio dei nuovi progressi. Vuoi continuare?"
             )
         }
     }

@@ -3,22 +3,15 @@ import SwiftUI
 /// Coordina il menu principale, la creazione del personaggio e la ripresa della partita.
 struct ContentView: View {
 
-    @State private var checkpoint = GameSessionCheckpoint.initial
+    private enum Screen {
+        case main, settings, manual, playMenu, introduction
+        case characterCreation, characterOrigin, characterRegionSelection, characterCountry
+        case characterIdentity(HistoricalOrigin), characterStatsAllocation
+        case newGameStory(PlayerCharacter), gameSession(PlayerCharacter, GameSessionCheckpoint)
+    }
+
+    @State private var screen: Screen = .main
     @State private var saveError: String?
-    @State private var showingSettings = false
-    @State private var showingManual = false
-    @State private var showingPlayMenu = false
-    @State private var showingIntroduction = false
-    @State private var showingCharacterCreation = false
-    @State private var showingCharacterIdentity = false
-    @State private var showingCharacterOrigin = false
-    @State private var showingCharacterRegionSelection = false
-    @State private var showingCharacterCountry = false
-    @State private var showingCharacterStatsAllocation = false
-    @State private var showingCharacterSheet = false
-    @State private var showingGameSession = false
-    @State private var showingNewGameStory = false
-    @State private var isStartingNewGame = false
 
     @State private var selectedGender: ProtagonistGender = .male
     @State private var playerFirstName = ""
@@ -27,7 +20,6 @@ struct ContentView: View {
     @State private var selectedAdditionalRegion: HistoricalRegion?
     @State private var selectedHistoricalOrigin: HistoricalOrigin?
 
-    @State private var playerCharacter: PlayerCharacter?
     @State private var hasSavedGame = PlayerCharacterStore.hasSavedCharacter
 
     private var selectedHistoricalRegion: HistoricalRegion? {
@@ -48,29 +40,26 @@ struct ContentView: View {
             ZStack {
                 Color.black.ignoresSafeArea()
 
-                if showingSettings {
+                switch screen {
+                case .settings:
                     SettingsView {
-                        showingSettings = false
+                        screen = .main
                     }
 
-                } else if showingManual {
+                case .manual:
                     ManualPageView {
-                        showingManual = false
+                        screen = .main
                     }
 
-                } else if showingNewGameStory {
-                    if let character = playerCharacter {
-                        NewGameStoryReaderView(character: character) {
-                            var openingCheckpoint = GameSessionCheckpoint.initial
-                            openingCheckpoint.location = .idle
-                            openingCheckpoint.travel = TravelState.openingJourney()
-                            checkpoint = openingCheckpoint
-                            showingNewGameStory = false
-                            showingGameSession = true
-                        }
+                case .newGameStory(let character):
+                    NewGameStoryReaderView(character: character) {
+                        var openingCheckpoint = GameSessionCheckpoint.initial
+                        openingCheckpoint.location = .idle
+                        openingCheckpoint.travel = TravelState.openingJourney()
+                        screen = .gameSession(character, openingCheckpoint)
                     }
 
-                } else if showingGameSession, let character = playerCharacter {
+                case .gameSession(let character, let checkpoint):
                     GameSessionView(
                         character: character,
                         checkpoint: checkpoint,
@@ -79,25 +68,7 @@ struct ContentView: View {
                         exitGameSession()
                     }
 
-                } else if showingCharacterSheet, let character = playerCharacter {
-                    CharacterSheetView(
-                        character: character,
-                        onCharacterChange: { updatedCharacter in
-                            playerCharacter = updatedCharacter
-                            do {
-                                try PlayerCharacterStore.save(updatedCharacter)
-                                hasSavedGame = true
-                            } catch {
-                                print("ERRORE DURANTE IL SALVATAGGIO DELLA SCHEDA: \(error.localizedDescription)")
-                            }
-                        },
-                        onBack: {
-                            showingCharacterSheet = false
-                            showingPlayMenu = true
-                        }
-                    )
-
-                } else if showingCharacterStatsAllocation {
+                case .characterStatsAllocation:
                     CharacterStatsAllocationView(
                         onConfirm: { attributes, abilities in
                             createPlayerCharacter(
@@ -107,109 +78,105 @@ struct ContentView: View {
                         }
                     )
 
-                } else if showingCharacterCountry {
+                case .characterCountry:
                     CharacterCountryView(
                         region: selectedHistoricalRegion,
                         onBack: {
-                            showingCharacterCountry = false
 
                             if selectedOrigin == .other {
-                                showingCharacterRegionSelection = true
+                                screen = .characterRegionSelection
                             } else {
-                                showingCharacterOrigin = true
+                                screen = .characterOrigin
                             }
                         }
                     ) { origin in
                         selectedHistoricalOrigin = origin
-                        showingCharacterCountry = false
-                        showingCharacterIdentity = true
+                        screen = .characterIdentity(origin)
                         print("Provenienza selezionata: \(origin.name)")
                     }
 
-                } else if showingCharacterRegionSelection {
+                case .characterRegionSelection:
                     CharacterRegionSelectionView(
                         onBack: {
-                            showingCharacterRegionSelection = false
-                            showingCharacterOrigin = true
+                            screen = .characterOrigin
                         },
                         onContinue: { region in
                             selectedAdditionalRegion = region
-                            showingCharacterRegionSelection = false
-                            showingCharacterCountry = true
+                            screen = .characterCountry
                         }
                     )
 
-                } else if showingCharacterOrigin {
+                case .characterOrigin:
                     CharacterOriginView { origin in
                         selectedOrigin = origin
-                        showingCharacterOrigin = false
 
                         if origin == .other {
                             selectedAdditionalRegion = nil
-                            showingCharacterRegionSelection = true
+                            screen = .characterRegionSelection
                         } else {
                             selectedAdditionalRegion = nil
-                            showingCharacterCountry = true
+                            screen = .characterCountry
                         }
                     }
 
-                } else if showingCharacterIdentity, let historicalOrigin = selectedHistoricalOrigin {
+                case .characterIdentity(let historicalOrigin):
                     CharacterIdentityView(
                         gender: selectedGender,
                         origin: historicalOrigin,
                         onBack: {
-                            showingCharacterIdentity = false
-                            showingCharacterCountry = true
+                            screen = .characterCountry
                         }
                     ) { firstName, lastName in
                         playerFirstName = firstName
                         playerLastName = lastName
-                        showingCharacterIdentity = false
-                        showingCharacterStatsAllocation = true
+                        screen = .characterStatsAllocation
                     }
 
-                } else if showingCharacterCreation {
+                case .characterCreation:
                     CharacterCreationView { gender in
                         selectedGender = gender
-                        showingCharacterCreation = false
-                        showingCharacterOrigin = true
+                        screen = .characterOrigin
                     }
 
-                } else if showingIntroduction {
+                case .introduction:
                     IntroductionView {
-                        showingIntroduction = false
-                        showingCharacterCreation = true
+                        screen = .characterCreation
                     }
 
-                } else if showingPlayMenu {
+                case .playMenu:
                     PlayMenuView(
                         onNewGame: {
-                            showingPlayMenu = false
-                            showingIntroduction = true
+                            PlayerCharacterStore.beginNewGame()
+                            hasSavedGame = false
+                            selectedHistoricalOrigin = nil
+                            selectedAdditionalRegion = nil
+                            playerFirstName = ""
+                            playerLastName = ""
+                            screen = .introduction
                         },
                         onLoadGame: {
                             loadPlayerCharacter()
                         },
                         onBack: {
-                            showingPlayMenu = false
+                            screen = .main
                         },
                         hasSavedGame: hasSavedGame
                     )
 
-                } else {
+                case .main:
                     MenuBackdrop()
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         VStack(spacing: GameLayout.gap) {
                             MenuButton(title: "GIOCA") {
                                 refreshSavedCharacterStatus()
-                                showingPlayMenu = true
+                                screen = .playMenu
                             }
                             MenuButton(title: "IMPOSTAZIONI") {
-                                showingSettings = true
+                                screen = .settings
                             }
                             MenuButton(title: "SCOPRI IL GDR CARTACEO") {
-                                showingManual = true
+                                screen = .manual
                             }
                         }
                         .frame(maxWidth: 360)
@@ -262,15 +229,7 @@ struct ContentView: View {
 
         do {
             try PlayerCharacterStore.startNewGame(with: character)
-            checkpoint = .initial
-
-            playerCharacter = character
-            hasSavedGame = true
-            isStartingNewGame = true
-
-            showingCharacterStatsAllocation = false
-            showingNewGameStory = true
-            showingGameSession = false
+            screen = .newGameStory(character)
 
             print("PERSONAGGIO CREATO E SALVATO")
             print("Nome: \(character.firstName) \(character.lastName)")
@@ -293,25 +252,17 @@ struct ContentView: View {
     private func loadPlayerCharacter() {
         do {
             guard let character = try PlayerCharacterStore.load() else {
-                playerCharacter = nil
                 hasSavedGame = false
                 print("Nessun personaggio salvato.")
                 return
             }
 
-            checkpoint = try GameSaveManager.loadSessionCheckpoint() ?? .initial
-            playerCharacter = character
-            hasSavedGame = true
-            isStartingNewGame = false
-
-            showingPlayMenu = false
-            showingCharacterSheet = false
-            showingGameSession = true
+            let checkpoint = try GameSaveManager.loadSessionCheckpoint() ?? .initial
+            screen = .gameSession(character, checkpoint)
 
             print("PERSONAGGIO CARICATO: \(character.firstName) \(character.lastName)")
 
         } catch {
-            playerCharacter = nil
             refreshSavedCharacterStatus()
             saveError = "Caricamento non riuscito. " + error.localizedDescription
             print("ERRORE DURANTE IL CARICAMENTO: \(error.localizedDescription)")
@@ -321,19 +272,9 @@ struct ContentView: View {
     // MARK: - Uscita dalla partita
 
     private func exitGameSession() {
-        do {
-            if let character = try PlayerCharacterStore.load() {
-                playerCharacter = character
-                hasSavedGame = true
-            }
-        } catch {
-            print("ERRORE DURANTE IL RECUPERO DEL PERSONAGGIO: \(error.localizedDescription)")
-        }
+        refreshSavedCharacterStatus()
+        screen = .playMenu
 
-        showingGameSession = false
-        showingCharacterSheet = false
-        isStartingNewGame = false
-        showingPlayMenu = true
     }
 
 }

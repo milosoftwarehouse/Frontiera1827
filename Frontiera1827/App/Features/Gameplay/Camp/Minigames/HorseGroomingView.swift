@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum HorseCareAction {
+enum HorseCareAction: Equatable {
     case brushCoat
     case brushMane
     case pickHoof
@@ -12,67 +12,46 @@ enum HorseCareAction {
 }
 
 private enum HorseCareStation: String, CaseIterable, Identifiable {
-    case review, coat, mane, hooves, feed, water, tack, cargo, calm, record
+    case coat, mane, hooves, feed, water, tack, cargo, calm
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .review: "Visita"
         case .coat: "Mantello"
         case .mane: "Criniera"
         case .hooves: "Zoccoli"
-        case .feed: "Cibo"
+        case .feed: "Razione"
         case .water: "Acqua"
         case .tack: "Finimenti"
         case .cargo: "Bisacce"
-        case .calm: "Riposo"
-        case .record: "Registro"
+        case .calm: "Fiducia"
         }
     }
 
-    var symbol: String {
+    var icon: String {
         switch self {
-        case .review: "eye"
         case .coat: "sparkles"
         case .mane: "wind"
-        case .hooves: "shoe"
-        case .feed: "leaf"
-        case .water: "drop"
-        case .tack: "saddle"
-        case .cargo: "shippingbox"
-        case .calm: "heart"
-        case .record: "book.closed"
+        case .hooves: "shoe.fill"
+        case .feed: "leaf.fill"
+        case .water: "drop.fill"
+        case .tack: "saddle.fill"
+        case .cargo: "shippingbox.fill"
+        case .calm: "heart.fill"
         }
     }
 
-    var artwork: String {
+    var need: String {
         switch self {
-        case .review: "HorseCareHealth"
-        case .coat: "HorseCareCoat"
-        case .mane: "HorseCareMane"
-        case .hooves: "HorseCareFrontHoof"
-        case .feed: "HorseCareFeed"
-        case .water: "HorseCareWater"
-        case .tack: "HorseCareTack"
-        case .cargo: "HorseCareSaddlebags"
-        case .calm: "HorseCareRest"
-        case .record: "HorseCareOverview"
-        }
-    }
-
-    var instruction: String {
-        switch self {
-        case .review: "Controlla occhi, respiro, gambe e mantello prima di scegliere come intervenire."
-        case .coat: "Segui il pelo con la striglia: spalla, fianco e groppa, senza premere sulle ossa."
-        case .mane: "Districa criniera e coda con passate lunghe, dalle punte verso l’alto."
-        case .hooves: "Solleva uno zoccolo alla volta e libera con cura la terra dalla suola."
-        case .feed: "Scegli una razione dalle provviste portate con te e offrila al cavallo."
-        case .water: "Prendi acqua dall’inventario. Il cavallo berrà quanto gli serve e il resto resterà nell’otre."
-        case .tack: "Controlla sella, sottopancia e redini. Pulisci il cuoio e verifica che non prema."
-        case .cargo: "Apri le bisacce, recupera ciò che ti serve o sistema il carico per il prossimo tratto."
-        case .calm: "Resta accanto al cavallo e mantieni una mano ferma finché si rilassa."
-        case .record: "Rivedi le condizioni e gli interventi registrati in questa visita."
+        case .coat: "Togli polvere e sudore prima di sellare."
+        case .mane: "Districa i nodi senza tirare."
+        case .hooves: "Controlla ferri e suole, uno zoccolo alla volta."
+        case .feed: "Scegli una razione dalle provviste che porti."
+        case .water: "Offri acqua dall’otre o da un recipiente."
+        case .tack: "Ispeziona sottopancia, sella e redini."
+        case .cargo: "Sistema il peso prima di ripartire."
+        case .calm: "Prenditi un momento per ristabilire la fiducia."
         }
     }
 }
@@ -92,659 +71,660 @@ struct HorseGroomingView: View {
     let close: () -> Void
 
     @Environment(GameSettings.self) private var settings
-    @State private var loading = true
-    @State private var station: HorseCareStation = .review
-    @State private var inspected: Set<String> = []
-    @State private var stroke = 0
-    @State private var hoof = 0
-    @State private var hoofLifted = false
-    @State private var hoofDebris = 0
-    @State private var selectedFeedID: UUID?
-    @State private var selectedWaterID: UUID?
-    @State private var selectedBagID: UUID?
-    @State private var careActions = 0
-    @State private var feedback = "Inizia da una breve visita: il cavallo ti dirà dove ha bisogno di aiuto."
+    @State private var station: HorseCareStation?
+    @State private var completed: Set<HorseCareStation> = []
+    @State private var feedback = "Fai il giro del cavallo e scegli da dove cominciare."
     @State private var problem: String?
+    @State private var strokeProgress = 0
+    @State private var hoofProgress = 0
+    @State private var tackProgress = 0
+    @State private var actionCount = 0
     @State private var report: [String] = []
+    @State private var selectedBagID: UUID?
 
     private let gold = FrontierPalette.gold
     private let paper = Color(red: 0.96, green: 0.87, blue: 0.69)
     private let ink = Color(red: 0.18, green: 0.11, blue: 0.07)
+    private let columns = [GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9)]
 
-    private var progress: Double { min(1, Double(careActions) / 12) }
+    private var bestNextStep: HorseCareStation {
+        let options: [(HorseCareStation, Double)] = [
+            (.feed, status.feed), (.water, status.water), (.coat, status.coat),
+            (.hooves, status.hooves), (.tack, status.tack), (.calm, status.trust)
+        ]
+        return options
+            .filter { item, _ in
+                !completed.contains(item)
+                    && (item != .feed || !feedOptions.isEmpty)
+                    && (item != .water || !waterOptions.isEmpty)
+            }
+            .min { $0.1 < $1.1 }?.0 ?? .calm
+    }
+
+    private var allTasksDone: Bool { completed.count >= 6 }
 
     private var stationArtwork: String {
         let suffix = portrait == "FemaleCharacterBase" ? "Female" : "Male"
-        let pairedArtwork: [HorseCareStation: String] = [
-            .review: "HorseCareHealth",
-            .coat: "HorseCareCoat",
-            .mane: "HorseCareMane",
-            .hooves: "HorseCareHoof",
-            .feed: "HorseCareFeed",
-            .water: "HorseCareWater",
-            .tack: "HorseCareTack",
-            .cargo: "HorseCareSaddlebags",
-            .calm: "HorseCareRest"
-        ]
-        guard let artwork = pairedArtwork[station] else { return station.artwork }
-        return artwork + suffix
+        let baseName: String
+
+        switch station {
+        case .coat: baseName = "HorseCareCoat"
+        case .mane: baseName = "HorseCareMane"
+        case .hooves: baseName = "HorseCareHoof"
+        case .feed: baseName = "HorseCareFeed"
+        case .water: baseName = "HorseCareWater"
+        case .tack: baseName = "HorseCareTack"
+        case .cargo: baseName = "HorseCareSaddlebags"
+        case .calm: baseName = "HorseCareRest"
+        case nil: baseName = "HorseCareHealth"
+        }
+
+        return baseName + suffix
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                Color(red: 0.055, green: 0.085, blue: 0.075).ignoresSafeArea()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        header
-                        statusBoard
-                        if loading {
-                            introduction
-                        } else {
-                            stationPicker
-                            artworkCard
-                            Text(station.instruction)
-                                .font(.system(.subheadline, design: .serif, weight: .medium))
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            stationContent
-                            feedbackCard
-                            ProgressView(value: progress)
-                                .tint(gold)
-                            HStack {
-                                Text("Interventi registrati")
-                                Spacer()
-                                Text("\(careActions)").monospacedDigit()
-                            }
-                            .font(.caption.bold()).foregroundStyle(gold)
-                        }
-                        Button(action: close) {
-                            Label("Rientra alla scena", systemImage: "arrow.uturn.backward")
-                                .font(.system(.subheadline, design: .serif).bold())
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .background(ink, in: RoundedRectangle(cornerRadius: 10))
-                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(gold.opacity(0.7)))
-                        }
-                        .buttonStyle(.plain)
+        ZStack {
+            LinearGradient(colors: [
+                Color(red: 0.055, green: 0.085, blue: 0.075),
+                Color(red: 0.12, green: 0.085, blue: 0.055)
+            ], startPoint: .topLeading, endPoint: .bottomTrailing)
+            .ignoresSafeArea()
+
+            ScrollView {
+                VStack(spacing: 16) {
+                    header
+                    horsePortraitCard
+                    statusBoard
+
+                    if let station {
+                        activityPanel(station)
+                    } else {
+                        outingPlan
+                        stationGrid
+                        if !report.isEmpty { visitRecord }
                     }
-                    .foregroundStyle(paper)
-                    .padding(16)
-                    .frame(maxWidth: 720)
-                    .frame(maxWidth: .infinity)
+
+                    Button(action: close) {
+                        Label("Torna alla sosta", systemImage: "arrow.uturn.backward")
+                            .font(.system(.subheadline, design: .serif).bold())
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .foregroundStyle(paper)
+                            .background(ink, in: RoundedRectangle(cornerRadius: 13))
+                            .overlay(RoundedRectangle(cornerRadius: 13).stroke(gold.opacity(0.55)))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 2)
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .foregroundStyle(paper)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 22)
+                .frame(maxWidth: 680)
+                .frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .font(.system(.body, design: .serif))
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled()
-        .task {
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
-            loading = false
-        }
-        .alert("Operazione non riuscita", isPresented: Binding(
-            get: { problem != nil }, set: { if !$0 { problem = nil } }
+        .alert("Non è riuscito", isPresented: Binding(
+            get: { problem != nil },
+            set: { if !$0 { problem = nil } }
         )) {
-            Button("Continua la visita", role: .cancel) { problem = nil }
+            Button("Va bene", role: .cancel) { problem = nil }
         } message: {
             Text(problem ?? "")
         }
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            Image(portrait).resizable().scaledToFill()
-                .frame(width: 52, height: 52).clipShape(Circle())
+        HStack(spacing: 11) {
+            Image(portrait)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 46, height: 46)
+                .clipShape(Circle())
                 .overlay(Circle().stroke(gold, lineWidth: 2))
                 .accessibilityLabel("Ritratto del protagonista")
-            VStack(alignment: .leading, spacing: 3) {
-                Text("FRONTIERA   ·   1827")
-                    .font(.caption2.bold()).tracking(2).foregroundStyle(gold)
-                Text(loading ? "La cura del cavallo" : station.title)
-                    .font(.system(.title2, design: .serif).bold())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("FRONTIERA · 1827")
+                    .font(.system(size: 9, weight: .bold, design: .serif))
+                    .tracking(1.8)
+                    .foregroundStyle(gold)
+                Text(station?.title ?? "Il tuo compagno di viaggio")
+                    .font(.system(.title3, design: .serif).bold())
             }
-            Spacer()
+            Spacer(minLength: 4)
             Button(action: close) {
-                Image(systemName: "xmark").font(.headline.bold())
-                    .frame(width: 44, height: 44)
-                    .background(ink.opacity(0.9), in: Circle())
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .bold))
+                    .frame(width: 42, height: 42)
+                    .background(ink.opacity(0.8), in: Circle())
+                    .overlay(Circle().stroke(paper.opacity(0.25)))
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Chiudi la gestione del cavallo")
         }
     }
 
-    private var statusBoard: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                careMeter("Salute", status.condition, "heart.fill")
-                careMeter("Fieno", status.feed, "leaf.fill")
-                careMeter("Acqua", status.water, "drop.fill")
+    private var horsePortraitCard: some View {
+        ZStack(alignment: .bottomLeading) {
+            Image(stationArtwork)
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity)
+                .frame(height: 220)
+                .clipped()
+                .accessibilityLabel("Il cavallo baio al campo")
+
+            LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+            HStack(spacing: 9) {
+                Image(systemName: "horse.fill")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(gold)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("BAIO · PRONTO A PARTIRE")
+                        .font(.system(size: 9, weight: .black, design: .serif))
+                        .tracking(1.2)
+                        .foregroundStyle(gold)
+                    Text(station?.need ?? "Una buona sosta si sente al passo.")
+                        .font(.system(.caption, design: .serif).weight(.medium))
+                        .lineLimit(2)
+                }
+                Spacer(minLength: 0)
             }
-            HStack(spacing: 8) {
-                careMeter("Mantello", status.coat, "sparkles")
-                careMeter("Zoccoli", status.hooves, "shoe")
-                careMeter("Finimenti", status.tack, "saddle")
-                careMeter("Fiducia", status.trust, "hand.raised.fill")
-            }
+            .padding(13)
         }
-        .padding(10)
-        .background(.black.opacity(0.34), in: RoundedRectangle(cornerRadius: 13))
-        .accessibilityElement(children: .contain)
+        .frame(height: 220)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(gold.opacity(0.7), lineWidth: 1))
+        .shadow(color: .black.opacity(0.25), radius: 12, y: 7)
     }
 
-    private func careMeter(_ title: String, _ amount: Double, _ icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label(title, systemImage: icon).font(.caption2.bold()).lineLimit(1)
-            ProgressView(value: min(100, max(0, amount)), total: 100).tint(amount < 30 ? .orange : gold)
-            Text("\(Int(amount))%").font(.caption2.monospacedDigit())
+    private var statusBoard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("CONDIZIONI", systemImage: "heart.text.square.fill")
+                    .font(.system(size: 10, weight: .black, design: .serif))
+                    .tracking(1.4)
+                    .foregroundStyle(gold)
+                Spacer()
+                Text(actionCount == 0 ? "Prima del viaggio" : "\(actionCount) gesti fatti")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(paper.opacity(0.7))
+            }
+
+            LazyVGrid(columns: columns, spacing: 9) {
+                metric("Salute", status.condition, "heart.fill")
+                metric("Foraggio", status.feed, "leaf.fill")
+                metric("Acqua", status.water, "drop.fill")
+                metric("Mantello", status.coat, "sparkles")
+                metric("Zoccoli", status.hooves, "shoe.fill")
+                metric("Finimenti", status.tack, "saddle.fill")
+                metric("Fiducia", status.trust, "hand.raised.fill")
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(13)
+        .background(.black.opacity(0.24), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.08)))
+    }
+
+    private func metric(_ title: String, _ amount: Double, _ icon: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(amount < 35 ? Color.orange : gold)
+                .frame(width: 19)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(title).font(.caption2.weight(.semibold))
+                    Spacer(minLength: 2)
+                    Text("\(Int(amount))%").font(.caption2.monospacedDigit().bold())
+                }
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.12))
+                        Capsule()
+                            .fill(amount < 35 ? Color.orange : gold)
+                            .frame(width: proxy.size.width * min(1, max(0, amount / 100)))
+                    }
+                }
+                .frame(height: 4)
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 
-    private var introduction: some View {
-        VStack(spacing: 12) {
-            Image("HorseCareOverview").resizable().scaledToFit()
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(gold))
-                .accessibilityLabel("Il cavallo baio riposa presso il campo")
-            Text("UNA GIORNATA IN SELLA COMINCIA A TERRA")
-                .font(.system(.headline, design: .serif).bold()).tracking(1)
-                .multilineTextAlignment(.center)
-            Text("Controlla il tuo compagno, curalo con gesti precisi, prepara il carico e parti con tutto in ordine.")
-                .multilineTextAlignment(.center)
-            ProgressView().tint(gold)
-            Text("La visita si apre tra poco…").font(.caption).foregroundStyle(gold)
+    private var outingPlan: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(allTasksDone ? "SI PARTE INSIEME" : "PREPARA LA PROSSIMA TAPPA")
+                        .font(.system(size: 10, weight: .black, design: .serif))
+                        .tracking(1.4)
+                        .foregroundStyle(gold)
+                    Text(allTasksDone ? "Il baio è in ordine." : "Scegli le cure che servono.")
+                        .font(.system(.headline, design: .serif).weight(.semibold))
+                }
+                Spacer()
+                Image(systemName: allTasksDone ? "checkmark.seal.fill" : "signpost.right.fill")
+                    .font(.title2)
+                    .foregroundStyle(gold)
+            }
+            ProgressView(value: Double(completed.count), total: 6)
+                .tint(gold)
+            HStack(spacing: 9) {
+                Image(systemName: bestNextStep.icon)
+                    .foregroundStyle(gold)
+                Text(allTasksDone ? "La visita è riuscita: parti quando vuoi." : "Il prossimo gesto consigliato è \(bestNextStep.title.lowercased()).")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(paper.opacity(0.78))
+                Spacer(minLength: 0)
+                if !allTasksDone {
+                    Button("Vai") {
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+                            station = bestNextStep
+                            strokeProgress = 0
+                            hoofProgress = 0
+                            tackProgress = 0
+                        }
+                    }
+                    .font(.caption.bold())
+                    .foregroundStyle(ink)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 34)
+                    .background(gold, in: Capsule())
+                    .buttonStyle(.plain)
+                }
+            }
         }
         .padding(14)
-        .background(ink.opacity(0.88), in: RoundedRectangle(cornerRadius: 14))
+        .background(gold.opacity(0.10), in: RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).stroke(gold.opacity(0.28)))
     }
 
-    private var stationPicker: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 7) {
-                ForEach(HorseCareStation.allCases) { item in
-                    Button {
+    private var stationGrid: some View {
+        LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(HorseCareStation.allCases) { item in
+                Button {
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
                         station = item
-                        stroke = 0
-                        if item == .hooves {
-                            hoof = 0
-                            hoofLifted = false
-                            hoofDebris = 0
+                        strokeProgress = 0
+                        hoofProgress = 0
+                        tackProgress = 0
+                        selectedBagID = saddlebags.first?.id
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 11) {
+                        HStack {
+                            Image(systemName: completed.contains(item) ? "checkmark.circle.fill" : item.icon)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(completed.contains(item) ? Color.green : gold)
+                            Spacer()
+                            Image(systemName: "arrow.up.right")
+                                .font(.caption.bold())
+                                .foregroundStyle(paper.opacity(0.48))
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.title)
+                                .font(.system(.subheadline, design: .serif).bold())
+                            Text(stationSubtitle(item))
+                                .font(.caption2)
+                                .foregroundStyle(paper.opacity(0.65))
+                                .lineLimit(2)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 89, alignment: .leading)
+                    .padding(12)
+                    .background(ink.opacity(0.76), in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14)
+                        .stroke(completed.contains(item) ? gold.opacity(0.8) : .white.opacity(0.10)))
+                }
+                .buttonStyle(HorseCareTileStyle())
+            }
+        }
+    }
+
+    private func stationSubtitle(_ item: HorseCareStation) -> String {
+        if completed.contains(item) { return "Fatto per questa visita" }
+        return switch item {
+        case .coat: "Spazzola e lucida"
+        case .mane: "Sciogli i nodi"
+        case .hooves: "Quattro zoccoli"
+        case .feed: feedOptions.isEmpty ? "Nessuna razione" : "\(feedOptions.count) provviste disponibili"
+        case .water: waterOptions.isEmpty ? "Nessun recipiente" : "\(waterOptions.count) recipienti disponibili"
+        case .tack: "Sella e redini"
+        case .cargo: "\(saddlebags.count) bisacce"
+        case .calm: "Calma e riposo"
+        }
+    }
+
+    @ViewBuilder
+    private func activityPanel(_ item: HorseCareStation) -> some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(spacing: 10) {
+                Image(systemName: item.icon)
+                    .font(.headline)
+                    .foregroundStyle(ink)
+                    .frame(width: 37, height: 37)
+                    .background(gold, in: RoundedRectangle(cornerRadius: 11))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.title.uppercased())
+                        .font(.system(size: 9, weight: .black, design: .serif))
+                        .tracking(1.2)
+                        .foregroundStyle(gold)
+                    Text(item.need)
+                        .font(.system(.caption, design: .serif).weight(.medium))
+                        .foregroundStyle(paper.opacity(0.82))
+                }
+                Spacer(minLength: 0)
+                Button {
+                    withAnimation(.easeOut(duration: 0.2)) { station = nil }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.bold())
+                        .frame(width: 35, height: 35)
+                        .background(.white.opacity(0.08), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Torna alla lista delle cure")
+            }
+
+            switch item {
+            case .coat:
+                strokeChallenge(title: "Passate di striglia", prompt: "Trascina lungo ogni riga, dalla spalla verso la groppa.", action: .brushCoat)
+            case .mane:
+                strokeChallenge(title: "Districa con calma", prompt: "Fai tre passate lunghe seguendo la direzione del pelo.", action: .brushMane)
+            case .hooves:
+                hoofChallenge
+            case .feed:
+                provisionPicker(options: feedOptions, icon: "leaf.fill", empty: "Non hai una razione adatta nelle provviste.", action: HorseCareAction.feed)
+            case .water:
+                provisionPicker(options: waterOptions, icon: "drop.fill", empty: "Non hai acqua trasportabile. Puoi riempire l’otre al torrente.", action: HorseCareAction.water)
+            case .tack:
+                tackChallenge
+            case .cargo:
+                saddlebagPanel
+            case .calm:
+                calmPanel
+            }
+        }
+        .padding(14)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 17))
+        .overlay(RoundedRectangle(cornerRadius: 17).stroke(gold.opacity(0.33)))
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    private func strokeChallenge(title: String, prompt: String, action: HorseCareAction) -> some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Text(prompt).font(.caption).foregroundStyle(paper.opacity(0.72))
+            HorseCareStrokeChallenge(progress: strokeProgress, count: 3, gold: gold, ink: ink) { success in
+                if success {
+                    HapticManager.shared.buttonTap(settings: settings)
+                    if strokeProgress == 2 {
+                        let didComplete = finishCare(action, note: title + " completate. Il cavallo si rilassa sotto la striglia.")
+                        if didComplete && action == .brushCoat { onCoatCareCompleted() }
+                    } else {
+                        strokeProgress += 1
+                        feedback = "Buona passata. Ancora una, senza fretta."
+                    }
+                } else {
+                    feedback = "Tieni il dito sulla traccia e completa la passata."
+                }
+            }
+            Text(strokeProgress >= 3 ? "Cura completata" : "Passata \(strokeProgress + 1) di 3")
+                .font(.caption.bold())
+                .foregroundStyle(gold)
+        }
+    }
+
+    private var hoofChallenge: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Text("Tocca gli zoccoli nell’ordine indicato. Se salti un passaggio, ricominci il giro.")
+                .font(.caption)
+                .foregroundStyle(paper.opacity(0.72))
+            LazyVGrid(columns: columns, spacing: 8) {
+                ForEach(Array(["AS", "AD", "PS", "PD"].enumerated()), id: \.offset) { index, shortName in
+                    Button {
+                        guard hoofProgress < 4 else { return }
+                        if index == hoofProgress {
+                            hoofProgress += 1
+                            HapticManager.shared.buttonTap(settings: settings)
+                            if hoofProgress == 4 {
+                                finishCare(.pickHoof, note: "Tutti e quattro gli zoccoli sono stati controllati.")
+                            } else {
+                                feedback = "Bene. Ora controlla il prossimo zoccolo."
+                            }
+                        } else {
+                            hoofProgress = 0
+                            feedback = "Il baio sposta il peso. Riparti dall’anteriore sinistro."
                         }
                     } label: {
-                        Label(item.title, systemImage: item.symbol)
-                            .font(.caption.bold())
-                            .padding(.horizontal, 11).frame(minHeight: 39)
-                            .background(station == item ? gold : ink, in: Capsule())
-                            .foregroundStyle(station == item ? ink : paper)
+                        VStack(spacing: 6) {
+                            Image(systemName: index < hoofProgress ? "checkmark.circle.fill" : "shoe.fill")
+                                .font(.title2)
+                            Text(["Anteriore sx", "Anteriore dx", "Posteriore sx", "Posteriore dx"][index])
+                                .font(.caption2.bold())
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 70)
+                        .foregroundStyle(index < hoofProgress ? ink : paper)
+                        .background(index < hoofProgress ? gold : ink, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("\(["Anteriore sinistro", "Anteriore destro", "Posteriore sinistro", "Posteriore destro"][index]), \(index < hoofProgress ? "controllato" : "da controllare"))")
                 }
             }
         }
-        .scrollIndicators(.hidden)
     }
 
-    private var artworkCard: some View {
-        VStack(spacing: 0) {
-            Image(stationArtwork)
-                .resizable().scaledToFit()
-                .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(alignment: .topLeading) {
-                    HStack(spacing: 8) {
-                        Image(portrait)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 42, height: 50)
-                            .clipped()
-                            .clipShape(RoundedRectangle(cornerRadius: 5))
-                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(gold, lineWidth: 1))
-                            .accessibilityLabel("Ritratto attivo del protagonista")
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(station.title.uppercased())")
-                                .font(.caption.bold()).tracking(0.8)
-                            Text("\(careActions) interventi registrati")
-                                .font(.caption2.weight(.medium))
+    private var tackChallenge: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Text("Fai il controllo in sequenza: sottopancia, sella, redini.")
+                .font(.caption)
+                .foregroundStyle(paper.opacity(0.72))
+            ForEach(Array(["Sottopancia", "Sella", "Redini"].enumerated()), id: \.offset) { index, title in
+                Button {
+                    guard tackProgress < 3 else { return }
+                    if index == tackProgress {
+                        tackProgress += 1
+                        if tackProgress == 3 {
+                            finishCare(.cleanTack, note: "Finimenti verificati: niente fibbie allentate.")
+                        } else {
+                            feedback = "Controllo fatto. Passa al pezzo successivo."
                         }
-                        .padding(.horizontal, 9).padding(.vertical, 7)
-                        .background(ink.opacity(0.88), in: RoundedRectangle(cornerRadius: 8))
-                    }
-                    .padding(10)
-                }
-                .accessibilityLabel("Illustrazione: \(station.title), protagonista della partita e cavallo baio")
-            HStack {
-                Label("Compagno baio", systemImage: "horse")
-                Spacer()
-                Text("Visita \(careActions + 1)").monospacedDigit()
-            }
-            .font(.caption.bold()).foregroundStyle(gold).padding(10)
-        }
-        .background(ink.opacity(0.8), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(gold.opacity(0.7)))
-    }
-
-    @ViewBuilder
-    private var stationContent: some View {
-        switch station {
-        case .review:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Scegli ogni punto da controllare. Le osservazioni non consumano provviste.")
-                    .font(.caption).foregroundStyle(gold)
-                reviewCheck("occhi", "Occhi limpidi e attenti", icon: "eye")
-                reviewCheck("respiro", "Respiro regolare", icon: "wind")
-                reviewCheck("gambe", "Gambe e articolazioni", icon: "figure.walk")
-                reviewCheck("pelo", "Pelo, schiena e segni della sella", icon: "sparkles")
-                if inspected.count == 4 {
-                    Label("Visita completata · scegli una cura", systemImage: "checkmark.seal.fill")
-                        .font(.callout.bold()).foregroundStyle(gold)
-                }
-            }
-        case .coat:
-            let paths = [
-                HorseCareTracePath(start: CGPoint(x: 0.34, y: 0.40), end: CGPoint(x: 0.36, y: 0.63)),
-                HorseCareTracePath(start: CGPoint(x: 0.49, y: 0.51), end: CGPoint(x: 0.68, y: 0.51)),
-                HorseCareTracePath(start: CGPoint(x: 0.75, y: 0.43), end: CGPoint(x: 0.82, y: 0.60))
-            ]
-            tracePanel(paths: paths, count: 3, progress: stroke, label: ["Spalla", "Fianco", "Groppa"][min(stroke, 2)]) {
-                guard run(.brushCoat, note: "La striglia segue il pelo. Il mantello si fa lucido.") else { return }
-                stroke += 1
-                if stroke >= 3 {
-                    feedback = "Mantello pulito: tre zone curate con passate corrette."
-                    onCoatCareCompleted()
-                }
-            }
-        case .mane:
-            manePanel
-        case .hooves:
-            hoofCarePanel
-        case .feed:
-            provisionPicker(options: feedOptions, selectedID: $selectedFeedID,
-                            empty: "Nessuna razione d’avena disponibile nelle bisacce o nell’inventario.",
-                            kind: "razione") { id in
-                guard run(.feed(id), note: "Razione offerta. La quantità è stata sottratta dalla bisaccia.") else { return }
-                selectedFeedID = nil
-            }
-        case .water:
-            provisionPicker(options: waterOptions, selectedID: $selectedWaterID,
-                            empty: "Non hai acqua trasportabile. Riempi l’otre al torrente quando puoi.",
-                            kind: "acqua") { id in
-                guard run(.water(id), note: "Il cavallo ha bevuto. L’acqua non consumata resta nell’otre.") else { return }
-                selectedWaterID = nil
-            }
-        case .tack:
-            VStack(alignment: .leading, spacing: 10) {
-                Label("Sella · sottopancia · redini", systemImage: "saddle.fill")
-                    .font(.headline).foregroundStyle(gold)
-                Text("Segui il cuoio in tre passate: controlla il sottopancia, la sella e infine le redini.")
-                let paths = [
-                    HorseCareTracePath(start: CGPoint(x: 0.30, y: 0.58), end: CGPoint(x: 0.69, y: 0.58)),
-                    HorseCareTracePath(start: CGPoint(x: 0.34, y: 0.43), end: CGPoint(x: 0.66, y: 0.43)),
-                    HorseCareTracePath(start: CGPoint(x: 0.72, y: 0.36), end: CGPoint(x: 0.86, y: 0.52))
-                ]
-                tracePanel(
-                    paths: paths,
-                    count: 3,
-                    progress: stroke,
-                    label: ["Sottopancia", "Sella", "Redini"][min(stroke, 2)]
-                ) {
-                    if stroke < 2 {
-                        stroke += 1
-                        feedback = "Controllo completato. Prosegui con la parte successiva dei finimenti."
+                        HapticManager.shared.buttonTap(settings: settings)
                     } else {
-                        guard run(.cleanTack, note: "Il cuoio è pulito e le fibbie sono state ricontrollate.") else { return }
-                        stroke = 3
-                        feedback = "Sella, sottopancia e redini sono stati controllati."
+                        tackProgress = 0
+                        feedback = "Segui l’ordine dei finimenti e riparti dal sottopancia."
                     }
-                }
-                Text("Bisacce fissate: \(saddlebags.count) · oggetti trasportati: \(saddlebagContents.values.reduce(0) { $0 + $1.count })")
-                    .font(.caption).foregroundStyle(gold)
-            }
-        case .cargo:
-            saddlebagPanel
-        case .calm:
-            VStack(spacing: 10) {
-                Text("Appoggia la mano sul collo del cavallo e mantienila ferma per un momento.")
-                    .multilineTextAlignment(.center)
-                Label("Tieni premuto per rassicurarlo", systemImage: "hand.raised.fill")
-                    .frame(maxWidth: .infinity, minHeight: 58)
-                    .background(ink.opacity(0.8), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(gold.opacity(0.65)))
-                    .contentShape(RoundedRectangle(cornerRadius: 10))
-                    .onLongPressGesture(minimumDuration: 1.2) {
-                        run(.calm, note: "Il cavallo abbassa le orecchie e si affida alla tua mano.")
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Tieni premuto per rassicurare il cavallo")
-                    .accessibilityHint("L'alternativa con pulsante è disponibile qui sotto.")
-                    .accessibilityAction(named: "Accarezza e rassicura") {
-                        run(.calm, note: "Il cavallo abbassa le orecchie e si affida alla tua mano.")
-                    }
-                Button {
-                    run(.calm, note: "Il cavallo abbassa le orecchie e si affida alla tua mano.")
                 } label: {
-                    Label("Accarezza e rassicura", systemImage: "hand.raised.fill")
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(HorseCareButtonStyle(fill: gold, ink: ink))
-                Text("Una carezza lunga aumenta la fiducia; puoi ripetere il gesto.").font(.caption).foregroundStyle(gold)
-                Button {
-                    run(.rest, note: "Dopo mezz’ora tranquilla, il cavallo è più riposato.")
-                } label: {
-                    Label("Lascia riposare · 30 min", systemImage: "moon.stars.fill")
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                }
-                .buttonStyle(HorseCareButtonStyle(fill: nil, ink: paper))
-            }
-        case .record:
-            VStack(alignment: .leading, spacing: 9) {
-                Text("IL REGISTRO DELLA VISITA").font(.headline).foregroundStyle(gold)
-                Text(careActions == 0 ? "Non hai ancora registrato interventi." : "\(careActions) interventi registrati. Gli effetti sono già stati applicati al cavallo e alle provviste.")
-                ForEach(Array(report.enumerated()), id: \.offset) { _, line in
-                    Label(line, systemImage: "checkmark.circle.fill")
-                        .font(.caption).frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Button(action: close) {
-                    Label("Concludi e torna alla scena", systemImage: "checkmark.seal.fill")
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                }
-                .buttonStyle(HorseCareButtonStyle(fill: gold, ink: ink))
-            }
-        }
-    }
-
-    private var manePanel: some View {
-        VStack(spacing: 10) {
-            Text("Sciogli i nodi in ordine: criniera, coda e ciuffo. Tocca ogni nodo senza tirare il pelo.")
-                .font(.callout)
-            if stroke < 3 {
-                GeometryReader { proxy in
-                    let size = proxy.size
-                    ZStack {
-                        Image(stationArtwork).resizable().scaledToFit()
-                        ForEach(0..<3, id: \.self) { index in
-                            let positions = [
-                                CGPoint(x: size.width * 0.34, y: size.height * 0.30),
-                                CGPoint(x: size.width * 0.76, y: size.height * 0.56),
-                                CGPoint(x: size.width * 0.45, y: size.height * 0.22)
-                            ]
-                            Button {
-                                guard index == stroke else {
-                                    feedback = "Segui l’ordine dei nodi per non tirare la criniera."
-                                    return
-                                }
-                                HapticManager.shared.buttonTap(settings: settings)
-                                if stroke == 2 {
-                                    guard run(.brushMane, note: "Criniera e coda sono ordinate senza tirare i nodi.") else { return }
-                                    stroke = 3
-                                } else {
-                                    stroke += 1
-                                    feedback = "Il nodo si scioglie con calma. Passa al successivo."
-                                }
-                            } label: {
-                                Image(systemName: index < stroke ? "checkmark.circle.fill" : "circle.dotted")
-                                    .font(.system(size: 38, weight: .bold))
-                                    .foregroundStyle(index == stroke ? gold : paper)
-                                    .shadow(color: .black, radius: 4)
-                                    .frame(width: 50, height: 50)
-                                    .contentShape(Circle())
-                            }
-                            .buttonStyle(.plain)
-                            .position(positions[index])
-                            .accessibilityLabel(["Nodo della criniera", "Nodo della coda", "Ciuffo"][index])
-                            .accessibilityValue(index < stroke ? "Sciolto" : index == stroke ? "Da sciogliere" : "In attesa")
-                        }
+                    HStack {
+                        Image(systemName: index < tackProgress ? "checkmark.circle.fill" : "circle")
+                        Text(title).font(.system(.subheadline, design: .serif).weight(.semibold))
+                        Spacer()
+                        if index == tackProgress { Text("ORA").font(.caption2.weight(.black)).tracking(1) }
                     }
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 48)
+                    .foregroundStyle(index < tackProgress ? ink : paper)
+                    .background(index < tackProgress ? gold : ink, in: RoundedRectangle(cornerRadius: 11))
                 }
-                .frame(height: 250)
-                Text("Nodo \(stroke + 1) di 3").font(.caption.bold()).foregroundStyle(gold)
-            } else {
-                Label("Criniera e coda ordinate", systemImage: "checkmark.seal.fill")
-                    .font(.callout.bold()).foregroundStyle(gold)
+                .buttonStyle(.plain)
+                .disabled(tackProgress >= 3)
             }
         }
     }
 
-    private var hoofCarePanel: some View {
-        let hoofNames = ["Anteriore sinistro", "Anteriore destro", "Posteriore sinistro", "Posteriore destro"]
-        return VStack(spacing: 10) {
-            Text("Solleva ogni zoccolo, poi libera la suola dai tre sassolini.")
-                .font(.callout)
-            Image(stationArtwork).resizable().scaledToFit()
-                .frame(maxWidth: 430).frame(height: 250)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(alignment: .topLeading) {
-                    Label(hoof < 4 ? hoofNames[hoof] : "Tutti controllati", systemImage: "shoe")
-                        .font(.caption.bold()).padding(8)
-                        .background(ink.opacity(0.9), in: Capsule()).padding(8)
-                }
-                .contentShape(Rectangle())
-                .onLongPressGesture(minimumDuration: 0.65) {
-                    guard hoof < 4 else { return }
-                    hoofLifted = true
-                    hoofDebris = 0
-                    feedback = "Zoccolo sollevato. Rimuovi i sassolini dalla suola."
-                    HapticManager.shared.buttonTap(settings: settings)
-                }
-                .accessibilityLabel("Illustrazione della pulizia dello zoccolo")
-                .accessibilityHint("Tieni premuto per sollevare lo zoccolo.")
-            if hoof < 4 {
-                if hoofLifted {
-                    HStack(spacing: 10) {
-                        ForEach(0..<3, id: \.self) { index in
-                            Button {
-                                guard index == hoofDebris else {
-                                    feedback = "Rimuovi i sassolini uno alla volta."
-                                    return
-                                }
-                                HapticManager.shared.buttonTap(settings: settings)
-                                if hoofDebris == 2 {
-                                    guard run(.pickHoof, note: "Hai liberato e controllato lo zoccolo.") else { return }
-                                    hoof += 1
-                                    hoofLifted = false
-                                    hoofDebris = 0
-                                    feedback = hoof == 4 ? "Tutti e quattro gli zoccoli sono stati controllati." : "Zoccolo pulito. Passa alla gamba successiva."
-                                } else {
-                                    hoofDebris += 1
-                                }
-                            } label: {
-                                Label(index < hoofDebris ? "Rimosso" : "Sassolino \(index + 1)",
-                                      systemImage: index < hoofDebris ? "checkmark.circle.fill" : "circle.fill")
-                                    .font(.caption.bold())
-                                    .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(ink, in: RoundedRectangle(cornerRadius: 9))
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(index < hoofDebris)
-                        }
-                    }
-                    Text("Sassolino \(hoofDebris + 1) di 3").font(.caption.bold()).foregroundStyle(gold)
-                } else {
-                    Text("Tieni premuto sull’illustrazione per sollevare lo zoccolo.")
-                        .font(.caption.bold()).foregroundStyle(gold)
-                }
-                Text("Zoccolo \(hoof + 1) di 4").font(.caption.monospacedDigit())
-            } else {
-                Label("Controllo degli zoccoli completato", systemImage: "checkmark.seal.fill")
-                    .foregroundStyle(gold).font(.callout.bold())
-            }
-            Button("Completa questa pulizia") {
-                guard run(.pickHoof, note: "Hai controllato lo zoccolo.") else { return }
-                hoof += 1
-                hoofLifted = false
-                hoofDebris = 0
-            }
-            .buttonStyle(HorseCareButtonStyle(fill: nil, ink: paper))
-            .accessibilityHint("Alternativa accessibile per completare il controllo dello zoccolo.")
-            .disabled(hoof >= 4)
-        }
-    }
-
-    private func reviewCheck(_ id: String, _ title: String, icon: String) -> some View {
-        Button {
-            guard inspected.insert(id).inserted else { return }
-            feedback = title + " · controllo registrato."
-            HapticManager.shared.buttonTap(settings: settings)
-            if inspected.count == 4 { report.append("Visita generale completata") }
-        } label: {
-            Label(title, systemImage: inspected.contains(id) ? "checkmark.circle.fill" : icon)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .padding(.horizontal, 12)
-                .background(ink.opacity(0.7), in: RoundedRectangle(cornerRadius: 9))
-        }
-        .buttonStyle(.plain)
-    }
-
-    @ViewBuilder
-    private func tracePanel(paths: [HorseCareTracePath], count: Int, progress: Int, label: String, done: @escaping () -> Void) -> some View {
-        let artwork = stationArtwork
-        if progress < count {
-            VStack(spacing: 8) {
-                Text("\(label) · gesto \(progress + 1) di \(count)")
-                    .font(.caption.bold()).foregroundStyle(gold)
-                HorseCareTrace(artwork: artwork, path: paths[min(progress, paths.count - 1)], onSuccess: done) {
-                    feedback = "La passata è uscita dalla traccia. Riparti dal segno iniziale e riprova."
-                    HapticManager.shared.buttonTap(settings: settings)
-                }
-                .frame(height: 250)
-                Text("Parti dal cerchio dorato e segui la linea fino al bersaglio.")
-                    .font(.caption).foregroundStyle(gold)
-                Button("Esegui il gesto guidato", action: done)
-                    .buttonStyle(HorseCareButtonStyle(fill: nil, ink: paper))
-                    .accessibilityHint("Alternativa accessibile alla passata sul dipinto.")
-            }
-        } else {
-            Label("Questa fase è completa. Puoi ripassare o passare a un’altra stazione.", systemImage: "checkmark.seal.fill")
-                .font(.callout.bold()).foregroundStyle(gold)
-        }
-    }
-
-    @ViewBuilder
     private func provisionPicker(
         options: [WorldObject],
-        selectedID: Binding<UUID?>,
+        icon: String,
         empty: String,
-        kind: String,
-        offer: @escaping (UUID) -> Void
+        action: @escaping (UUID) -> HorseCareAction
     ) -> some View {
-        if options.isEmpty {
-            Text(empty).font(.callout).foregroundStyle(gold)
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Scegli \(kind) dall’inventario:").font(.caption.bold()).foregroundStyle(gold)
-                ForEach(options) { item in
+        VStack(alignment: .leading, spacing: 9) {
+            if options.isEmpty {
+                Label(empty, systemImage: "exclamationmark.circle")
+                    .font(.subheadline)
+                    .foregroundStyle(paper.opacity(0.75))
+                    .padding(.vertical, 8)
+            } else {
+                Text("Scegli una provvista. Verrà consumata solo dopo la conferma.")
+                    .font(.caption)
+                    .foregroundStyle(paper.opacity(0.72))
+                ForEach(options) { object in
                     Button {
-                        selectedID.wrappedValue = item.id
-                        feedback = "\(item.name) pronto. Avvicinalo al cavallo con la passata."
+                        let careAction = action(object.id)
+                        finishCare(careAction, note: "\(object.name) offerta al cavallo.")
                     } label: {
-                        HStack {
-                            Label(item.name, systemImage: item.customProperties["campObjectKey"] == "starter_horse_oats" ? "leaf.fill" : "drop.fill")
+                        HStack(spacing: 10) {
+                            Image(systemName: icon)
+                                .foregroundStyle(gold)
+                                .frame(width: 24)
+                            Text(object.name)
+                                .font(.system(.subheadline, design: .serif).weight(.semibold))
                             Spacer()
-                            Text(item.customProperties["horseFeedUnits"].map { "\($0) unità" }
-                                 ?? item.customProperties["waterMilliliters"].map { "\(Int(Double($0) ?? 0)) ml" } ?? "")
-                                .font(.caption.monospacedDigit())
+                            Image(systemName: "arrow.right.circle.fill")
+                                .foregroundStyle(gold)
                         }
-                        .padding(10).background(ink.opacity(0.74), in: RoundedRectangle(cornerRadius: 9))
-                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(selectedID.wrappedValue == item.id ? gold : .clear))
+                        .padding(12)
+                        .background(ink, in: RoundedRectangle(cornerRadius: 11))
                     }
                     .buttonStyle(.plain)
-                }
-                if let id = selectedID.wrappedValue, options.contains(where: { $0.id == id }) {
-                    feedTrace { offer(id) }
                 }
             }
         }
     }
 
-    @ViewBuilder
-    private func feedTrace(action: @escaping () -> Void) -> some View {
-        HorseCareTrace(
-            artwork: stationArtwork,
-            path: HorseCareTracePath(start: CGPoint(x: 0.20, y: 0.79), end: CGPoint(x: 0.28, y: 0.52)),
-            onSuccess: action,
-            onMiss: { feedback = "Il cavallo non ha raggiunto la razione. Ripeti il gesto verso il muso." }
-        )
-        .frame(height: 220)
-        .overlay(alignment: .topLeading) {
-            Text(station == .feed ? "DAL RECIPIENTE AL MUSO" : "DALL’OTRE AL MUSO")
-                .font(.caption2.bold()).padding(7)
-                .background(ink.opacity(0.9), in: Capsule()).padding(8)
+    private var calmPanel: some View {
+        VStack(spacing: 10) {
+            Text("Un buon compagno sente quando ti fermi davvero.")
+                .font(.caption)
+                .foregroundStyle(paper.opacity(0.72))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                finishCare(.calm, note: "Sei rimasto accanto al baio finché il respiro è tornato regolare.")
+            } label: {
+                Label("Calmalo con una carezza", systemImage: "hand.raised.fill")
+                    .font(.system(.subheadline, design: .serif).bold())
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .foregroundStyle(ink)
+                    .background(gold, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                finishCare(.rest, note: "Il cavallo ha riposato mezz’ora prima della partenza.")
+            } label: {
+                Label("Fagli fare una pausa · 30 min", systemImage: "moon.stars.fill")
+                    .font(.system(.subheadline, design: .serif).weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .foregroundStyle(paper)
+                    .background(ink, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(paper.opacity(0.15)))
+            }
+            .buttonStyle(.plain)
         }
-        Button(station == .feed ? "Offri la razione selezionata" : "Versa l’acqua selezionata", action: action)
-            .buttonStyle(HorseCareButtonStyle(fill: gold, ink: ink))
-            .accessibilityHint("Alternativa accessibile al gesto di avvicinare il recipiente.")
     }
 
     private var saddlebagPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
+            Text("Scegli una bisaccia e sposta il carico tra il cavallo e il tuo equipaggiamento.")
+                .font(.caption)
+                .foregroundStyle(paper.opacity(0.72))
             if saddlebags.isEmpty {
-                Text("Il cavallo non ha bisacce fissate alla sella.")
+                Label("Non hai bisacce da sella equipaggiate.", systemImage: "shippingbox")
+                    .font(.subheadline)
             } else {
                 ForEach(saddlebags) { bag in
-                    VStack(alignment: .leading, spacing: 7) {
-                        Button {
-                            selectedBagID = selectedBagID == bag.id ? nil : bag.id
-                        } label: {
-                            HStack {
-                                Label(bag.name, systemImage: "shippingbox.fill")
-                                Spacer()
-                                Text("\((saddlebagContents[bag.id] ?? []).count) oggetti")
-                            }
-                            .padding(10).background(ink, in: RoundedRectangle(cornerRadius: 9))
+                    Button {
+                        selectedBagID = bag.id
+                    } label: {
+                        HStack {
+                            Image(systemName: "shippingbox.fill").foregroundStyle(gold)
+                            Text(bag.name).font(.subheadline.bold())
+                            Spacer()
+                            Text("\((saddlebagContents[bag.id] ?? []).count) oggetti")
+                                .font(.caption2)
+                            if selectedBagID == bag.id { Image(systemName: "checkmark.circle.fill").foregroundStyle(gold) }
                         }
-                        .buttonStyle(.plain)
-                        if selectedBagID == bag.id {
-                            ForEach(saddlebagContents[bag.id] ?? []) { item in
-                                HStack {
-                                    Text(item.name).font(.caption)
-                                    Spacer()
-                                    Button("Recupera") { transfer { try retrieveFromSaddlebag(item.id) } }
-                                        .font(.caption.bold())
-                                }
-                            }
-                            let storable = carriedItems.filter {
-                                $0.id != bag.id && $0.category != .container
-                                    && InventoryStorageSlots.canStore($0, in: bag, compartment: "unico")
-                            }
-                            if storable.isEmpty {
-                                Text("Nessun oggetto trasportabile compatibile al momento.")
-                                    .font(.caption).foregroundStyle(gold)
-                            }
-                            ForEach(storable) { item in
-                                HStack {
-                                    Text(item.name).font(.caption)
-                                    Spacer()
-                                    Button("Riponi") { transfer { try storeInSaddlebag(item.id, bag.id) } }
-                                        .font(.caption.bold())
-                                }
-                            }
+                        .padding(11)
+                        .background(ink, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                if let bagID = selectedBagID {
+                    let contents = saddlebagContents[bagID] ?? []
+                    if !contents.isEmpty {
+                        Text("NELLA BISACCIA").font(.caption2.weight(.black)).tracking(1.2).foregroundStyle(gold)
+                        ForEach(contents) { object in
+                            cargoRow(object.name, icon: "arrow.up.left", action: {
+                                runCargo { try retrieveFromSaddlebag(object.id) }
+                            })
                         }
                     }
-                    .padding(8).background(.black.opacity(0.26), in: RoundedRectangle(cornerRadius: 10))
+                    let bagItemIDs = Set(saddlebagContents.values.flatMap { $0.map(\.id) })
+                    let available = carriedItems.filter { !bagItemIDs.contains($0.id) && $0.id != bagID }
+                    if !available.isEmpty {
+                        Text("DA RIPORRE").font(.caption2.weight(.black)).tracking(1.2).foregroundStyle(gold)
+                        ForEach(available) { object in
+                            cargoRow(object.name, icon: "arrow.down.right", action: {
+                                runCargo { try storeInSaddlebag(object.id, bagID) }
+                            })
+                        }
+                    }
                 }
             }
-            Text("Il carico resta nel contenitore scelto e viaggia con il cavallo.")
-                .font(.caption).foregroundStyle(gold)
         }
     }
 
-    private var feedbackCard: some View {
-        Label(feedback, systemImage: "text.bubble.fill")
-            .font(.callout.bold())
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(11)
-            .background(ink.opacity(0.83), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(gold.opacity(0.45)))
+    private func cargoRow(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+        } label: {
+            HStack {
+                Text(title).font(.caption)
+                Spacer()
+                Image(systemName: icon).foregroundStyle(gold)
+            }
+            .padding(.horizontal, 10)
+            .frame(minHeight: 39)
+            .background(.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 9))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var visitRecord: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("DIARIO DI STALLA", systemImage: "book.closed.fill")
+                .font(.system(size: 10, weight: .black, design: .serif))
+                .tracking(1.2)
+                .foregroundStyle(gold)
+            ForEach(Array(report.enumerated()), id: \.offset) { _, line in
+                Label(line, systemImage: "checkmark.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(paper.opacity(0.82))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(13)
+        .background(.black.opacity(0.20), in: RoundedRectangle(cornerRadius: 14))
     }
 
     @discardableResult
-    private func run(_ action: HorseCareAction, note: String) -> Bool {
+    private func finishCare(_ action: HorseCareAction, note: String) -> Bool {
         do {
             let result = try apply(action)
-            careActions += 1
-            feedback = result.isEmpty ? note : result
-            report.append(result.isEmpty ? note : result)
+            actionCount += 1
+            if let station { completed.insert(station) }
+            feedback = result
+            report.insert(note, at: 0)
             HapticManager.shared.buttonTap(settings: settings)
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) {
+                station = nil
+            }
             return true
         } catch {
             problem = error.localizedDescription
@@ -752,11 +732,11 @@ struct HorseGroomingView: View {
         }
     }
 
-    private func transfer(_ operation: () throws -> String) {
+    private func runCargo(_ operation: () throws -> String) {
         do {
-            let result = try operation()
-            feedback = result
-            report.append(result)
+            feedback = try operation()
+            actionCount += 1
+            report.insert(feedback, at: 0)
             HapticManager.shared.buttonTap(settings: settings)
         } catch {
             problem = error.localizedDescription
@@ -764,77 +744,75 @@ struct HorseGroomingView: View {
     }
 }
 
-private struct HorseCareTracePath {
-    let start: CGPoint
-    let end: CGPoint
-}
+private struct HorseCareStrokeChallenge: View {
+    let progress: Int
+    let count: Int
+    let gold: Color
+    let ink: Color
+    let onSwipe: (Bool) -> Void
 
-private struct HorseCareTrace: View {
-    let artwork: String
-    let path: HorseCareTracePath
-    let onSuccess: () -> Void
-    let onMiss: () -> Void
-    @GestureState private var cursor: CGPoint?
+    private let paper = Color(red: 0.96, green: 0.87, blue: 0.69)
 
     var body: some View {
-        GeometryReader { proxy in
-            let imageWidth = min(proxy.size.width, proxy.size.height * 1.5)
-            let imageHeight = imageWidth * 2 / 3
-            let origin = CGPoint(x: (proxy.size.width - imageWidth) / 2, y: (proxy.size.height - imageHeight) / 2)
-            let start = CGPoint(x: origin.x + path.start.x * imageWidth, y: origin.y + path.start.y * imageHeight)
-            let end = CGPoint(x: origin.x + path.end.x * imageWidth, y: origin.y + path.end.y * imageHeight)
-            let length = hypot(end.x - start.x, end.y - start.y)
-            let angle = atan2(end.y - start.y, end.x - start.x)
-            let trace = Path { line in line.move(to: start); line.addLine(to: end) }
-
-            ZStack {
-                Image(artwork).resizable().scaledToFit()
-                    .frame(width: imageWidth, height: imageHeight).position(x: proxy.size.width / 2, y: proxy.size.height / 2)
-                trace.stroke(.black.opacity(0.72), style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                trace.stroke(Color(red: 0.97, green: 0.86, blue: 0.65), style: StrokeStyle(lineWidth: 4, dash: [7, 6]))
-                Circle().fill(Color(red: 0.97, green: 0.72, blue: 0.37))
-                    .frame(width: 20, height: 20).overlay(Circle().stroke(.black, lineWidth: 2)).position(start)
-                Image(systemName: "scope").font(.title2).foregroundStyle(.white)
-                    .padding(5).background(.black.opacity(0.8), in: Circle()).position(end)
-                if let cursor {
-                    Image(systemName: "hand.point.up.fill").font(.title2).foregroundStyle(.white)
-                        .shadow(color: .black, radius: 3).position(cursor)
+        VStack(spacing: 8) {
+            GeometryReader { proxy in
+                let height = max(72, proxy.size.height)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 13).fill(ink)
+                    Path { path in
+                        path.move(to: CGPoint(x: 22, y: height / 2))
+                        path.addLine(to: CGPoint(x: proxy.size.width - 22, y: height / 2))
+                    }
+                    .stroke(gold.opacity(0.32), style: StrokeStyle(lineWidth: 12, lineCap: .round, dash: [8, 8]))
+                    .overlay {
+                        HStack {
+                            Image(systemName: "arrow.left").foregroundStyle(gold.opacity(0.75))
+                            Spacer()
+                            Image(systemName: "arrow.right").foregroundStyle(gold)
+                        }
+                        .padding(.horizontal, 22)
+                    }
+                    HStack(spacing: 6) {
+                        ForEach(0..<count, id: \.self) { index in
+                            Circle()
+                                .fill(index < progress ? gold : paper.opacity(0.24))
+                                .frame(width: 8, height: 8)
+                        }
+                    }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(10)
                 }
+                .contentShape(RoundedRectangle(cornerRadius: 13))
+                .gesture(
+                    DragGesture(minimumDistance: 14)
+                        .onEnded { value in
+                            let movedRight = value.translation.width > proxy.size.width * 0.38
+                            let stayedLevel = abs(value.translation.height) < height * 0.32
+                            onSwipe(movedRight && stayedLevel)
+                        }
+                )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Traccia della passata di spazzola")
+                .accessibilityHint("Trascina il dito da sinistra a destra seguendo la linea.")
+                .accessibilityAction { onSwipe(true) }
             }
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0)
-                .updating($cursor) { value, state, _ in state = value.location }
-                .onEnded { value in
-                    let delta = CGPoint(x: value.location.x - value.startLocation.x, y: value.location.y - value.startLocation.y)
-                    let along = delta.x * cos(angle) + delta.y * sin(angle)
-                    let tolerance = min(42, max(24, length * 0.34))
-                    let beginsOnTarget = hypot(value.startLocation.x - start.x, value.startLocation.y - start.y) <= tolerance
-                    let endsOnTarget = hypot(value.location.x - end.x, value.location.y - end.y) <= tolerance
-                    if beginsOnTarget && endsOnTarget && along >= length * 0.60 { onSuccess() }
-                    else { onMiss() }
-                })
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Segui la traccia illustrata dal punto iniziale al bersaglio")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { onSuccess() }
+            .frame(height: 78)
+
+            Button("Completa la passata guidata") { onSwipe(true) }
+                .font(.caption.bold())
+                .foregroundStyle(paper)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+                .buttonStyle(.plain)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(red: 0.94, green: 0.73, blue: 0.41)))
     }
 }
 
-private struct HorseCareButtonStyle: ButtonStyle {
-    let fill: Color?
-    let ink: Color
-
+private struct HorseCareTileStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, design: .serif).bold())
-            .foregroundStyle(fill == nil ? Color(red: 0.96, green: 0.87, blue: 0.69) : ink)
-            .padding(.horizontal, 10)
-            .background((fill ?? Color(red: 0.18, green: 0.11, blue: 0.07)).gradient,
-                        in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(red: 0.94, green: 0.73, blue: 0.41).opacity(0.6)))
-            .opacity(configuration.isPressed ? 0.72 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.82 : 1)
+            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
     }
 }

@@ -1,10 +1,15 @@
 import SwiftUI
 
+enum BaseManual {
+    static let cover = "CoverGDRManual"
+    static let website = URL(string: "https://www.frontiera1827.it")
+}
+
 /// Presenta il catalogo dei manuali e le relative copertine.
 struct ManualPageView: View {
     let onBack: () -> Void
 
-    @State private var showingUnavailableMessage = false
+    @Environment(\.openURL) private var openURL
 
     private let gold = Color(
         red: 0.88,
@@ -42,22 +47,17 @@ struct ManualPageView: View {
                             }
 
                             ManualShowcaseCard(
-                                coverName: "CoverGDRManual",
+                                coverName: BaseManual.cover,
                                 title: "MANUALE BASE",
-                                subtitle: "EDIZIONE PLAY TEST · AEGIS EDITORE",
+                                subtitle: "MANUALE DELLE REGOLE",
                                 description:
                                     "Le regole per creare il tuo protagonista, attraversare la Frontiera e vivere ogni scelta nel mondo di Frontiera 1827.",
                                 status: "GIOCO DI RUOLO WESTERN",
                                 actionTitle: "ACQUISTA IL MANUALE BASE",
                                 gold: gold
                             ) {
-                                withAnimation(.spring(response: 0.35)) {
-                                    showingUnavailableMessage = true
-                                }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                                    withAnimation(.easeOut(duration: 0.3)) {
-                                        showingUnavailableMessage = false
-                                    }
+                                if let url = BaseManual.website {
+                                    openURL(url)
                                 }
                             }
 
@@ -86,24 +86,6 @@ struct ManualPageView: View {
                     }
                 }
 
-                if showingUnavailableMessage {
-                    VStack {
-                        Text("LINK NON ANCORA DISPONIBILE")
-                            .font(.system(size: 13, weight: .bold, design: .serif))
-                            .tracking(1)
-                            .foregroundStyle(gold)
-                            .padding(.horizontal, GameLayout.inset)
-                            .padding(.vertical, 14)
-                            .background(Color.black.opacity(0.95))
-                            .overlay(RoundedRectangle(cornerRadius: 4).stroke(gold.opacity(0.8), lineWidth: 1))
-                            .shadow(color: .black.opacity(0.5), radius: 10, y: 5)
-
-                        Spacer()
-                    }
-                    .padding(.top, GameLayout.gap)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    .zIndex(1)
-                }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }

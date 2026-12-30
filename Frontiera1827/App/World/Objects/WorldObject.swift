@@ -141,6 +141,18 @@ struct WorldObject: Identifiable, Codable, Equatable {
         self.isDestroyed = isDestroyed
         self.createdAt = createdAt
         self.customProperties = customProperties
+        if let entry = WorldObjectCatalog.entry(for: self) {
+            let profile = entry.id.profile
+            if physicalProperties.massInGrams == nil { self.physicalProperties.massInGrams = profile.grams }
+            if physicalProperties.volumeInMilliliters == nil { self.physicalProperties.volumeInMilliliters = profile.volume }
+            if physicalProperties.requiredHands == 0 { self.physicalProperties.requiredHands = profile.hands }
+            if let storage = entry.id.storage, customProperties["storageClass"] == nil,
+                customProperties["containerType"] == nil {
+                self.customProperties["storageClass"] = storage.kind
+                self.customProperties["capacityMassGrams"] = customProperties["capacityMassGrams"] ?? String(storage.grams)
+                self.customProperties["capacityVolumeMilliliters"] = customProperties["capacityVolumeMilliliters"] ?? String(storage.volume)
+            }
+        }
     }
 
     var isOnGround: Bool {
@@ -278,6 +290,20 @@ enum WorldObjectCatalogID: String, Codable, CaseIterable {
     case campfire
     case woodenCrate
     case woodenBarrel
+    case landDeed
+    case woodenHorse
+    case rice
+    case potatoes
+    case driedApples
+    case carrots
+    case onions
+    case pumpkin
+    case lentils
+    case meal
+    case horse
+    case chest
+    case trout
+    case roastedTrout
 }
 
 struct WorldObjectCatalogEntry: Identifiable, Codable, Equatable {
@@ -368,6 +394,20 @@ struct WorldObjectCatalogEntry: Identifiable, Codable, Equatable {
 
 enum WorldObjectCatalog {
     static let all: [WorldObjectCatalogEntry] = [
+        entry(.landDeed, "Atto di proprietà", .other, "landDeed"),
+        entry(.woodenHorse, "Cavallino di legno", .other, "woodenHorse"),
+        entry(.rice, "Riso", .food, "rice"),
+        entry(.potatoes, "Patate", .food, "potatoes"),
+        entry(.driedApples, "Mele secche", .food, "driedApples"),
+        entry(.carrots, "Carote", .food, "carrots"),
+        entry(.onions, "Cipolle", .food, "onions"),
+        entry(.pumpkin, "Zucca", .food, "pumpkin"),
+        entry(.lentils, "Lenticchie", .food, "lentils"),
+        entry(.meal, "Pasto da campo", .food, "meal"),
+        entry(.horse, "Cavallo", .other, "horse"),
+        entry(.trout, "Trota", .food, "trout"),
+        entry(.roastedTrout, "Trota arrostita", .food, "roasted_trout"),
+        entry(.chest, "Baule della tenda", .container, "chest"),
         entry(.scarf, "Fazzoletto da collo", .accessory, "scarf"),
         entry(.shirt, "Camicia di lino", .clothing, "shirt"),
         entry(.coat, "Cappotto di lana", .clothing, "coat"),
@@ -413,7 +453,7 @@ enum WorldObjectCatalog {
         entry(.ammunitionPouch, "Borsa porta palle", .container, "ammunition_pouch"),
         entry(.ammunitionBox, "Scatola porta cartucce", .container, "ammunition_box"),
         entry(.waterskin, "Otre di pelle", .container, "waterskin"),
-        entry(.canteen, "Borraccia da campo", .drink, "canteen"),
+        entry(.canteen, "Borraccia da campo", .container, "canteen"),
         entry(.cookingPot, "Pentola di ghisa da campo", .tool, "cooking_pot"),
         entry(.fryingPan, "Padella di ferro", .tool, "frying_pan"),
         entry(.rope, "Corda di canapa", .tool, "rope"),
@@ -441,14 +481,14 @@ enum WorldObjectCatalog {
         entry(.tea, "Tè", .food, "tea"),
         entry(.salt, "Sale", .food, "salt"),
         entry(.sugar, "Zucchero", .food, "sugar"),
-        entry(.cleanWater, "Acqua potabile", .drink, "clean_water"),
+        entry(.cleanWater, "Acqua del torrente", .drink, "clean_water"),
         entry(.whiskey, "Whisky di segale", .drink, "whiskey"),
         entry(.hardtack, "Galletta secca da viaggio", .food, "hardtack"),
         entry(.cornmeal, "Farina di mais", .food, "cornmeal"),
         entry(.saltPork, "Carne di maiale sotto sale", .food, "salt_pork"),
 
-        entry(.axe, "Accetta da campo", .tool, "axe"),
-        entry(.hatchet, "Accetta pesante", .tool, "hatchet"),
+        entry(.axe, "Ascia pesante", .tool, "axe"),
+        entry(.hatchet, "Accetta da viaggio", .tool, "hatchet"),
         entry(.shovel, "Pala", .tool, "shovel"),
         entry(.hammer, "Martello", .tool, "hammer"),
         entry(.saw, "Sega", .tool, "saw"),
@@ -485,16 +525,26 @@ enum WorldObjectCatalog {
         entry(.woodenBarrel, "Barile di legno", .container, "wooden_barrel")
     ]
 
+    private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+
     static func entry(for object: WorldObject) -> WorldObjectCatalogEntry? {
         let explicitID = object.customProperties["objectID"]
             .flatMap(WorldObjectCatalogID.init(rawValue:))
 
         if let explicitID {
-            return all.first { $0.id == explicitID }
+            return byID[explicitID]
         }
 
         let key = object.customProperties["campObjectKey"] ?? ""
+        if key.hasPrefix("meal_") { return byID[.meal] }
         let keyMap: [String: WorldObjectCatalogID] = [
+            "lake_trout": .trout, "roasted_trout": .roastedTrout,
+            "starter_backpack": .backpack, "starter_satchel": .satchel,
+            "starter_hunting_knife": .huntingKnife, "starter_waterskin": .waterskin,
+            "starter_pistol": .pistol, "starter_key": .key, "starter_horse_oats": .oats,
+            "left_saddlebag": .saddlebag, "right_saddlebag": .saddlebag,
+            "horse_saddle": .saddle, "camp_horse": .horse, "camp_tent": .tent,
+            "tent_chest": .chest, "clean_water": .cleanWater, "dried_apples": .driedApples,
             "starter_scarf": .scarf,
             "starter_shirt": .shirt,
             "starter_coat": .coat,
@@ -504,7 +554,7 @@ enum WorldObjectCatalog {
             "starter_belt": .belt,
             "starter_holster": .holster,
             "camp_rifle": .rifle,
-            "camp_axe": .axe,
+            "camp_axe": .hatchet,
             "horse_oats": .oats,
             "water_flask": .canteen,
             "raw_meat": .rawVenison,
@@ -520,8 +570,8 @@ enum WorldObjectCatalog {
             "woodcutting_log": .woodLog
         ]
 
-        if let mappedID = keyMap[key] {
-            return all.first { $0.id == mappedID }
+        if let mappedID = keyMap[key] ?? WorldObjectCatalogID(rawValue: key) {
+            return byID[mappedID]
         }
 
         let normalizedName = object.name
@@ -542,7 +592,7 @@ enum WorldObjectCatalog {
             "scatola di munizioni": .ammunitionBox
         ]
         if let legacyID = legacyNameMap[normalizedName] {
-            return all.first { $0.id == legacyID }
+            return byID[legacyID]
         }
 
         return all.first {
@@ -565,5 +615,172 @@ enum WorldObjectCatalog {
             category: category,
             iconKey: iconKey
         )
+    }
+}
+
+extension WorldObjectCatalogID {
+    // Peso a vuoto in grammi e ingombro in ml. Il contenuto ha un peso proprio.
+    var profile: (grams: Double, volume: Double, hands: Int, tile: Int) {
+        switch self {
+        case .scarf: (90, 180, 1, 0)
+        case .shirt: (280, 750, 1, 1)
+        case .coat: (1800, 5000, 1, 2)
+        case .jeans: (620, 1500, 1, 3)
+        case .boots: (1450, 4500, 1, 4)
+        case .belt: (420, 650, 1, 5)
+        case .holster: (240, 450, 1, 6)
+        case .hat: (210, 1800, 1, 7)
+        case .gloves: (140, 350, 1, 8)
+        case .underwear: (140, 400, 1, 9)
+        case .rainCape: (1200, 3000, 1, 10)
+        case .woolBlanket: (1700, 6000, 1, 11)
+        case .waistcoat: (380, 950, 1, 12)
+        case .suspenders: (130, 220, 1, 13)
+        case .woolStockings: (120, 300, 1, 14)
+        case .rifle: (3200, 6000, 2, 15)
+        case .musket: (4400, 7000, 2, 16)
+        case .revolver: (1100, 1000, 1, 17)
+        case .pistol: (900, 800, 1, 18)
+        case .shotgun: (3400, 6500, 2, 19)
+        case .rifleCartridge: (24, 10, 1, 20)
+        case .pistolCartridge: (12, 8, 1, 21)
+        case .shotgunShell: (35, 16, 1, 22)
+        case .revolverCartridge: (15, 9, 1, 23)
+        case .gunpowder: (100, 140, 1, 24)
+        case .leadBall: (12, 2, 1, 25)
+        case .leadShot: (50, 10, 1, 26)
+        case .percussionCaps: (1, 1, 1, 27)
+        case .powderHorn: (280, 600, 1, 28)
+        case .ramrod: (180, 250, 1, 29)
+        case .replacementFlint: (18, 12, 1, 30)
+        case .bulletMold: (320, 180, 1, 31)
+        case .patchCloth: (4, 15, 1, 32)
+        case .leatherCartridgeBox: (350, 950, 1, 33)
+        case .knife: (150, 140, 1, 34)
+        case .huntingKnife: (320, 350, 1, 35)
+        case .backpack: (1200, 3500, 1, 36)
+        case .saddlebag: (900, 25000, 1, 37)
+        case .satchel: (650, 2000, 1, 38)
+        case .bedroll: (2300, 9500, 1, 39)
+        case .ammunitionPouch: (120, 400, 1, 40)
+        case .ammunitionBox: (150, 1000, 1, 41)
+        case .waterskin: (350, 1200, 1, 42)
+        case .canteen: (280, 1200, 1, 43)
+        case .cookingPot: (1150, 3500, 1, 44)
+        case .fryingPan: (980, 2500, 1, 45)
+        case .rope: (1200, 2300, 1, 46)
+        case .lantern: (780, 1450, 1, 47)
+        case .compass: (95, 85, 1, 48)
+        case .spyglass: (420, 480, 1, 49)
+        case .woodenCanteen: (450, 1400, 1, 50)
+        case .haversack: (540, 1600, 1, 51)
+        case .tinderbox: (150, 170, 1, 52)
+        case .tinCup: (110, 350, 1, 53)
+        case .candle: (80, 95, 1, 54)
+        case .pocketWatch: (85, 50, 1, 55)
+        case .sewingKit: (65, 95, 1, 56)
+        case .soap: (100, 100, 1, 57)
+        case .spoon: (28, 30, 1, 58)
+        case .oats: (650, 900, 1, 59)
+        case .rawVenison: (900, 900, 1, 60)
+        case .cookedVenison: (450, 480, 1, 61)
+        case .smokedMeat: (200, 250, 1, 62)
+        case .beans: (105, 140, 1, 63)
+        case .driedFruit: (80, 150, 1, 64)
+        case .bread: (400, 1200, 1, 65)
+        case .coffee: (100, 230, 1, 66)
+        case .tea: (40, 190, 1, 67)
+        case .salt: (60, 55, 1, 68)
+        case .sugar: (80, 95, 1, 69)
+        case .cleanWater: (1000, 1000, 0, 70)
+        case .whiskey: (900, 850, 1, 71)
+        case .hardtack: (100, 180, 1, 72)
+        case .cornmeal: (120, 200, 1, 73)
+        case .saltPork: (250, 260, 1, 74)
+        case .axe: (1900, 3200, 2, 75)
+        case .hatchet: (1100, 1600, 1, 76)
+        case .shovel: (2100, 4500, 2, 77)
+        case .hammer: (800, 650, 1, 78)
+        case .saw: (950, 1700, 2, 79)
+        case .fishingRod: (700, 2200, 2, 80)
+        case .matches: (18, 40, 1, 81)
+        case .dryBranch: (500, 1500, 1, 82)
+        case .woodLog: (3000, 8000, 2, 83)
+        case .choppedFirewood: (600, 3000, 1, 84)
+        case .dryLeaves: (150, 900, 1, 85)
+        case .firewood: (1800, 4800, 1, 86)
+        case .kindling: (250, 850, 1, 87)
+        case .leather: (400, 750, 1, 88)
+        case .cloth: (180, 500, 1, 89)
+        case .twine: (70, 180, 1, 90)
+        case .ironScrap: (650, 200, 1, 91)
+        case .nails: (60, 18, 1, 92)
+        case .medicinalHerbs: (35, 170, 1, 93)
+        case .bandage: (40, 120, 1, 94)
+        case .medicine: (120, 90, 1, 95)
+        case .tobacco: (40, 100, 1, 96)
+        case .map: (45, 90, 1, 97)
+        case .journal: (320, 510, 1, 98)
+        case .letter: (8, 12, 1, 99)
+        case .coin: (9, 2, 1, 100)
+        case .key: (38, 20, 1, 101)
+        case .horseBrush: (240, 470, 1, 102)
+        case .horseshoe: (420, 160, 1, 103)
+        case .saddle: (4000, 15000, 2, 104)
+        case .bridle: (950, 1800, 1, 105)
+        case .tent: (8000, 25000, 2, 106)
+        case .campfire: (12000, 35000, 0, 107)
+        case .woodenCrate: (4800, 25000, 2, 108)
+        case .woodenBarrel: (14000, 65000, 2, 109)
+        case .landDeed: (65, 130, 1, 110)
+        case .woodenHorse: (55, 85, 1, 111)
+        case .rice: (100, 130, 1, 112)
+        case .potatoes: (240, 300, 1, 113)
+        case .driedApples: (75, 160, 1, 114)
+        case .carrots: (150, 180, 1, 115)
+        case .onions: (130, 170, 1, 116)
+        case .pumpkin: (350, 420, 1, 117)
+        case .lentils: (110, 140, 1, 118)
+        case .meal: (450, 450, 1, 127)
+        case .trout: (550, 550, 1, 125)
+        case .roastedTrout: (400, 420, 1, 126)
+        case .horse: (450000, 480000, 0, 120)
+        case .chest: (4500, 30000, 2, 121)
+        }
+    }
+
+    var storage: (kind: String, grams: Int, volume: Int)? {
+        switch self {
+        case .waterskin, .canteen, .woodenCanteen: ("waterskin", 1000, 1000)
+        case .backpack: ("backpack", 12000, 18000)
+        case .satchel, .haversack: ("satchel", 5000, 7000)
+        case .saddlebag: ("saddlebag", 20000, 25000)
+        case .ammunitionBox, .leatherCartridgeBox: ("ammunitionBox", 2500, 1000)
+        case .ammunitionPouch: ("ammunitionPouch", 750, 350)
+        case .belt: ("belt", 5000, 5000)
+        case .holster: ("holster", 2000, 1500)
+        case .shirt: ("shirtPocket", 300, 250)
+        case .coat: ("coatPocket", 1500, 1000)
+        case .jeans: ("jeansPocket", 1000, 500)
+        case .boots: ("bootStorage", 500, 350)
+        case .chest: ("tentChest", 12000, 30000)
+        case .woodenCrate: ("crate", 25000, 20000)
+        case .woodenBarrel: ("barrel", 55000, 50000)
+        default: nil
+        }
+    }
+}
+
+extension WorldObject {
+    var isLooseWater: Bool {
+        category == .drink && (customProperties["waterMilliliters"] != nil
+            || customProperties["objectID"] == WorldObjectCatalogID.cleanWater.rawValue
+            || customProperties["campObjectKey"] == "clean_water" || name == "Acqua del torrente")
+    }
+
+    var isWaterVessel: Bool {
+        customProperties["storageClass"] == "waterskin"
+            || customProperties["containerType"] == "waterskin"
+            || WorldObjectCatalog.entry(for: self)?.id.storage?.kind == "waterskin"
     }
 }

@@ -5,17 +5,6 @@ struct NewGameStoryReaderView: View {
     let character: PlayerCharacter
     let onClose: () -> Void
 
-    @Environment(GameSettings.self) private var settings
-    @State private var showVoiceUpgradeAlert = false
-    @State private var pendingNarrationText = ""
-    @State private var currentChapter = 0
-    @State private var displayedText = ""
-    @State private var isTyping = true
-    @StateObject private var narration = StoryNarrationManager.shared
-
-    private let gold = FrontierPalette.gold
-    private let darkWood = FrontierPalette.ink
-
     private struct StoryChapter {
         let title: String
         let imageIndex: Int
@@ -32,95 +21,115 @@ struct NewGameStoryReaderView: View {
         let child = isFemaleCharacter ? "bambina" : "bambino"
         return [
             StoryChapter(
-                title: "L’ATTO DI SUO PADRE", imageIndex: 1,
+                title: "L’ATTO DI PROPRIETÀ", imageIndex: 1,
                 text: """
-                    La mattina in cui decise di partire, suo padre non mise in mano a \(name) denaro né promesse. consegnò a \(name) un atto di proprietà, piegato con cura e consumato agli angoli.
+                    La mattina della partenza, il padre di \(name) stende sul tavolo un foglio consumato agli angoli. Per tenerlo aperto deve posarci sopra entrambe le mani.
 
-                    «Questo terreno è tuo», disse. «È lontano, oltre Redstone County. C’è una radura ai margini del bosco. Non so cosa ne farai, ma almeno avrai un posto da cui cominciare.»
+                    «Oltre Redstone County c’è una radura. Da una parte il bosco, dall’altra un torrente. È tua.»
 
-                    Il nome di \(name) era scritto accanto a quello di suo padre. Per la prima volta, la Frontiera non sembrò soltanto una linea sulla carta.
+                    In fondo all’atto, accanto al nome di suo padre, \(name) legge il proprio.
+
+                    «E che cosa dovrei farne?»
+
+                    Il padre lascia che il foglio si richiuda. «Questo speravo me lo dicessi tu.»
                     """),
             StoryChapter(
-                title: "IL COMPAGNO DI UNA VITA", imageIndex: 2,
+                title: "UN VECCHIO AMICO", imageIndex: 2,
                 text: """
-                    Il cavallo attendeva nella stalla. Era lo stesso che \(name) aveva conosciuto da \(child): allora arrivava appena alla sua spalla e lasciava che intrecciasse fili d’erba nella criniera.
+                    Al primo cigolio della porta della stalla, il cavallo allunga il muso sopra il battente. \(name) gli offre il palmo aperto. Il fiato caldo solletica le dita.
 
-                    Erano cresciuti insieme. Il cavallo aveva accompagnato \(name) attraverso inverni, lavori e lunghe strade di campagna. Non servivano parole per sapere che sarebbe partito con \(name).
+                    Da \(child), \(name) doveva salire su uno sgabello per intrecciare fili d’erba in quella criniera. Il cavallo aspettava paziente, anche quando le trecce venivano storte.
 
-                    Una mano sul collo, un respiro caldo nel palmo. La strada avrebbe cambiato tutto il resto, ma quel legame sarebbe rimasto.
+                    Lo sgabello è ancora lì, in un angolo. Oggi basta allungare una mano.
                     """),
             StoryChapter(
-                title: "UNA CASA DA LASCIARE", imageIndex: 3,
+                title: "COSA PORTARE CON SÉ", imageIndex: 3,
                 text: """
-                    \(name) ripose l’atto nella bisaccia, avvolto in tela perché la pioggia non cancellasse il sigillo. Accanto mise poche cose utili e un piccolo ricordo di casa.
+                    \(name) avvolge l’atto in un pezzo di tela e lo infila nella bisaccia. Nello zaino trovano posto due scatole di munizioni. Al cinturone, la fondina con la pistola, il coltello e l’otre.
 
-                    Non partiva per fuggire da qualcuno. Partiva perché la vita conosciuta non bastava più, e perché quel pezzo di terra offriva a \(name) la possibilità di costruire qualcosa con le proprie mani.
+                    Sul tavolo rimane un cavallino di legno.
 
-                    Ogni oggetto scelto rendeva la decisione più concreta. Ogni cosa lasciata sul tavolo somigliava a un saluto.
+                    \(name) stringe le cinghie, solleva la bisaccia per sentirne il peso e la posa di nuovo. Scioglie la prima fibbia e infila il cavallino accanto all’atto.
                     """),
             StoryChapter(
-                title: "IL SALUTO", imageIndex: 4,
+                title: "SULLA SOGLIA", imageIndex: 4,
                 text: """
-                    Suo padre accompagnò \(name) alla porta. Non chiese a \(name) di restare. Sapeva che trattenere \(name) avrebbe trasformato l’affetto in una catena.
+                    «Hai preso tutto?»
 
-                    Si abbracciarono a lungo, senza cercare frasi abbastanza grandi da contenere quello che provavano. Poi il padre sistemò il colletto di \(name), come faceva quando era \(child).
+                    \(name) annuisce. Suo padre raddrizza una punta del colletto, poi l’altra, proprio come faceva un tempo. Quando ha finito, tiene ancora le mani sulle spalle di \(name).
 
-                    Il cavallo scalpitò piano fuori casa. \(name) montò in sella e guardò un’ultima volta la finestra. Suo padre era ancora sulla soglia.
+                    «Scrivimi quando arrivi.»
+
+                    Si abbracciano. Fuori, il cavallo raspa la terra con uno zoccolo. Dalla sella, prima di imboccare la strada, \(name) si volta. Il padre è ancora sulla soglia, con una mano alzata.
                     """),
             StoryChapter(
-                title: "VERSO UNA TERRA NUOVA", imageIndex: 5,
+                title: "OLTRE REDSTONE COUNTY", imageIndex: 5,
                 text: """
-                    La strada si aprì tra campi, boschi e colline. \(name) teneva l’atto al sicuro sotto il cappotto; il cavallo riconosceva il passo della sella e avanzava senza esitazione.
+                    Le case si fanno rade. Per un tratto la strada corre fra due steccati, poi finisce anche l’ultimo recinto e resta una pista nell’erba.
 
-                    Non sapeva ancora che cosa avrebbe trovato alla fine del percorso. Sapeva soltanto che la radura indicata da suo padre esisteva da qualche parte oltre quelle distese.
+                    Al passo del cavallo, \(name) comincia a comporre a mente la lettera per suo padre.
 
-                    Dietro di lui restava casa. Davanti, la Frontiera. Il vecchio compagno di viaggio era al suo fianco, come lo era stato per tutta la vita.
+                    «La terra è buona e la casa…»
+
+                    Scoppia a ridere. Ancora deve vedere il terreno e già ci ha costruito sopra una casa.
                     """)
-        ].map { chapter in
-            StoryChapter(
-                title: chapter.title,
-                imageIndex: chapter.imageIndex,
-                text: chapter.text
-            )
-        }
-    }
-
-    private var currentArtworkName: String {
-        "Prologue\(isFemaleCharacter ? "Female" : "Male")\(chapters[currentChapter].imageIndex)"
+        ]
     }
 
     var body: some View {
+        let pages = chapters
+        NarrativeReader(sequence: "IL LASCITO", chapters: pages.map {
+            NarrativeChapter(title: $0.title, text: $0.text)
+        }, onClose: onClose) { index in
+            Image("Prologue\(isFemaleCharacter ? "Female" : "Male")\(pages[index].imageIndex)")
+                .resizable()
+                .scaledToFit()
+        }
+    }
+}
+
+struct NarrativeChapter {
+    let title: String
+    let text: String
+}
+
+/// Lettore comune per le sequenze illustrate della partita.
+struct NarrativeReader<Artwork: View>: View {
+    let sequence: String
+    let chapters: [NarrativeChapter]
+    let onClose: () -> Void
+    @ViewBuilder let artwork: (Int) -> Artwork
+
+    @Environment(GameSettings.self) private var settings
+    @State private var showVoiceUpgradeAlert = false
+    @State private var pendingNarrationText = ""
+    @State private var currentChapter = 0
+    @State private var displayedText = ""
+    @State private var isTyping = true
+    @StateObject private var narration = StoryNarrationManager.shared
+
+    private let gold = FrontierPalette.gold
+    private let darkWood = FrontierPalette.ink
+
+    var body: some View {
         GeometryReader { geometry in
-            ZStack {
-                Color.black
-                    .ignoresSafeArea()
-
-                Image(currentArtworkName)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
-                    .ignoresSafeArea()
-
-                LinearGradient(
-                    colors: [.black.opacity(0.18), .clear, .black.opacity(0.12), .black.opacity(0.30)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
-
-                VStack(spacing: 10) {
-                    header
-                        .padding(.vertical, GameLayout.gap)
-                        .background(.black.opacity(0.65))
-                    Spacer(minLength: 0)
-                    storyPanel
-                        .frame(maxWidth: 560)
-                    Spacer(minLength: 0)
+            let wide = geometry.size.width > geometry.size.height
+            VStack(spacing: 0) {
+                header.padding(.vertical, 4)
+                if wide {
+                    HStack(spacing: 0) {
+                        artwork(currentChapter).frame(width: geometry.size.width * 0.39)
+                        storyPanel
+                    }
+                } else {
+                    artwork(currentChapter)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: geometry.size.height * 0.39)
+                    storyPanel.frame(maxWidth: 620)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
+            .background(FrontierPalette.pine.ignoresSafeArea())
         }
         .preferredColorScheme(.dark)
         .alert("MIGLIORA LA VOCE NARRANTE", isPresented: $showVoiceUpgradeAlert) {
@@ -168,7 +177,7 @@ struct NewGameStoryReaderView: View {
                     .overlay { Circle().stroke(gold.opacity(0.7), lineWidth: 1) }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Chiudi la storia e vai al campo")
+            .accessibilityLabel("Salta questa sequenza")
 
             Spacer()
 
@@ -177,7 +186,7 @@ struct NewGameStoryReaderView: View {
                     .font(.system(size: 18, weight: .bold, design: .serif))
                     .tracking(2)
                     .foregroundStyle(gold)
-                Text("UNA NUOVA STORIA")
+                Text("\(sequence)")
                     .font(.system(size: 9, weight: .bold, design: .serif))
                     .tracking(1.5)
                     .foregroundStyle(.white.opacity(0.85))
@@ -197,12 +206,7 @@ struct NewGameStoryReaderView: View {
     }
 
     private var storyPanel: some View {
-        VStack(spacing: 13) {
-            Text("CAPITOLO \(currentChapter + 1)")
-                .font(.system(size: 10, weight: .bold, design: .serif))
-                .tracking(2)
-                .foregroundStyle(gold.opacity(0.8))
-
+        VStack(spacing: 7) {
             Text(chapters[currentChapter].title)
                 .font(.system(size: 19, weight: .bold, design: .serif))
                 .tracking(0.8)
@@ -224,11 +228,9 @@ struct NewGameStoryReaderView: View {
                         .id("storyText")
                         .padding(.bottom, 12)
                 }
-                .frame(maxHeight: 250)
+                .frame(maxHeight: .infinity)
                 .onChange(of: displayedText) {
-                    withAnimation(.linear(duration: 0.08)) {
-                        proxy.scrollTo("storyText", anchor: .bottom)
-                    }
+                    proxy.scrollTo("storyText", anchor: isTyping ? .bottom : .top)
                 }
             }
 
@@ -271,7 +273,7 @@ struct NewGameStoryReaderView: View {
 
             HStack {
                 Button {
-                    if isTyping { showCompleteText() } else if currentChapter > 0 { currentChapter -= 1 }
+                    if isTyping { showCompleteText() } else if currentChapter > 0 { isTyping = true; currentChapter -= 1 }
                 } label: {
                     Text(isTyping ? "MOSTRA TUTTO" : "INDIETRO")
                         .font(.system(size: 11, weight: .bold, design: .serif))
@@ -279,6 +281,8 @@ struct NewGameStoryReaderView: View {
                         .foregroundStyle(gold)
                 }
                 .buttonStyle(.plain)
+
+                .disabled(!isTyping && currentChapter == 0)
 
                 Spacer()
 
@@ -288,7 +292,7 @@ struct NewGameStoryReaderView: View {
                             isTyping
                                 ? "AVANTI"
                                 : currentChapter == chapters.count - 1
-                                    ? "VAI AL VIAGGIO" : "PROSEGUI")
+                                    ? "CONTINUA" : "PROSEGUI")
                         Image(
                             systemName: currentChapter == chapters.count - 1 && !isTyping ? "checkmark" : "arrow.right")
                     }
@@ -303,8 +307,8 @@ struct NewGameStoryReaderView: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 20)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
         .background {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(.ultraThinMaterial.opacity(0.58))
@@ -377,6 +381,7 @@ struct NewGameStoryReaderView: View {
         if isTyping {
             showCompleteText()
         } else if currentChapter < chapters.count - 1 {
+            isTyping = true
             currentChapter += 1
         } else {
             closeReader()
@@ -388,14 +393,55 @@ struct NewGameStoryReaderView: View {
     }
 }
 
-struct RaduraArrivalStoryView: View {
+struct RanchSurveyStoryView: View {
     let characterName: String
     let isFemaleCharacter: Bool
     let onClose: () -> Void
 
-    @Environment(GameSettings.self) private var settings
-    @State private var displayedText = ""
-    @State private var isTyping = true
+    private var chapters: [NarrativeChapter] {
+        [
+            NarrativeChapter(
+                title: "Seguire l’acqua",
+                text: """
+                Scendendo da cavallo, \(characterName) percorre la radura senza fretta. Segue il torrente e osserva dove la corrente rallenta, dove la riva cede e dove il terreno resta asciutto.
+
+                L’acqua sarà indispensabile, ma costruire troppo vicino al greto sarebbe un rischio. Dopo una curva, il terreno sale dolcemente verso il margine del bosco. Da lì il torrente si vede ancora, senza sentirlo invadere il campo.
+                """
+            ),
+            NarrativeChapter(
+                title: "Misurare la radura",
+                text: """
+                \(characterName) attraversa il prato contando i passi. Il cavallo resta poco distante, libero di brucare. Una striscia d’erba più alta indica dove la terra trattiene l’umidità; le impronte, invece, restano asciutte sul rialzo.
+
+                Per la casa servirà un punto stabile, riparato dagli alberi e non troppo lontano dall’acqua. La stalla dovrà lasciare spazio al pascolo. Più in là ci sarà posto per un recinto e, un giorno, per un deposito.
+                """
+            ),
+            NarrativeChapter(
+                title: "Immaginare il ranch",
+                text: """
+                Dall’altura, \(characterName) guarda la radura e prova a metterla in ordine. Una casa sul terreno alto. Una stalla rivolta al prato. Un passaggio libero fra le due, così cavallo e persone potranno muoversi senza intralci.
+
+                Per segnare il primo punto, pianta un rametto nel terreno e si allontana di qualche passo. Per un momento riesce quasi a vedere travi, recinti e un tetto vero. Poi ripiega l’atto e lo rimette nella bisaccia.
+
+                Il progetto dovrà aspettare. Prima c’è un campo da montare e una notte da passare.
+                """
+            )
+        ]
+    }
+
+    var body: some View {
+        NarrativeReader(sequence: "IL SOPRALLUOGO", chapters: chapters, onClose: onClose) { index in
+            Image(index == 0 ? "RanchSurvey\(isFemaleCharacter ? "Female" : "Male")" : "RanchSurvey\(isFemaleCharacter ? "Female" : "Male")\(index + 1)")
+                .resizable()
+                .scaledToFit()
+        }
+    }
+}
+
+struct RaduraArrivalStoryView: View {
+    let characterName: String
+    let isFemaleCharacter: Bool
+    let onClose: () -> Void
 
     private var artworkName: String {
         "Prologue\(isFemaleCharacter ? "Female" : "Male")6"
@@ -403,127 +449,21 @@ struct RaduraArrivalStoryView: View {
 
     private var storyText: String {
         """
-        Il cavallo rallenta dove il sentiero si allarga. Davanti a \(characterName), tra i tronchi, si apre la radura descritta nell’atto.
+        Il cavallo rallenta. Fra due pini, quasi nascosto dalle felci, spunta un palo di confine.
 
-        Il sigillo di suo padre è ancora intatto. Le pieghe della carta indicano quel terreno senza lasciare dubbi: questa è la proprietà che suo padre ha affidato a \(characterName), il posto da cui la sua nuova vita può cominciare.
+        \(characterName) apre l’atto sulle ginocchia e segue col dito la riga che ormai conosce a memoria. «Dal palo di confine fra i pini fino alla riva del torrente.»
 
-        Non c’è una casa ad accogliere \(characterName). Ci sono erba alta, alberi, terra da conoscere e spazio per immaginare ciò che verrà. Il cavallo posa gli zoccoli sul prato e resta vicino al suo compagno di sempre.
+        Oltre gli alberi si apre una radura. Per un momento si sente soltanto il cavallo che strappa l’erba. Poi, dal fondo del prato, arriva il rumore dell’acqua.
 
-        \(characterName) ripone l’atto. La radura nel bosco è finalmente lì, davanti ai suoi occhi. Da qui comincia Frontiera 1827.
+        «È qui», mormora \(characterName). Il cavallo continua a brucare.
         """
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                Color.black.ignoresSafeArea()
-                Image(artworkName)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
-                    .ignoresSafeArea()
-                LinearGradient(
-                    colors: [.black.opacity(0.18), .clear, .black.opacity(0.78)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
-
-                VStack(spacing: 0) {
-                    Text("FRONTIERA 1827")
-                        .font(.system(size: 16, weight: .bold, design: .serif))
-                        .tracking(3)
-                        .foregroundStyle(FrontierPalette.gold)
-                        .padding(.top, 24)
-                    Spacer()
-                    VStack(spacing: 14) {
-                        Text("LA RADURA INDICATA DA SUO PADRE")
-                            .font(.system(size: 19, weight: .bold, design: .serif))
-                            .tracking(0.6)
-                            .foregroundStyle(FrontierPalette.gold)
-                            .multilineTextAlignment(.center)
-                        ScrollView(showsIndicators: false) {
-                            Text(displayedText)
-                                .font(.system(size: 15, design: .serif))
-                                .foregroundStyle(.white)
-                                .lineSpacing(6)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .frame(maxHeight: 230)
-                        HStack {
-                            if isTyping {
-                                Button(action: showCompleteText) {
-                                    Text("MOSTRA TUTTO")
-                                        .font(.system(size: 11, weight: .bold, design: .serif))
-                                        .tracking(1)
-                                        .foregroundStyle(FrontierPalette.gold)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            Spacer()
-                            Button {
-                                if isTyping {
-                                    showCompleteText()
-                                } else {
-                                    onClose()
-                                }
-                            } label: {
-                                Text(isTyping ? "AVANTI" : "ENTRA NELLA RADURA")
-                                    .font(.system(size: 12, weight: .bold, design: .serif))
-                                    .tracking(1)
-                                    .foregroundStyle(FrontierPalette.ink)
-                                    .padding(.horizontal, 18)
-                                    .padding(.vertical, 12)
-                                    .background(FrontierPalette.gold, in: RoundedRectangle(cornerRadius: 4))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(22)
-                    .frame(maxWidth: 560)
-                    .background(.black.opacity(0.76), in: RoundedRectangle(cornerRadius: 18))
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(FrontierPalette.gold.opacity(0.62)))
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 24)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .frame(width: geometry.size.width, height: geometry.size.height)
+        NarrativeReader(sequence: "L’ARRIVO", chapters: [NarrativeChapter(title: "La radura del bosco", text: storyText)], onClose: onClose) { index in
+            Image(artworkName)
+                .resizable()
+                .scaledToFit()
         }
-        .preferredColorScheme(.dark)
-        .onAppear {
-            AudioManager.shared.beginGameplay(settings: settings)
-        }
-        .onDisappear {
-            AudioManager.shared.endNativeStory(settings: settings)
-        }
-        .task {
-            await animateText()
-        }
-    }
-
-    @MainActor
-    private func animateText() async {
-        displayedText = ""
-        isTyping = true
-
-        for character in storyText {
-            guard !Task.isCancelled, isTyping else { return }
-            displayedText.append(character)
-            do {
-                try await Task.sleep(for: .milliseconds(60))
-            } catch {
-                return
-            }
-        }
-
-        guard !Task.isCancelled else { return }
-        isTyping = false
-    }
-
-    private func showCompleteText() {
-        displayedText = storyText
-        isTyping = false
     }
 }

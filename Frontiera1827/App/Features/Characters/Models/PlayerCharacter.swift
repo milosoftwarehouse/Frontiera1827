@@ -62,6 +62,57 @@ struct CharacterJournalEntry: Identifiable, Codable, Equatable {
 }
 
 /// Riunisce identità, attributi, abilità, diario e condizioni del protagonista.
+enum StoryQuest: String, Codable, Identifiable {
+    case messengerLetter
+    case ranch
+
+    var id: String { rawValue }
+
+    func title(isFemale: Bool) -> String {
+        switch self {
+        case .messengerLetter: isFemale ? "Dolce Ector" : "Dolce Jessie"
+        case .ranch: "Un posto da chiamare casa"
+        }
+    }
+
+    func summary(isFemale: Bool) -> String {
+        switch self {
+        case .messengerLetter:
+            let sender = isFemale ? "Ector Douglas" : "Jessie Cooper"
+            return "Un messaggero ti ha consegnato una lettera di \(sender). Dopo tanti anni, ti invita a Pine Ridge. Puoi rileggere la lettera nell’inventario."
+        case .ranch:
+            return "L’atto lasciato da tuo padre ti assegna un terreno nella radura. Prima di iniziare i lavori, il possesso deve essere registrato a Dunston."
+        }
+    }
+
+    var objective: String {
+        objective(afterCompletedSteps: 0)
+    }
+
+    func objective(afterCompletedSteps: Int) -> String {
+        switch self {
+        case .messengerLetter: "Raggiungi Pine Ridge"
+        case .ranch:
+            afterCompletedSteps == 0
+                ? "Vai a Dunston e registra l’atto presso l’ufficio dello sceriffo"
+                : "Atto registrato. Le prossime tappe della costruzione del ranch verranno indicate qui."
+        }
+    }
+}
+
+struct QuestEntry: Codable, Identifiable {
+    let quest: StoryQuest
+    var isCompleted = false
+    var completedSteps: Int? = nil
+
+    var id: StoryQuest { quest }
+    var objective: String { quest.objective(afterCompletedSteps: completedSteps ?? 0) }
+
+    mutating func completeCurrentStep() {
+        completedSteps = (completedSteps ?? 0) + 1
+    }
+}
+
 struct PlayerCharacter: Identifiable, Codable {
 
     let id: UUID
@@ -82,6 +133,27 @@ struct PlayerCharacter: Identifiable, Codable {
 
     var experiencePoints: Int
     var dollars: Int
+
+    private(set) var quests: [QuestEntry] = []
+
+    var hasMessengerLetter: Bool {
+        quests.contains { $0.quest == .messengerLetter }
+    }
+
+    mutating func startQuest(_ quest: StoryQuest) {
+        guard !quests.contains(where: { $0.quest == quest }) else { return }
+        quests.insert(QuestEntry(quest: quest), at: 0)
+    }
+
+    mutating func completeQuest(_ quest: StoryQuest) {
+        guard let index = quests.firstIndex(where: { $0.quest == quest }) else { return }
+        quests[index].isCompleted = true
+    }
+
+    mutating func completeCurrentQuestStep(_ quest: StoryQuest) {
+        guard let index = quests.firstIndex(where: { $0.quest == quest && !$0.isCompleted }) else { return }
+        quests[index].completeCurrentStep()
+    }
 
     var journalEntries: [CharacterJournalEntry]
     var encounteredCharacters: [String]
@@ -234,6 +306,7 @@ struct PlayerCharacter: Identifiable, Codable {
         case abilities
         case experiencePoints
         case dollars
+        case quests
         case journalEntries
         case encounteredCharacters
         case visitedLocations
@@ -314,6 +387,11 @@ struct PlayerCharacter: Identifiable, Codable {
             ) ?? 0
 
         dollars = max(0, try container.decodeIfPresent(Int.self, forKey: .dollars) ?? 0)
+
+        // Prima del diario missioni la consegna era registrata solo nelle preferenze.
+        quests = try container.decodeIfPresent([QuestEntry].self, forKey: .quests)
+            ?? (UserDefaults.standard.bool(forKey: "frontiera1827.openingMessengerStorySeen")
+                ? [QuestEntry(quest: .messengerLetter)] : [])
 
         journalEntries =
             try container.decodeIfPresent(

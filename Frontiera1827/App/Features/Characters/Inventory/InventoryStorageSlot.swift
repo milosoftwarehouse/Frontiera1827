@@ -19,9 +19,9 @@ enum InventoryStorageSlots {
     static func equipmentDestination(for object: WorldObject) -> String? {
         if let slot = bodySlot(for: object) { return slot }
         switch WorldObjectCatalog.entry(for: object)?.id {
-        case .rifle, .shotgun: return "shoulderSling"
+        case .rifle, .musket, .shotgun: return "shoulderSling"
         case .pistol, .revolver: return "holster"
-        case .holster, .knife, .huntingKnife, .waterskin, .canteen, .lantern: return "belt"
+        case .holster, .knife, .huntingKnife, .waterskin, .canteen, .woodenCanteen, .lantern: return "belt"
         default: return nil
         }
     }
@@ -44,17 +44,27 @@ enum InventoryStorageSlots {
 
     static func compartment(of item: WorldObject, in container: WorldObject) -> String? {
         let slots = slots(for: container)
+        if isDocument(item), slots.contains(where: { $0.id == "documents" }) { return "documents" }
         if let saved = item.customProperties["storageCompartment"],
             slots.contains(where: { $0.id == saved })
         {
             return saved
         }
+        if isDocument(item), slots.contains(where: { $0.id == "documents" }) { return "documents" }
         return slots.first { canStore(item, in: container, compartment: $0.id) }?.id ?? slots.first?.id
     }
 
+    private static func isDocument(_ item: WorldObject) -> Bool {
+        switch WorldObjectCatalog.entry(for: item)?.id {
+        case .letter, .landDeed, .map: return true
+        default: return false
+        }
+    }
+
     private static let pocketSizedCatalogIDs: Set<WorldObjectCatalogID> = [
-        .pistolCartridge, .revolverCartridge, .shotgunShell,
+        .rifleCartridge, .pistolCartridge, .revolverCartridge, .shotgunShell,
         .leadBall, .leadShot, .percussionCaps,
+        .landDeed, .woodenHorse, .letter, .map, .pocketWatch, .sewingKit, .replacementFlint,
         .coin, .key, .bandage, .medicine, .tobacco,
         .medicinalHerbs, .matches, .compass, .driedFruit, .salt, .sugar
     ]
@@ -66,6 +76,13 @@ enum InventoryStorageSlots {
         let mass = item.physicalProperties.massInGrams ?? 0
         let catalogID = WorldObjectCatalog.entry(for: item)?.id
 
+        guard item.id != container.id, !item.isDestroyed, !container.isDestroyed else { return false }
+        if let limit = Double(container.customProperties["capacityMassGrams"] ?? ""), mass > limit { return false }
+        if let limit = Double(container.customProperties["capacityVolumeMilliliters"] ?? ""), volume > limit { return false }
+        if item.isLooseWater || container.isWaterVessel {
+            let amount = Double(item.customProperties["waterMilliliters"] ?? "") ?? volume
+            return item.isLooseWater && container.isWaterVessel && amount > 0 && amount <= 1000
+        }
         if let magazine = magazine(for: container) {
             return catalogID == magazine.cartridge && item.quantity == 1
         }
@@ -78,20 +95,24 @@ enum InventoryStorageSlots {
             return catalogID == .tent
         case "ammunitionBox", "ammunitionPouch":
             return item.category == .ammunition
-        case "waterskin":
-            return item.category == .drink && volume <= 1_200
         case "tentChest":
             let category = WorldObjectCatalog.entry(for: item)?.category
             return item.category != .furniture && item.category != .food && item.category != .drink
                 && category != .food && category != .drink
         case "backpack", "saddlebag", "satchel":
-            return item.category != .furniture
+            switch catalogID {
+            case .rifle, .musket, .shotgun, .shovel, .fishingRod, .ramrod, .saddle, .horse,
+                 .chest, .woodenBarrel, .woodenCrate, .campfire, .tent: return false
+            case .backpack, .satchel, .saddlebag: return false
+            case .woodLog, .axe, .saw: return storageClass != "satchel"
+            default: return item.category != .furniture
+            }
         case "holster":
             return (catalogID == .pistol || catalogID == .revolver) && volume <= 1_500 && mass <= 2_000
         case "belt":
             return
                 (catalogID == .holster || catalogID == .knife || catalogID == .huntingKnife || catalogID == .waterskin
-                || catalogID == .canteen || catalogID == .lantern) && volume <= 1_500 && mass <= 2_000
+                || catalogID == .canteen || catalogID == .woodenCanteen || catalogID == .lantern) && volume <= 1_500 && mass <= 2_000
         case "shirtPocket", "coatPocket", "jeansPocket":
             let pocketVolumeLimit = storageClass == "jeansPocket" ? 500.0 : 600.0
             return catalogID.map(pocketSizedCatalogIDs.contains) == true && volume <= pocketVolumeLimit && mass <= 1_000
@@ -117,6 +138,9 @@ enum InventoryStorageSlots {
         compartment: String
     ) -> Bool {
         guard canStore(item, in: container) else { return false }
+        if (container.customProperties["storageClass"] ?? container.customProperties["containerType"]) == "satchel" {
+            return compartment == "documents" ? isDocument(item) : compartment == "unico" && !isDocument(item)
+        }
         if let magazine = magazine(for: container) {
             return (1...magazine.capacity).contains { compartment == "round_\($0)" }
         }
@@ -132,7 +156,7 @@ enum InventoryStorageSlots {
         case "fodero_coltello":
             return catalogID == .knife || catalogID == .huntingKnife
         case "gancio":
-            return catalogID == .waterskin || catalogID == .canteen || catalogID == .lantern
+            return catalogID == .waterskin || catalogID == .canteen || catalogID == .woodenCanteen || catalogID == .lantern
         default:
             return false
         }
@@ -149,8 +173,13 @@ enum InventoryStorageSlots {
             return [InventoryStorageSlot(id: "unico", title: "Baule della tenda")]
         case "backpack":
             return [InventoryStorageSlot(id: "unico", title: "Zaino")]
-        case "saddlebag", "satchel":
-            return [InventoryStorageSlot(id: "unico", title: "Bisaccia personale")]
+        case "saddlebag": return [InventoryStorageSlot(id: "unico", title: object.name)]
+        case "waterskin": return [InventoryStorageSlot(id: "unico", title: "Acqua · 1 litro")]
+        case "satchel":
+            return [
+                InventoryStorageSlot(id: "unico", title: "Bisaccia personale"),
+                InventoryStorageSlot(id: "documents", title: "Lettere e Documenti")
+            ]
         case "horseSaddle":
             return [InventoryStorageSlot(id: "tenda", title: "Tenda")]
         case "ammunitionBox":

@@ -15,6 +15,20 @@ final class AudioManager {
         case silent
     }
 
+    // AVAudioPlayer mantiene un riferimento debole al delegato.
+    private final class MemoryDelegate: NSObject, AVAudioPlayerDelegate {
+        let onFinish: @MainActor @Sendable () -> Void
+
+        init(onFinish: @escaping @MainActor @Sendable () -> Void) {
+            self.onFinish = onFinish
+        }
+
+        nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+            Task { @MainActor [weak self] in self?.onFinish() }
+        }
+    }
+
+    private var memoryDelegate: MemoryDelegate?
     private var audioPlayer: AVAudioPlayer?
     private var typewriterPlayer: AVAudioPlayer?
     private var currentMode: AudioMode = .silent
@@ -200,7 +214,8 @@ final class AudioManager {
     func beginMemorySequence(
         named resourceName: String,
         settings: GameSettings,
-        fallbackDuration: TimeInterval = 168.515917
+        fallbackDuration: TimeInterval = 168.515917,
+        onFinish: @escaping @MainActor @Sendable () -> Void = {}
     ) -> TimeInterval {
         currentMode = .horseMemory
         stopMusic()
@@ -211,10 +226,15 @@ final class AudioManager {
         do {
             configureAudioSession()
             let player = try AVAudioPlayer(contentsOf: url)
+            memoryDelegate = MemoryDelegate(onFinish: onFinish)
+            player.delegate = memoryDelegate
             player.numberOfLoops = 0
             player.volume = settings.musicEnabled ? Float(settings.musicVolume) * 0.85 : 0
             player.prepareToPlay()
-            if settings.musicEnabled { player.play() }
+            if settings.musicEnabled && !player.play() {
+                memoryDelegate = nil
+                return player.duration
+            }
             audioPlayer = player
             return player.duration
         } catch {
@@ -445,6 +465,7 @@ final class AudioManager {
     }
 
     private func stopMusic() {
+        memoryDelegate = nil
         audioPlayer?.stop()
         audioPlayer = nil
     }

@@ -6,9 +6,9 @@ enum TutorialStep: Int, CaseIterable {
     case rifle = 6, practice = 28, hunt = 7
     case water = 9, cook = 10, decant = 29
     case cargo = 12, groom = 30, deposit = 14, recover = 31, stowAxe = 15
-    case tent = 17, chest = 18, dress = 32, scarf = 19, wear = 33, reload = 34, exit = 20
+    case tent = 17, chest = 18, inventory = 19, exit = 20
     case thoughts = 21, status = 22, sheet = 23, rest = 24, wake = 25
-    case pack = 26, map = 27, route = 35
+    case pack = 26, map = 27, route = 35, mission = 36
 
     static func restore(_ id: Int) -> TutorialStep? {
         // Le vecchie schermate di sola apertura ora fanno parte della prova successiva.
@@ -19,6 +19,7 @@ enum TutorialStep: Int, CaseIterable {
         case 11: .cargo
         case 13: .deposit
         case 16: .tent
+        case 32, 33, 34: .inventory
         default: TutorialStep(rawValue: id)
         }
     }
@@ -32,21 +33,25 @@ enum TutorialStep: Int, CaseIterable {
         case .rifle, .practice, .hunt: .hunt
         case .water, .cook, .decant: .meal
         case .cargo, .groom, .deposit, .recover, .stowAxe: .supplies
-        case .tent, .chest, .dress, .scarf, .wear, .reload, .exit: .shelter
+        case .tent, .chest, .inventory, .exit: .shelter
         case .thoughts, .status, .sheet, .rest, .wake: .health
-        case .pack, .map, .route: .journey
+        case .pack, .map, .route, .mission: .journey
         }
+    }
+
+    var requiresTravelScene: Bool {
+        self == .map || self == .route || self == .mission
     }
 
     var insideTent: Bool {
         switch self {
-        case .chest, .dress, .scarf, .wear, .reload, .exit, .wake: true
+        case .chest, .inventory, .exit, .wake: true
         default: false
         }
     }
 
-    var chestLesson: Bool { self == .chest || self == .dress }
-    var inventoryLesson: Bool { self == .scarf || self == .wear || self == .reload }
+    var chestLesson: Bool { self == .chest }
+    var inventoryLesson: Bool { self == .inventory }
 }
 
 enum TutorialChapter: Int, CaseIterable, Identifiable {
@@ -205,7 +210,7 @@ struct TutorialWelcomeView: View {
                         }
                     VStack(alignment: .leading, spacing: 15) {
                         Text("Il tuo primo campo, \(name)").font(.title2.bold())
-                        Text("Segui i cerchi dorati nella radura e completa ogni passaggio. Tocca la guida in alto per rileggere l’istruzione o consultare l’indice.")
+                        Text("Scegli di volta in volta il comando indicato nella guida. Ti accompagnerà dal primo fuoco alla prima missione. Tocca la guida in alto per rileggere l’istruzione o consultare l’indice.")
                         Divider()
                         TutorialChapters()
                         Divider()
