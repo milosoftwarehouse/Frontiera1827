@@ -5,34 +5,45 @@ import Foundation
 @MainActor
 final class TrailHoofbeats {
     private var player: AVAudioPlayer?
+    private var hardSurface: Bool?
+    private static let cycleDuration = 4.0 / 3.0
+    private static let softSound = render(hard: false)
+    private static let hardSound = render(hard: true)
 
     func stop() {
         player?.stop()
         player = nil
     }
 
-    func update(on landscape: TrailLandscape, phase: TimeInterval, settings: GameSettings) {
-        guard settings.soundEffectsEnabled, settings.soundEffectsVolume > 0 else {
+    func synchronize(on landscape: TrailLandscape?, rapid: Bool, volume: Double) {
+        guard let landscape, volume > 0 else {
             stop()
             return
         }
-        guard player?.isPlaying == true else {
-            play(on: landscape, phase: phase, settings: settings)
-            return
+        let hard = landscape == .bridge || landscape == .pass || landscape == .canyon
+        if hardSurface != hard || player?.isPlaying != true {
+            // Conserva la cadenza al cambio di fondo, riparti sul primo appoggio dopo una pausa.
+            let phase = player?.currentTime ?? 0
+            let data = hard ? Self.hardSound : Self.softSound
+            stop()
+            player = try? AVAudioPlayer(data: data)
+            hardSurface = hard
+            player?.numberOfLoops = -1
+            player?.enableRate = true
+            player?.prepareToPlay()
+            player?.currentTime = phase
         }
-        player?.volume = Float(settings.soundEffectsVolume) * 0.38
+        player?.volume = Float(volume) * 0.38
+        player?.rate = rapid ? 1.5 : 1
+        if player?.isPlaying != true { player?.play() }
     }
 
-    func play(on landscape: TrailLandscape, phase: TimeInterval = 0, settings: GameSettings) {
-        stop()
-        guard settings.soundEffectsEnabled, settings.soundEffectsVolume > 0 else { return }
+    private static func render(hard: Bool) -> Data {
         let rate = 22050
-        let cycleDuration = 7.0
         let frames = Int(Double(rate) * cycleDuration)
-        let hard = landscape == .bridge || landscape == .pass || landscape == .canyon
         var pcm = [Double](repeating: 0, count: frames)
         var seed: UInt32 = 1827
-        let onsets = (0..<21).map { Double($0) * cycleDuration / 21 }
+        let onsets = [0.0, 0.30, 0.67, 0.97]
         for (index, onset) in onsets.enumerated() {
             let start = Int(onset * Double(rate))
             let pitch = (hard ? 143.0 : 98.0) + Double(index % 4) * 7
@@ -65,11 +76,6 @@ final class TrailHoofbeats {
         data.append(contentsOf: "data".utf8)
         append(UInt32(frames * 2))
         for sample in pcm { append(Int16(max(-1, min(1, sample)) * 24000)) }
-        player = try? AVAudioPlayer(data: data)
-        player?.numberOfLoops = -1
-        player?.volume = Float(settings.soundEffectsVolume) * 0.38
-        player?.prepareToPlay()
-        player?.currentTime = phase.truncatingRemainder(dividingBy: cycleDuration)
-        player?.play()
+        return data
     }
 }

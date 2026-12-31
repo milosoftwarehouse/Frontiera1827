@@ -425,6 +425,7 @@ struct IdleSceneView<Portrait: View, Clearing: View>: View {
         }
         return AnyView(JourneyView(
             playerPortrait: playerPortrait,
+            isFemale: isFemaleCharacter,
             book: journal,
             status: status,
             advance: advanceJourney,

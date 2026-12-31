@@ -183,7 +183,6 @@ extension Journey {
     var passage: String {
         let line = landscape.passages[passageIndex]
         if chapter == 0 { return "Stringi il sottopancia e prendi la via di \(goal). " + line }
-        if isEncounter { return encounter.opening }
         if chapter == chapters - 1 { return line + " Oltre la curva, la pista scende verso \(goal)." }
         return line
     }

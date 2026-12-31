@@ -2,6 +2,7 @@ import SwiftUI
 
 struct JourneyView<Portrait: View>: View {
     let playerPortrait: Portrait
+    let isFemale: Bool
     @State private var book: Journey
     @State private var status: TrailStatus
     let advance: (Int, JourneyStep) throws -> (Journey, TrailStatus)
@@ -10,11 +11,12 @@ struct JourneyView<Portrait: View>: View {
     let enter: ((String) -> Void)?
     let onRunningChange: (Bool) -> Void
 
-    init(playerPortrait: Portrait, book: Journey, status: TrailStatus, advance: @escaping (Int, JourneyStep) throws -> (Journey, TrailStatus),
+    init(playerPortrait: Portrait, isFemale: Bool, book: Journey, status: TrailStatus, advance: @escaping (Int, JourneyStep) throws -> (Journey, TrailStatus),
          pause: @escaping (JourneyResumePoint) throws -> Void,
          stop: @escaping () -> Void, enter: ((String) -> Void)?,
          onRunningChange: @escaping (Bool) -> Void = { _ in }) {
         self.playerPortrait = playerPortrait
+        self.isFemale = isFemale
         _book = State(initialValue: book)
         _status = State(initialValue: status)
         self.advance = advance
@@ -76,9 +78,15 @@ struct JourneyView<Portrait: View>: View {
 
     private var remaining: Int { max(0, book.minutes - book.elapsed - Int(partialMinute)) }
 
-    private var hoofbeatPhase: TimeInterval {
-        guard book.minutesPerSecond > 0 else { return 0 }
-        return partialMinute / book.minutesPerSecond
+    private struct RidingAudio: Equatable {
+        let landscape: TrailLandscape?
+        let rapid: Bool
+        let volume: Double
+    }
+
+    private var ridingAudio: RidingAudio {
+        RidingAudio(landscape: running && !book.aboardFerry ? book.landscape : nil,
+                    rapid: rapid, volume: settings.soundEffectsEnabled ? settings.soundEffectsVolume : 0)
     }
 
     private var paceLabel: String {
@@ -105,6 +113,79 @@ struct JourneyView<Portrait: View>: View {
         } catch { problem = error.localizedDescription }
     }
 
+    // La scoperta appartiene ancora alla tappa appena conclusa.
+    private var ridingChapter: Int { discovery ? max(0, book.chapter - 1) : book.chapter }
+
+    private var ridingLandscape: TrailLandscape {
+        guard discovery else { return book.landscape }
+        let fraction = (Double(ridingChapter) + 0.5) / Double(book.chapters)
+        return TrailLandscape(at: CountyRoads.position(on: book.path, fraction: fraction))
+    }
+
+    private var rider: TravelArtwork {
+        // La stessa tappa conserva la vignetta anche dopo una sosta.
+        let seed = Int(book.id.uuid.0) + ridingChapter
+        let sheet: Int
+        if status.night {
+            sheet = 3
+        } else if seed.isMultiple(of: 3) {
+            sheet = 0
+        } else {
+            switch ridingLandscape {
+            case .forest, .bridge, .marsh: sheet = 1
+            case .pass, .prairie, .canyon: sheet = 2
+            }
+        }
+        let mounted = isFemale ? [1, 2, 3, 4, 7, 8, 9, 11, 12, 13, 15] : [1, 2, 3, 4, 7, 8, 9, 11, 13, 14]
+        let index = sheet == 0 ? mounted[seed % mounted.count] : seed % 16
+        return TravelArtwork((isFemale ? "TrailRiderFemale" : "TrailRiderMale") + String(sheet), index)
+    }
+
+    private var routePanel: some View {
+        GeometryReader { proxy in
+            HStack(spacing: 6) {
+                JourneyMap(path: book.path, progress: reduceMotion ? book.progress : progress)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if book.ferryStage(at: ridingChapter) == nil {
+                    let side = min(proxy.size.height, proxy.size.width * 0.43)
+                    TravelPainting(art: rider)
+                        .frame(width: side, height: side)
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                        .id(rider.sheet + String(rider.index))
+                        .transition(.opacity)
+                        .inspectPainting(rider, caption: ridingLandscape.title) { examining = $0 }
+                }
+            }
+        }
+    }
+
+    private var storyPanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(book.finished ? "A DESTINAZIONE" : discovery ? "SCOPERTA" : book.waitingForChoice ? "INCONTRO" : "TAPPA \(book.chapter + 1) DI \(book.chapters)")
+                Spacer()
+                Text(status.date == nil ? status.time : displayStatus.arrival(after: 0)).monospacedDigit()
+            }
+            .font(.caption.bold()).foregroundStyle(gold)
+            HStack(spacing: 12) {
+                TravelPainting(art: painting)
+                    .frame(width: 92, height: 92)
+                    .overlay(status.night ? Color.indigo.opacity(0.32) : .clear)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .inspectPainting(painting, caption: caption) { examining = $0 }
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(book.finished ? "Alle porte di \(book.goal)" : illustrationID.map { TrailStory.story($0).title } ?? book.chapterTitle)
+                        .font(.headline)
+                    Text(status.weather).font(.caption).foregroundStyle(gold)
+                }
+            }
+            Text(caption).font(.callout).lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(12)
+        .background(TrailPalette.panel, in: RoundedRectangle(cornerRadius: 12))
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
@@ -123,45 +204,31 @@ struct JourneyView<Portrait: View>: View {
                 }
             }
             .padding(.horizontal).padding(.vertical, 8)
-            ScrollView {
-                VStack(spacing: 12) {
-                    TravelPainting(art: painting, ratio: 1.65)
-                        .overlay(status.night ? Color.indigo.opacity(0.32) : .clear)
-                        .overlay(alignment: .bottomLeading) {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(status.weather).font(.caption.bold())
-                                Text(book.finished ? "Alle porte di \(book.goal)" : illustrationID.map { TrailStory.story($0).title } ?? book.chapterTitle)
-                                    .font(.title2.bold())
+            GeometryReader { proxy in
+                let wide = proxy.size.width > proxy.size.height * 1.3
+                let layout = wide ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 8))
+                layout {
+                    if !book.finished {
+                        routePanel
+                            .frame(width: wide ? proxy.size.width * 0.4 : nil,
+                                   height: wide ? nil : min(210, proxy.size.height * 0.32))
+                    }
+                    ScrollView {
+                        VStack(spacing: 8) {
+                            storyPanel
+                            if let problem { Text(problem).foregroundStyle(gold) }
+                            if !book.finished {
+                                RouteMetrics(kilometers: CountyRoads.length(book.path) * (1 - progress),
+                                             minutes: remaining, status: displayStatus)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding().padding(.top, 20)
-                            .background(LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .top, endPoint: .bottom))
+                            TrailVitals(status: status)
                         }
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
-                        .inspectPainting(painting, caption: caption) { examining = $0 }
-                    HStack {
-                        Text(book.finished ? "A DESTINAZIONE" : discovery ? "SCOPERTA" : book.waitingForChoice ? "INCONTRO" : "TAPPA \(book.chapter + 1) DI \(book.chapters)")
-                        Spacer()
-                        Text(status.date == nil ? status.time : displayStatus.arrival(after: 0)).monospacedDigit()
                     }
-                    .font(.caption.bold()).foregroundStyle(gold)
-                    if !book.finished {
-                        RouteMetrics(kilometers: CountyRoads.length(book.path) * (1 - progress),
-                                     minutes: remaining, status: displayStatus)
-                    }
-                    Text(caption).lineSpacing(4).frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !book.finished {
-                        JourneyMap(path: book.path, progress: reduceMotion ? book.progress : progress)
-                            .frame(height: 100)
-                    }
-                    TrailVitals(status: status)
-                    if let problem { Text(problem).foregroundStyle(gold) }
+                    .id(discovery ? -1 : book.waitingForChoice ? -2 : book.chapter)
                 }
-                .padding(.horizontal).padding(.bottom)
-                .frame(maxWidth: 620).frame(maxWidth: .infinity)
             }
-            .id(discovery ? -1 : book.waitingForChoice ? -2 : book.chapter)
+            .frame(maxWidth: 960)
+            .padding(.horizontal, 12)
             VStack(spacing: 8) {
                 if problem != nil {
                     Button("Torna all’itinerario", action: stop)
@@ -178,7 +245,9 @@ struct JourneyView<Portrait: View>: View {
                     Button("Fai una sosta") { saveProgress(leaving: true) }
                         .buttonStyle(TrailCommandStyle(fill: gold))
                 } else if discovery {
-                    Button("Riprendi il viaggio") { discovery = false }.buttonStyle(TrailCommandStyle(fill: gold))
+                    Button("Riprendi il viaggio") {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.32)) { discovery = false }
+                    }.buttonStyle(TrailCommandStyle(fill: gold))
                 } else if book.waitingForChoice {
                     Button("\(book.encounter.action) · +15 min") { commit(.choice(true)) }
                         .buttonStyle(TrailCommandStyle(fill: gold))
@@ -221,26 +290,8 @@ struct JourneyView<Portrait: View>: View {
         .onChange(of: running, initial: true) { _, isRunning in
             onRunningChange(isRunning)
         }
-        .onChange(of: running && !book.aboardFerry) { _, moving in
-            if moving { hoofbeats.play(on: book.landscape, phase: hoofbeatPhase, settings: settings) }
-            else { hoofbeats.stop() }
-        }
-        .onChange(of: book.landscape) { _, landscape in
-            if running && !book.aboardFerry { hoofbeats.play(on: landscape, phase: hoofbeatPhase, settings: settings) }
-        }
-        .onChange(of: settings.soundEffectsEnabled) { _, _ in
-            if running && !book.aboardFerry {
-                hoofbeats.update(on: book.landscape, phase: hoofbeatPhase, settings: settings)
-            } else {
-                hoofbeats.stop()
-            }
-        }
-        .onChange(of: settings.soundEffectsVolume) { _, _ in
-            if running && !book.aboardFerry {
-                hoofbeats.update(on: book.landscape, phase: hoofbeatPhase, settings: settings)
-            } else {
-                hoofbeats.stop()
-            }
+        .onChange(of: ridingAudio, initial: true) { _, audio in
+            hoofbeats.synchronize(on: audio.landscape, rapid: audio.rapid, volume: audio.volume)
         }
         .onChange(of: phase) { _, value in
             if value == .background { saveProgress(leaving: false) }
@@ -253,38 +304,24 @@ struct JourneyView<Portrait: View>: View {
         .task(id: running) {
             guard running else { return }
             let clock = ContinuousClock()
-            var chapterStart = clock.now
-            var startingPartial = partialMinute
-            var rate = book.minutesPerSecond
-            var boundary = Double(book.minutesToBoundary)
-
+            var lastTick = clock.now
             while running && !Task.isCancelled {
-                do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
+                do { try await Task.sleep(for: .milliseconds(33)) } catch { return }
                 guard running, !Task.isCancelled else { return }
-
-                if rapid {
-                    partialMinute = 0
-                    commit(.advance(book.minutesToBoundary))
-                    if book.waitingForChoice || book.finished || problem != nil { rapid = false }
-                    chapterStart = clock.now
-                    startingPartial = partialMinute
-                    rate = book.minutesPerSecond
-                    boundary = Double(book.minutesToBoundary)
+                let now = clock.now
+                let elapsed = lastTick.duration(to: now).components
+                lastTick = now
+                let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
+                let boundary = book.minutesToBoundary
+                let next = partialMinute + seconds * book.minutesPerSecond * (rapid ? 5 : 1)
+                if next < Double(boundary) {
+                    partialMinute = next
                     continue
                 }
-
-                let elapsed = chapterStart.duration(to: clock.now).components
-                let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1_000_000_000_000_000_000
-                partialMinute = min(boundary, startingPartial + seconds * rate)
-
-                guard partialMinute >= boundary else { continue }
                 partialMinute = 0
-                commit(.advance(book.minutesToBoundary))
-                if book.waitingForChoice || book.finished || problem != nil { rapid = false }
-                chapterStart = clock.now
-                startingPartial = partialMinute
-                rate = book.minutesPerSecond
-                boundary = Double(book.minutesToBoundary)
+                commit(.advance(boundary))
+                if !running { rapid = false }
+                lastTick = clock.now
             }
         }
     }
@@ -299,21 +336,16 @@ struct JourneyView<Portrait: View>: View {
     private func commit(_ step: JourneyStep) {
         do {
             let (updated, current) = try advance(book.chapter, step)
-            if updated.chapter == book.chapter {
-                book = updated
-                status = current
-                if updated.waitingForChoice {
-                    sounds.play(.rustle, settings: settings)
-                    HapticManager.shared.buttonTap(settings: settings)
-                }
-                return
-            }
-            withAnimation(reduceMotion || rapid ? nil : .easeInOut(duration: 0.25)) {
+            let previousChapter = book.chapter
+            let cue = updated.waitingForChoice || updated.finished
+            if cue { hoofbeats.stop() }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: rapid ? 0.16 : 0.32)) {
                 book = updated
                 status = current
                 if case .choice(true) = step { discovery = true }
             }
-            guard !rapid || book.finished else { return }
+            guard cue || discovery else { return }
+            guard updated.chapter != previousChapter || updated.waitingForChoice else { return }
             sounds.play(.rustle, settings: settings)
             HapticManager.shared.buttonTap(settings: settings)
         } catch {
@@ -326,22 +358,39 @@ private struct JourneyMap: View {
     let path: [CGPoint]
     let progress: Double
 
+    // Sui tragitti lunghi la camera segue il cavaliere solo vicino ai margini.
+    private func mapOffset(_ center: CGFloat, _ position: CGFloat, _ extent: CGFloat, _ viewport: CGFloat) -> CGFloat {
+        let margin = min(20, viewport / 3)
+        let ideal = viewport / 2 - center * extent
+        let visible = max(margin - position * extent, min(ideal, viewport - margin - position * extent))
+        return min(0, max(viewport - extent, visible))
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let width = max(size.width, size.height * 1320 / 932) * 2.8
-            let height = width * 932 / 1320
+            // Mantieni il percorso in vista e lascia spazio al segnalino ai bordi.
             let current = CountyRoads.position(on: path, fraction: progress)
-            let x = min(0, max(size.width - width, size.width / 2 - current.x * width))
-            let y = min(0, max(size.height - height, size.height / 2 - current.y * height))
+            let bounds = path.reduce(CGRect(origin: current, size: .zero)) {
+                $0.union(CGRect(origin: $1, size: .zero))
+            }
+            let aspect = 1320.0 / 932.0
+            let minimumWidth = max(size.width, size.height * aspect)
+            let fitWidth = min((size.width - 28) / max(bounds.width, 0.001),
+                               (size.height - 28) * aspect / max(bounds.height, 0.001))
+            let width = max(minimumWidth, min(fitWidth, minimumWidth * 4))
+            let height = width / aspect
+            let x = mapOffset(bounds.midX, current.x, width, size.width)
+            let y = mapOffset(bounds.midY, current.y, height, size.height)
             ZStack(alignment: .topLeading) {
                 Image("CountyMapGenerated").resizable().frame(width: width, height: height)
                 Path { line in
                     line.addLines(path.map { CGPoint(x: $0.x * width, y: $0.y * height) })
                 }
                 .stroke(Color(red: 0.65, green: 0.06, blue: 0.02), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
-                Circle().fill(.white).frame(width: 14, height: 14)
-                    .overlay(Circle().stroke(.black, lineWidth: 3))
+                Circle().fill(TrailPalette.gold).frame(width: 16, height: 16)
+                    .overlay(Circle().stroke(TrailPalette.pine, lineWidth: 3))
+                    .shadow(color: .black.opacity(0.6), radius: 3)
                     .position(x: current.x * width, y: current.y * height)
             }
             .offset(x: x, y: y)
